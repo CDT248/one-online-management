@@ -101,7 +101,7 @@
  <div class="modal-actions"><button class="btn" onclick="closeModal('childTypeModal')">Cancel</button></div>
 </div></div>
 <div class="modal-bg" id="settingsModal"><div class="modal" style="width:min(620px,100%)">
- <h3>⚙ Map Settings</h3>
+ <h3>⚙ Map Settings</h3><div style="font-size:10px;color:#91a4bf;margin:-7px 0 12px">একটি Type-এর নাম বা Icon বদলালে সেই Type-এর সব Marker, List ও Legend একসঙ্গে বদলাবে।</div>
  <div class="form-grid">
   <div class="field"><label>Map Layer</label><select id="setLayer"><option value="road">Road Map</option><option value="satellite">Satellite</option><option value="hybrid">Hybrid</option><option value="network">Network Grid</option></select></div>
   <div class="field"><label>Default Zoom (1–20)</label><input id="setZoom" type="number" min="1" max="20"></div>
@@ -111,7 +111,7 @@
   <div class="field"><label>Line Opacity (0.1–1)</label><input id="setOpacity" type="number" min="0.1" max="1" step="0.05"></div>
   <div class="field"><label>Animation Speed</label><input id="setSpeed" type="number" min="0.1" max="5" step="0.1"></div>
   <div class="field"><label>Moving Data Dots</label><select id="setAnimated"><option value="true">Enabled</option><option value="false">Disabled</option></select></div>
-  <div class="field full"><label>Location Type Colors</label><div id="typeColorSettings" class="form-grid"></div></div>
+  <div class="field full"><label>Global Item Name, Icon & Color (একবার পরিবর্তন করলে ওই ধরনের সব আইটেমে পরিবর্তন হবে)</label><div id="typeAppearanceSettings" class="form-grid"></div></div>
   <div class="field full"><label>Connection Type Colors</label><div id="connectionColorSettings" class="form-grid"></div></div>
  </div>
  <div class="modal-actions"><button class="btn" onclick="resetSettings()">Reset Defaults</button><button class="btn" onclick="closeModal('settingsModal')">Cancel</button><button class="btn primary" onclick="applySettings()">Save Settings</button></div>
@@ -223,7 +223,12 @@ function stopLiveLocation(showMessage=true){
 function openSettings(){
  $('setLayer').value=settings.view||currentLayer;$('setZoom').value=settings.zoom??13;$('setLat').value=settings.centerLat??22.3569;$('setLng').value=settings.centerLng??91.7832;
  $('setWidth').value=settings.wire.width??4;$('setOpacity').value=settings.wire.opacity??.95;$('setSpeed').value=settings.wire.speed??1.1;$('setAnimated').value=String(settings.wire.animated!==false);
- $('typeColorSettings').innerHTML=settings.types.map((t,i)=>`<div class="field"><label>${esc(t.name)}</label><input type="color" data-type-index="${i}" value="${esc(t.color)}"></div>`).join('');
+ $('typeAppearanceSettings').innerHTML=settings.types.map((t,i)=>`<div class="field" style="border:1px solid #354a66;border-radius:9px;padding:9px;background:#0c192b">
+  <label style="font-size:11px;margin-bottom:8px">${esc(t.id)}</label>
+  <label>Display Name</label><input type="text" maxlength="30" data-type-name="${i}" value="${esc(t.name)}" placeholder="যেমন Tower">
+  <label style="margin-top:7px">Icon / Emoji</label><input type="text" maxlength="12" data-type-icon="${i}" value="${esc(t.icon)}" placeholder="যেমন 🗼">
+  <label style="margin-top:7px">Icon Background Color</label><input type="color" data-type-color="${i}" value="${esc(t.color)}">
+ </div>`).join('');
  $('connectionColorSettings').innerHTML=settings.connectionTypes.map((t,i)=>`<div class="field"><label>${esc(t.name)}</label><input type="color" data-connection-index="${i}" value="${esc(t.color)}"></div>`).join('');
  openModal('settingsModal');
 }
@@ -232,7 +237,9 @@ function applySettings(){
  if(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){toast('সঠিক map center latitude/longitude দিন');return;}
  settings.view=$('setLayer').value;settings.centerLat=lat;settings.centerLng=lng;settings.zoom=Math.max(1,Math.min(20,zoom||13));
  settings.wire={...settings.wire,width:Math.max(1,Math.min(12,width||4)),opacity:Math.max(.1,Math.min(1,opacity||.95)),speed:Math.max(.1,Math.min(5,speed||1.1)),animated:$('setAnimated').value==='true'};
- document.querySelectorAll('[data-type-index]').forEach(el=>{const t=settings.types[Number(el.dataset.typeIndex)];if(t)t.color=el.value;});
+ document.querySelectorAll('[data-type-name]').forEach(el=>{const t=settings.types[Number(el.dataset.typeName)];if(t){const value=el.value.trim();if(value)t.name=value;}});
+ document.querySelectorAll('[data-type-icon]').forEach(el=>{const t=settings.types[Number(el.dataset.typeIcon)];if(t){const value=el.value.trim();if(value)t.icon=value;}});
+ document.querySelectorAll('[data-type-color]').forEach(el=>{const t=settings.types[Number(el.dataset.typeColor)];if(t)t.color=el.value;});
  document.querySelectorAll('[data-connection-index]').forEach(el=>{const t=settings.connectionTypes[Number(el.dataset.connectionIndex)];if(t)t.color=el.value;});
  setLayer(settings.view);goDefaultView();renderAll();writeLocalData();saveSettingsToServer();closeModal('settingsModal');toast('Map settings saved');
 }
