@@ -25,6 +25,9 @@
 .details{font-size:11px;line-height:1.8;color:#c7d5e7}.details b{color:#fff}.toast{position:fixed;z-index:2000;bottom:20px;left:50%;transform:translate(-50%,15px);opacity:0;pointer-events:none;background:#17382f;color:#d7fff0;border:1px solid #26765c;padding:11px 16px;border-radius:9px;font-size:11px;font-weight:700;transition:.2s;max-width:90vw;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
 .loading{position:absolute;inset:0;z-index:600;background:#08111fe8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:12px}.spinner{width:30px;height:30px;border:3px solid #344963;border-top-color:#10b981;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .leaflet-div-icon{background:transparent;border:0}.marker{width:31px;height:31px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 3px 10px #0008}.marker span{transform:rotate(45deg);font-size:15px}.connection-flow-dot{stroke:#fff;stroke-width:1.2;filter:drop-shadow(0 0 4px currentColor)}
+.live-location-marker{width:22px;height:22px;border-radius:50%;background:#1687ff;border:4px solid #fff;box-shadow:0 0 0 5px #1687ff44,0 2px 12px #0009;position:relative}
+.live-location-marker:after{content:"";position:absolute;inset:-9px;border:2px solid #1687ff;border-radius:50%;animation:livePulse 1.8s ease-out infinite}
+@keyframes livePulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.7);opacity:0}}
 @media(max-width:700px){.topbar{height:auto;min-height:56px;padding:7px;align-items:flex-start}.brand{font-size:11px}.top-actions{gap:4px}.btn{padding:7px 8px;font-size:9px}.status{display:none}.panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:38%}.panel-head{padding:9px 11px}.panel-body{padding:9px}.stats{margin:7px 0}.node-list{grid-template-columns:1fr 1fr;gap:5px}.node-row{padding:6px}.node-emoji{width:25px;height:25px}.map-tools{top:8px;right:8px}.tool{width:34px;height:34px}.legend{right:8px;bottom:calc(38% + 18px);max-width:160px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
 /* Network Locations is now a compact header dropdown, not a permanent map overlay. */
 .panel{display:none;position:absolute;top:8px;left:10px;bottom:auto;right:auto;width:min(285px,calc(100vw - 20px));max-height:calc(100% - 16px);overflow:auto;z-index:700;background:#0e1a2bf7;border:1px solid #34465e;border-radius:12px;box-shadow:0 14px 38px #0008}
@@ -57,6 +60,7 @@
   </div>
  </aside>
  <div class="map-tools">
+  <button class="btn" id="liveLocationBtn" onclick="toggleLiveLocation()">📍 My Live Location</button>
   <button class="btn primary" onclick="startRootAdd('pole')">＋ Add Pole</button>
   <button class="btn primary" onclick="startRootAdd('main_box')">＋ Add Main Box</button>
   <button class="tool" onclick="map.zoomIn()">＋</button><button class="tool" onclick="map.zoomOut()">−</button>
@@ -137,6 +141,7 @@ const DEFAULT_SETTINGS={
 const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
 let map,nodeLayer,lineLayer,layers={},currentLayer='road',nodes=[],connections=[],settings=clone(DEFAULT_SETTINGS);
 let editMode=false,selectedNodeId=null,chooseLocation=false,undoStack=[],redoStack=[],saveTimer=null,saving=false,saveAgain=false,flow=[],raf=null;
+let liveWatchId=null,liveMarker=null,liveAccuracy=null,liveLocationActive=false,liveFirstFix=true,liveLastPosition=null;
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(window._toast);window._toast=setTimeout(()=>$('toast').classList.remove('show'),2600);}
 function status(s,c=''){$('syncStatus').textContent=s;$('syncStatus').className='status '+c;}
@@ -175,6 +180,46 @@ function initMap(){
 function setLayer(n){if(!layers[n])n='road';Object.values(layers).forEach(l=>{if(map.hasLayer(l))map.removeLayer(l)});if(n!=='network')layers[n].addTo(map);$('map').classList.toggle('network-view',n==='network');currentLayer=n;}
 function cycleLayer(){let a=['road','satellite','hybrid','network'];setLayer(a[(a.indexOf(currentLayer)+1)%a.length]);settings.view=currentLayer;saveSettings({view:currentLayer});}
 function goDefaultView(){map.setView([Number(settings.centerLat)||22.3569,Number(settings.centerLng)||91.7832],Number(settings.zoom)||13);}
+
+function liveLocationIcon(){
+ return L.divIcon({className:'',html:'<div class="live-location-marker"></div>',iconSize:[22,22],iconAnchor:[11,11]});
+}
+function toggleLiveLocation(){
+ if(liveLocationActive){stopLiveLocation();return;}
+ if(!navigator.geolocation){toast('এই browser-এ Location support নেই।');return;}
+ if(!window.isSecureContext){toast('Live Location চালাতে HTTPS website ব্যবহার করতে হবে।');return;}
+ liveLocationActive=true;liveFirstFix=true;
+ const btn=$('liveLocationBtn');btn.textContent='⏳ Getting Location...';btn.classList.add('active');
+ toast('Browser location permission চাইলে Allow করুন।');
+ liveWatchId=navigator.geolocation.watchPosition(position=>{
+  const lat=position.coords.latitude,lng=position.coords.longitude;
+  const accuracy=Math.max(5,Number(position.coords.accuracy)||25),point=[lat,lng];
+  liveLastPosition={lat,lng,accuracy,time:position.timestamp};
+  if(!liveMarker){liveMarker=L.marker(point,{icon:liveLocationIcon(),zIndexOffset:10000,interactive:true}).bindPopup('<b>📍 My Live Location</b><br>আপনার বর্তমান অবস্থান').addTo(map);}
+  else{liveMarker.setLatLng(point);}
+  if(!liveAccuracy){liveAccuracy=L.circle(point,{radius:accuracy,color:'#1687ff',weight:1.5,opacity:.8,fillColor:'#1687ff',fillOpacity:.10,interactive:false}).addTo(map);}
+  else{liveAccuracy.setLatLng(point);liveAccuracy.setRadius(accuracy);}
+  if(liveFirstFix){map.setView(point,Math.max(map.getZoom(),16),{animate:true});liveFirstFix=false;}
+  else{map.panTo(point,{animate:true,duration:.5});}
+  btn.textContent='📍 Live Location ON';btn.classList.add('active');
+  const accuracyText=accuracy<1000?Math.round(accuracy)+' m':(accuracy/1000).toFixed(1)+' km';
+  status('Live location · ±'+accuracyText,'ok');
+ },error=>{
+  let message='Location পাওয়া যায়নি।';
+  if(error.code===1)message='Location permission denied. Browser settings থেকে Allow করুন।';
+  else if(error.code===2)message='আপনার অবস্থান নির্ণয় করা যাচ্ছে না।';
+  else if(error.code===3)message='Location request timeout হয়েছে। আবার চেষ্টা করুন।';
+  stopLiveLocation(false);toast(message);
+ },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+}
+function stopLiveLocation(showMessage=true){
+ if(liveWatchId!==null){navigator.geolocation.clearWatch(liveWatchId);liveWatchId=null;}
+ liveLocationActive=false;
+ const btn=$('liveLocationBtn');if(btn){btn.textContent='📍 My Live Location';btn.classList.remove('active');}
+ if(showMessage)toast('Live Location বন্ধ করা হয়েছে।');
+ if(liveLastPosition)status('Google Sheets · Connected','ok');
+}
+
 function openSettings(){
  $('setLayer').value=settings.view||currentLayer;$('setZoom').value=settings.zoom??13;$('setLat').value=settings.centerLat??22.3569;$('setLng').value=settings.centerLng??91.7832;
  $('setWidth').value=settings.wire.width??4;$('setOpacity').value=settings.wire.opacity??.95;$('setSpeed').value=settings.wire.speed??1.1;$('setAnimated').value=String(settings.wire.animated!==false);
