@@ -1,236 +1,266 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Map Settings | ONE ONLINE</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Online - Dashboard</title>
+
 <style>
-:root{--bg:#08111f;--panel:#101d30;--panel2:#172840;--line:#293b54;--text:#edf4ff;--muted:#91a4bf;--green:#10b981;--red:#fb626b;--shadow:0 12px 35px #0005}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}
-.topbar{min-height:62px;display:flex;align-items:center;gap:12px;padding:10px 20px;background:#0d192b;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px}.brand-icon{width:36px;height:36px;border-radius:10px;background:#123d35;display:grid;place-items:center;font-size:19px}.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.btn{border:1px solid #344963;background:#1a2b43;color:#e8f1ff;border-radius:8px;padding:9px 13px;font-size:11px;font-weight:700}.btn:hover{filter:brightness(1.15)}.btn.primary{background:#087f5b;border-color:#0c9c70;color:white}.btn.danger{background:#44232d;border-color:#733541;color:#ffabb2}
-.status{font-size:10px;color:#9eb1ca}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5a23b;margin-right:6px}.status.ok:before{background:#10b981}.status.err:before{background:#fb626b}
-.wrap{width:min(1120px,calc(100% - 28px));margin:22px auto 50px}.intro{margin-bottom:18px}.intro h1{font-size:23px;margin:0 0 7px}.intro p{font-size:12px;color:var(--muted);margin:0;line-height:1.7}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:var(--shadow);min-width:0}.card.full{grid-column:1/-1}.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.card-head h2{font-size:14px;margin:0}.card-head p{font-size:10px;color:var(--muted);margin:5px 0 0}
-.view-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.view-card{border:1px solid #344963;background:#14243a;color:#eaf2ff;border-radius:10px;padding:13px 8px;text-align:center;min-height:88px}.view-card .emoji{font-size:23px;display:block;margin-bottom:7px}.view-card b{font-size:10px}.view-card.active{border-color:#10b981;background:#103b35;box-shadow:inset 0 0 0 1px #10b981}
-.type-list{display:grid;gap:9px}.type-row{display:grid;grid-template-columns:44px minmax(100px,1fr) 105px 92px auto;gap:9px;align-items:center;padding:10px;background:#14243a;border:1px solid #2b405c;border-radius:9px}.type-row.connection{grid-template-columns:44px minmax(100px,1fr) 110px auto}.type-icon{height:38px;width:42px;border:1px solid #40536d;border-radius:8px;background:#0a1728;color:white;text-align:center;font-size:19px}.type-name,.type-id{width:100%;min-width:0;background:#091729;border:1px solid #354a66;border-radius:7px;color:#f1f6ff;padding:9px;font-size:10px;outline:none}.type-id{color:#9eb1ca}.color-input{width:100%;height:36px;padding:3px;background:#091729;border:1px solid #354a66;border-radius:7px}.switch{display:flex;align-items:center;gap:6px;font-size:10px;color:#c5d3e5;white-space:nowrap}.switch input{accent-color:#10b981;width:15px;height:15px}.mini-btn{border:1px solid #40536d;background:#1b2e48;color:#eaf2ff;border-radius:7px;padding:8px 9px;font-size:10px;font-weight:700}.mini-btn.del{color:#ffabb2;border-color:#733541;background:#44232d}
-.add-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.add-row input{min-width:0;flex:1;background:#091729;border:1px solid #354a66;color:white;border-radius:8px;padding:10px;font-size:11px}
-.wire-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.field{min-width:0}.field label{display:block;font-size:10px;color:#b9c9dd;font-weight:700;margin-bottom:7px}.field input[type=color]{width:100%;height:39px;background:#091729;border:1px solid #354a66;border-radius:8px;padding:4px}.field input[type=range]{width:100%;accent-color:#10b981}.field input[type=number]{width:100%;background:#091729;border:1px solid #354a66;color:white;border-radius:8px;padding:9px}.range-line{display:flex;align-items:center;gap:10px}.range-line input{flex:1;min-width:0}.range-value{width:46px;text-align:right;color:#dce9f8;font-size:10px;font-weight:700}.checks{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px}.checks label{display:flex;gap:7px;align-items:center;font-size:11px;color:#d0dced}.checks input{accent-color:#10b981;width:16px;height:16px}
-.footer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}.hint{font-size:10px;color:var(--muted);line-height:1.6}.notice{border:1px solid #735d2e;background:#382f1a;color:#f6dda0;padding:10px 12px;border-radius:9px;font-size:10px;line-height:1.6;margin-top:12px}
-.loading{position:fixed;inset:0;background:#08111feF;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:12px}.spinner{width:30px;height:30px;border:3px solid #344963;border-top-color:#10b981;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.toast{position:fixed;z-index:80;bottom:20px;left:50%;transform:translate(-50%,15px);opacity:0;pointer-events:none;background:#17382f;color:#d7fff0;border:1px solid #26765c;padding:11px 16px;border-radius:9px;font-size:11px;font-weight:700;transition:.2s;max-width:90vw;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.card.full{grid-column:auto}.topbar{padding:9px 12px;align-items:flex-start}.top-actions{gap:5px}.btn{padding:8px 9px;font-size:10px}.status{display:none}.wrap{margin-top:16px}.view-grid{grid-template-columns:repeat(2,1fr)}.type-row{grid-template-columns:40px minmax(80px,1fr) 75px auto;gap:6px}.type-row .type-color{grid-column:2}.type-row .switch{grid-column:3}.type-row.connection{grid-template-columns:40px minmax(80px,1fr) 75px auto}.type-row.connection .switch{grid-column:auto}.type-row .type-id{display:none}.type-row .mini-btn{padding:7px}.wire-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:430px){.brand{font-size:11px}.brand-icon{width:31px;height:31px}.top-actions .btn{font-size:9px;padding:7px}.intro h1{font-size:19px}.card{padding:13px}.type-row{grid-template-columns:36px minmax(70px,1fr) 65px auto}.type-icon{width:35px}.type-row.connection{grid-template-columns:36px minmax(70px,1fr) 65px auto}.wire-grid{grid-template-columns:1fr}.footer-actions{align-items:stretch}.footer-actions .btn{flex:1}}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #0b1020;
+    color: #fff;
+    min-height: 100vh;
+}
+
+header {
+    padding: 20px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #252d43;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: #a78bfa;
+}
+
+nav a {
+    color: #cbd5e1;
+    text-decoration: none;
+    margin-left: 25px;
+}
+
+nav a:hover {
+    color: #a78bfa;
+}
+
+main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 70px 20px;
+}
+
+.hero {
+    text-align: center;
+    padding: 55px 20px;
+}
+
+.hero h1 {
+    font-size: clamp(35px, 6vw, 58px);
+    margin-bottom: 20px;
+}
+
+.hero h1 span {
+    color: #a78bfa;
+}
+
+.hero p {
+    color: #aab5ca;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 18px;
+    background: #123b2c;
+    color: #4ade80;
+    border-radius: 30px;
+    margin-bottom: 25px;
+}
+
+.dot {
+    width: 9px;
+    height: 9px;
+    background: #4ade80;
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    50% { opacity: .3; }
+}
+
+.button {
+    display: inline-block;
+    padding: 14px 28px;
+    background: linear-gradient(135deg,#8b5cf6,#06b6d4);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 30px;
+}
+
+.button:hover {
+    opacity: .85;
+    transform: translateY(-2px);
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+    gap: 20px;
+    margin-top: 45px;
+}
+
+.card {
+    background: #151d32;
+    border: 1px solid #29344d;
+    padding: 28px;
+    border-radius: 16px;
+    transition: .3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    border-color: #8b5cf6;
+}
+
+.card h3 {
+    color: #c4b5fd;
+    margin-bottom: 12px;
+}
+
+.card p {
+    color: #aab5ca;
+    line-height: 1.6;
+}
+
+.clock {
+    text-align: center;
+    margin-top: 55px;
+    font-size: 25px;
+    color: #67e8f9;
+    font-weight: bold;
+}
+
+footer {
+    border-top: 1px solid #252d43;
+    padding: 25px;
+    text-align: center;
+    color: #8491a8;
+    margin-top: 50px;
+}
+
+@media(max-width:600px) {
+    header {
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    nav a {
+        margin: 0 8px;
+        font-size: 13px;
+    }
+
+    main {
+        padding-top: 35px;
+    }
+
+    .hero {
+        padding: 35px 5px;
+    }
+}
 </style>
 </head>
+
 <body>
-<header class="topbar">
- <div class="brand"><div class="brand-icon">⚙️</div><div>ONE ONLINE<br><small style="font-size:9px;color:#91a4bf;font-weight:600">NETWORK MAP SETTINGS</small></div></div>
- <div class="top-actions">
-  <span id="syncStatus" class="status">Connecting...</span>
-  <button class="btn" onclick="goMap()">← Back to Map</button>
-  <button class="btn primary" onclick="saveAll()">💾 Save Settings</button>
- </div>
+
+<header>
+    <div class="logo">One Online.</div>
+
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#services">Services</a>
+        <a href="#contact">Contact</a>
+    </nav>
 </header>
 
-<main class="wrap">
- <div class="intro"><h1>Map Settings</h1><p>Control map appearance, location types, connection types and network line animation. Changes are saved to your Google Sheet.</p></div>
- <div class="grid">
-  <section class="card">
-   <div class="card-head"><div><h2>🌍 Map View</h2><p>Select the default map layer</p></div></div>
-   <div class="view-grid" id="viewGrid">
-    <button class="view-card active" data-view="road" onclick="chooseView('road')"><span class="emoji">🗺️</span><b>Road Map</b></button>
-    <button class="view-card" data-view="satellite" onclick="chooseView('satellite')"><span class="emoji">🛰️</span><b>Satellite</b></button>
-    <button class="view-card" data-view="hybrid" onclick="chooseView('hybrid')"><span class="emoji">🌐</span><b>Hybrid</b></button>
-    <button class="view-card" data-view="network" onclick="chooseView('network')"><span class="emoji">🔗</span><b>Network Only</b></button>
-   </div>
-  </section>
+<main>
 
-  <section class="card">
-   <div class="card-head"><div><h2>📍 Location Types</h2><p>Change labels, icons, colors and visibility</p></div></div>
-   <div class="type-list" id="nodeTypes"></div>
-   <div class="add-row"><input id="newNodeName" placeholder="New location type name"><button class="btn" onclick="addNodeType()">＋ Add Type</button></div>
-   <div class="notice">Note: Existing locations keep their saved type IDs. Do not change or delete a type ID after using it for saved locations.</div>
-  </section>
+<section class="hero" id="home">
 
-  <section class="card full">
-   <div class="card-head"><div><h2>🔌 Connection Types</h2><p>Manage the line types used between boxes, poles and customers</p></div></div>
-   <div class="type-list" id="connectionTypes"></div>
-   <div class="add-row"><input id="newConnectionName" placeholder="New connection type name"><button class="btn" onclick="addConnectionType()">＋ Add Connection</button></div>
-  </section>
+    <div class="status">
+        <span class="dot"></span>
+        Website is Online
+    </div>
 
-  <section class="card full">
-   <div class="card-head"><div><h2>〰️ Network Line Appearance</h2><p>Control how connection lines look and move on the map</p></div></div>
-   <div class="wire-grid">
-    <div class="field"><label>Default Line Color</label><input id="wireColor" type="color" value="#19d69a"></div>
-    <div class="field"><label>Line Width: <span id="widthText">4 px</span></label><div class="range-line"><input id="wireWidth" type="range" min="1" max="10" step="1" value="4" oninput="updateRangeText()"><span class="range-value" id="widthValue">4 px</span></div></div>
-    <div class="field"><label>Line Opacity: <span id="opacityText">95%</span></label><div class="range-line"><input id="wireOpacity" type="range" min="10" max="100" step="5" value="95" oninput="updateRangeText()"><span class="range-value" id="opacityValue">95%</span></div></div>
-    <div class="field"><label>Animation Speed: <span id="speedText">1.1x</span></label><div class="range-line"><input id="wireSpeed" type="range" min="0.2" max="5" step="0.1" value="1.1" oninput="updateRangeText()"><span class="range-value" id="speedValue">1.1x</span></div></div>
-   </div>
-   <div class="checks">
-    <label><input id="wireAnimated" type="checkbox" checked> Animated moving dots</label>
-    <label><input id="wireDotted" type="checkbox" checked> Dotted line style</label>
-   </div>
-  </section>
- </div>
- <div class="footer-actions">
-  <div class="hint">Settings are stored in the dedicated Network Map Google Sheet.<br>After saving, return to the map and refresh if changes are not visible.</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="resetDefaults()">↺ Restore Defaults</button><button class="btn primary" onclick="saveAll()">💾 Save All Settings</button></div>
- </div>
+    <h1>Welcome to <span>One Online</span></h1>
+
+    <p>
+        Your digital workspace for smarter management.
+        Everything you need, all in one place.
+    </p>
+
+    <a href="#services" class="button">Explore Website</a>
+
+</section>
+
+<section class="cards" id="services">
+
+    <div class="card">
+        <h3>Dashboard</h3>
+        <p>Manage your digital activities from one convenient place.</p>
+    </div>
+
+    <div class="card">
+        <h3>Email System</h3>
+        <p>Organize and manage your email activities easily.</p>
+    </div>
+
+    <div class="card">
+        <h3>Billing System</h3>
+        <p>Keep track of billing and financial records.</p>
+    </div>
+
+    <div class="card">
+        <h3>Management</h3>
+        <p>Make your daily work simple and organized.</p>
+    </div>
+
+</section>
+
+<div class="clock" id="clock">Loading...</div>
+
 </main>
 
-<div class="loading" id="loading"><div class="spinner"></div><b>Loading Map Settings...</b><span style="color:#91a4bf">Connecting to Google Sheets</span></div>
-<div class="toast" id="toast"></div>
+<footer id="contact">
+    © <span id="year"></span> One Online. All Rights Reserved.
+</footer>
 
 <script>
-'use strict';
-const DEFAULT_SETTINGS={
- view:'road',
- types:[
-  {id:'main_box',name:'Main Box',icon:'🗄️',color:'#e74c3c',enabled:true},
-  {id:'sub_box',name:'Sub Box',icon:'📦',color:'#2878d0',enabled:true},
-  {id:'pole',name:'Pole',icon:'🗼',color:'#e89b21',enabled:true},
-  {id:'customer',name:'Customer',icon:'🏠',color:'#12a66a',enabled:true}
- ],
- connectionTypes:[
-  {id:'direct',name:'Direct Link',color:'#a855f7',enabled:true},
-  {id:'main_fiber',name:'Main Fiber',color:'#ff3030',enabled:true},
-  {id:'switch_link',name:'Switch Link',color:'#2878d0',enabled:true},
-  {id:'box_link',name:'Box Link',color:'#19d69a',enabled:true},
-  {id:'wireless',name:'Wireless',color:'#e6a23c',enabled:true}
- ],
- wire:{color:'#19d69a',width:4,opacity:.95,speed:1.1,animated:true,dotted:true}
-};
-let settings=clone(DEFAULT_SETTINGS),saving=false;
-function clone(v){return JSON.parse(JSON.stringify(v))}
-function el(id){return document.getElementById(id)}
-function toast(msg){const t=el('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.classList.remove('show'),2800)}
-function setStatus(msg,state=''){el('syncStatus').textContent=msg;el('syncStatus').className='status '+state}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function googleRun(fn,arg){
- return new Promise((resolve,reject)=>{
-  if(!window.google||!google.script||!google.script.run){reject(new Error('Google Apps Script connection is unavailable. Open this page from your deployed Web App URL.'));return}
-  google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](arg);
- });
+function updateClock() {
+    const now = new Date();
+
+    document.getElementById("clock").textContent =
+        now.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        });
 }
-function normalize(s){
- s=s||{};
- return {
-  view:['road','satellite','hybrid','network'].includes(s.view)?s.view:'road',
-  types:Array.isArray(s.types)&&s.types.length?s.types:clone(DEFAULT_SETTINGS.types),
-  connectionTypes:Array.isArray(s.connectionTypes)&&s.connectionTypes.length?s.connectionTypes:clone(DEFAULT_SETTINGS.connectionTypes),
-  wire:Object.assign({},clone(DEFAULT_SETTINGS.wire),s.wire||{})
- };
-}
-function chooseView(view){settings.view=view;renderViews()}
-function renderViews(){document.querySelectorAll('.view-card').forEach(b=>b.classList.toggle('active',b.dataset.view===settings.view))}
-function renderTypes(){
- el('nodeTypes').innerHTML=settings.types.map((t,i)=>`
- <div class="type-row">
-  <input class="type-icon" aria-label="Icon" value="${esc(t.icon||'📍')}" maxlength="4" onchange="settings.types[${i}].icon=this.value">
-  <input class="type-name" aria-label="Location type name" value="${esc(t.name)}" onchange="settings.types[${i}].name=this.value">
-  <input class="color-input type-color" type="color" aria-label="Type color" value="${safeColor(t.color)}" onchange="settings.types[${i}].color=this.value">
-  <label class="switch"><input type="checkbox" ${t.enabled!==false?'checked':''} onchange="settings.types[${i}].enabled=this.checked"> Enabled</label>
-  <button class="mini-btn del" onclick="deleteType('node',${i})" title="Delete type">✕</button>
- </div>`).join('')||'<div class="hint">No location types. Add a type below.</div>';
- el('connectionTypes').innerHTML=settings.connectionTypes.map((t,i)=>`
- <div class="type-row connection">
-  <span class="type-icon" style="display:grid;place-items:center">〰️</span>
-  <input class="type-name" aria-label="Connection type name" value="${esc(t.name)}" onchange="settings.connectionTypes[${i}].name=this.value">
-  <input class="color-input" type="color" aria-label="Connection color" value="${safeColor(t.color)}" onchange="settings.connectionTypes[${i}].color=this.value">
-  <label class="switch"><input type="checkbox" ${t.enabled!==false?'checked':''} onchange="settings.connectionTypes[${i}].enabled=this.checked"> Enabled</label>
-  <button class="mini-btn del" onclick="deleteType('connection',${i})" title="Delete type">✕</button>
- </div>`).join('')||'<div class="hint">No connection types. Add one below.</div>';
-}
-function safeColor(c){return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#19d69a'}
-function makeId(name){return String(name||'type').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'custom_type'}
-function addNodeType(){
- const name=el('newNodeName').value.trim();if(!name)return toast('Enter a location type name');
- let id=makeId(name);if(settings.types.some(t=>t.id===id))id+='_'+Date.now().toString(36);
- settings.types.push({id,name,icon:'📍',color:'#12a66a',enabled:true});el('newNodeName').value='';renderTypes();
-}
-function addConnectionType(){
- const name=el('newConnectionName').value.trim();if(!name)return toast('Enter a connection type name');
- let id=makeId(name);if(settings.connectionTypes.some(t=>t.id===id))id+='_'+Date.now().toString(36);
- settings.connectionTypes.push({id,name,color:'#19d69a',enabled:true});el('newConnectionName').value='';renderTypes();
-}
-function deleteType(which,i){
- const arr=which==='node'?settings.types:settings.connectionTypes;
- if(arr.length<=1)return toast('At least one type must remain');
- if(!confirm('Delete this type from settings? Existing saved locations/connections using this type may no longer display with its correct label.'))return;
- arr.splice(i,1);renderTypes();
-}
-function updateRangeText(){
- el('widthValue').textContent=el('wireWidth').value+' px';
- el('widthText').textContent=el('wireWidth').value+' px';
- el('opacityValue').textContent=el('wireOpacity').value+'%';
- el('opacityText').textContent=el('wireOpacity').value+'%';
- el('speedValue').textContent=Number(el('wireSpeed').value).toFixed(1)+'x';
- el('speedText').textContent=Number(el('wireSpeed').value).toFixed(1)+'x';
-}
-function fillWire(){
- const w=settings.wire;
- el('wireColor').value=safeColor(w.color);
- el('wireWidth').value=Math.min(10,Math.max(1,Number(w.width)||4));
- el('wireOpacity').value=Math.round(Math.min(1,Math.max(.1,Number(w.opacity??.95)))*100);
- el('wireSpeed').value=Math.min(5,Math.max(.2,Number(w.speed)||1.1));
- el('wireAnimated').checked=w.animated!==false;
- el('wireDotted').checked=w.dotted!==false;
- updateRangeText();
-}
-function renderAll(){renderViews();renderTypes();fillWire()}
-async function loadSettings(){
- el('loading').style.display='flex';setStatus('Loading...');
- try{
-  const data=await googleRun('getMapBootstrap',{});
-  if(!data||!data.success)throw new Error(data?.message||'Could not load map settings');
-  settings=normalize(data.settings);renderAll();setStatus('Connected to Google Sheets','ok');
- }catch(err){
-  setStatus('Connection error','err');toast(err.message||'Could not load settings');
-  // Keep editable defaults visible, but clearly indicate that cloud loading failed.
-  renderAll();
- }finally{el('loading').style.display='none'}
-}
-async function saveAll(){
- if(saving)return;
- // Collect all editable controls into one complete settings object.
- settings.types.forEach((t,i)=>{
-  const row=el('nodeTypes').children[i];if(!row)return;
-  t.icon=row.querySelector('.type-icon').value.trim()||'📍';
-  t.name=row.querySelector('.type-name').value.trim()||t.name;
-  t.color=row.querySelector('input[type=color]').value;
-  t.enabled=row.querySelector('input[type=checkbox]').checked;
- });
- settings.connectionTypes.forEach((t,i)=>{
-  const row=el('connectionTypes').children[i];if(!row)return;
-  t.name=row.querySelector('.type-name').value.trim()||t.name;
-  t.color=row.querySelector('input[type=color]').value;
-  t.enabled=row.querySelector('input[type=checkbox]').checked;
- });
- settings.wire={
-  color:el('wireColor').value,
-  width:Number(el('wireWidth').value),
-  opacity:Number(el('wireOpacity').value)/100,
-  speed:Number(el('wireSpeed').value),
-  animated:el('wireAnimated').checked,
-  dotted:el('wireDotted').checked
- };
- saving=true;setStatus('Saving settings...');
- try{
-  const result=await googleRun('saveMapSettings',settings);
-  if(!result||!result.success)throw new Error(result?.message||'Settings save failed');
-  setStatus('Settings saved to Google Sheets','ok');toast('All map settings saved successfully');
- }catch(err){setStatus('Save failed','err');toast(err.message||'Could not save settings')}
- finally{saving=false}
-}
-function resetDefaults(){
- if(!confirm('Restore all map settings to default values?'))return;
- settings=clone(DEFAULT_SETTINGS);renderAll();toast('Default settings loaded. Click Save Settings to apply.');
-}
-function goMap(){const base=location.href.split('?')[0];location.href=base}
-window.addEventListener('load',loadSettings);
+
+setInterval(updateClock, 1000);
+updateClock();
+
+document.getElementById("year").textContent =
+    new Date().getFullYear();
 </script>
+
 </body>
 </html>
