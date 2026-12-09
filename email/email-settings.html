@@ -1,4 +1,419 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Settings | RS Network</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f4f7fb;
+  --panel:#fff;
+  --text:#172033;
+  --muted:#718096;
+  --border:#e5eaf1;
+  --primary:#087f5b;
+  --primary-light:#e8f6f0;
+  --red:#dc3545;
+}
+body{
+  font-family:Inter,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  padding:25px;
+}
+.container{max-width:1200px;margin:auto}
+.header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;flex-wrap:wrap;
+  margin-bottom:25px;
+}
+.heading h1{font-size:25px;font-weight:800}
+.heading p{font-size:13px;color:var(--muted);margin-top:7px}
+.status{
+  background:#e8f6f0;color:var(--primary);
+  padding:9px 13px;border-radius:20px;
+  font-size:12px;font-weight:700;
+}
+.nav{
+  display:flex;gap:8px;flex-wrap:wrap;
+  margin-bottom:22px;
+}
+.nav a{
+  text-decoration:none;color:#64748b;
+  background:#fff;border:1px solid var(--border);
+  padding:11px 16px;border-radius:9px;
+  font-size:13px;font-weight:600;
+}
+.nav a.active{
+  background:var(--primary);color:white;
+  border-color:var(--primary);
+}
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:22px;margin-bottom:18px;
+}
+.card-head{
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:20px;
+  gap:10px;
+}
+.card-head h2{font-size:16px;font-weight:800}
+.card-head p{font-size:12px;color:var(--muted);margin-top:5px}
+.tag{
+  font-size:11px;background:#eef2f7;
+  color:#64748b;padding:6px 10px;border-radius:20px;
+}
+.grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.full{grid-column:1/-1}
+label{font-size:12px;font-weight:700;color:#475569}
+input,select,textarea{
+  width:100%;padding:12px 13px;
+  border:1px solid var(--border);
+  border-radius:8px;background:#fff;
+  outline:none;font-family:inherit;
+  font-size:13px;color:var(--text);
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--primary);
+  box-shadow:0 0 0 3px #087f5b16;
+}
+.help{font-size:11px;color:var(--muted);line-height:1.5}
+.toggle-row{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;
+  padding:15px 0;border-bottom:1px solid var(--border);
+}
+.toggle-row:last-child{border-bottom:0}
+.toggle-info strong{font-size:13px;display:block}
+.toggle-info span{font-size:11px;color:var(--muted);display:block;margin-top:5px}
+.switch{position:relative;width:43px;height:24px;flex-shrink:0}
+.switch input{display:none}
+.slider{
+  position:absolute;inset:0;background:#cbd5e1;
+  border-radius:30px;cursor:pointer;transition:.2s;
+}
+.slider:before{
+  content:"";position:absolute;width:18px;height:18px;
+  left:3px;top:3px;background:white;border-radius:50%;
+  transition:.2s;
+}
+.switch input:checked + .slider{background:var(--primary)}
+.switch input:checked + .slider:before{transform:translateX(19px)}
+.actions{
+  display:flex;justify-content:flex-end;
+  gap:10px;margin-top:20px;flex-wrap:wrap;
+}
+button{
+  border:0;border-radius:8px;padding:12px 18px;
+  font-size:12px;font-weight:700;cursor:pointer;
+}
+.save{background:var(--primary);color:white}
+.reset{background:#eef2f7;color:#475569}
+.test{background:#e8f6f0;color:var(--primary)}
+.note{
+  background:#f0f7ff;border:1px solid #dbeafe;
+  color:#345477;padding:13px;border-radius:9px;
+  font-size:12px;line-height:1.6;margin-top:15px;
+}
+.toast{
+  position:fixed;bottom:22px;right:22px;
+  background:#172033;color:#fff;padding:13px 18px;
+  border-radius:9px;font-size:13px;
+  opacity:0;transform:translateY(10px);
+  transition:.25s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:650px){
+  body{padding:14px}
+  .heading h1{font-size:21px}
+  .grid{grid-template-columns:1fr}
+  .field.full{grid-column:auto}
+  .card{padding:16px}
+  .card-head{align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="heading">
+      <h1>Email Settings</h1>
+      <p>Manage RS Network email configuration and automation settings.</p>
+    </div>
+    <div class="status">● Email System Settings</div>
+  </div>
+
+  <div class="nav">
+    <a class="active" href="email-settings.html">Email Settings</a>
+    <a href="email-template.html">Email Template</a>
+    <a href="email-history.html">Email History</a>
+  </div>
+
+  <!-- SENDER SETTINGS -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Sender Information</h2>
+        <p>Configure the sender identity for outgoing emails.</p>
+      </div>
+      <span class="tag">GENERAL</span>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label>Sender Name</label>
+        <input id="senderName" placeholder="RS Network">
+      </div>
+
+      <div class="field">
+        <label>Sender Email Address</label>
+        <input id="senderEmail" type="email" placeholder="example@gmail.com">
+      </div>
+
+      <div class="field">
+        <label>Reply-To Email</label>
+        <input id="replyTo" type="email" placeholder="support@example.com">
+      </div>
+
+      <div class="field">
+        <label>Support Contact</label>
+        <input id="supportContact" placeholder="+8801XXXXXXXXX">
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTOMATION SETTINGS -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Email Automation</h2>
+        <p>Control automatic customer email notifications.</p>
+      </div>
+      <span class="tag">AUTOMATION</span>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <strong>Enable Email System</strong>
+        <span>Allow the system to send emails.</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="emailEnabled">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <strong>Automatic Invoice Email</strong>
+        <span>Automatically send customer invoices according to billing schedule.</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="autoInvoice">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <strong>Send Invoice Reminder</strong>
+        <span>Send a reminder email for unpaid customer bills.</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="billReminder">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <strong>Send Welcome Email</strong>
+        <span>Send a welcome email when a new customer is added.</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="welcomeEmail">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- SCHEDULE SETTINGS -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Invoice Schedule</h2>
+        <p>Configure when automatic invoice emails should be sent.</p>
+      </div>
+      <span class="tag">SCHEDULE</span>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label>Invoice Sending Method</label>
+        <select id="sendMethod">
+          <option value="billing">According to Customer Billing Date</option>
+          <option value="fixed">Fixed Monthly Date</option>
+          <option value="manual">Manual Only</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Fixed Monthly Sending Date</label>
+        <select id="monthlyDate">
+          <option value="1">1st Day</option>
+          <option value="5">5th Day</option>
+          <option value="10">10th Day</option>
+          <option value="15">15th Day</option>
+          <option value="20">20th Day</option>
+          <option value="25">25th Day</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Sending Time</label>
+        <input type="time" id="sendTime" value="09:00">
+      </div>
+
+      <div class="field">
+        <label>Time Zone</label>
+        <select id="timezone">
+          <option value="Asia/Dhaka">Asia/Dhaka (Bangladesh)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMAIL CONTROL -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Email Control</h2>
+        <p>Additional delivery and safety preferences.</p>
+      </div>
+      <span class="tag">CONTROL</span>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label>Default Email Language</label>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="bn">Bangla</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Failed Email Retry</label>
+        <select id="retry">
+          <option value="0">Do Not Retry</option>
+          <option value="1">Retry 1 Time</option>
+          <option value="2">Retry 2 Times</option>
+          <option value="3">Retry 3 Times</option>
+        </select>
+      </div>
+
+      <div class="field full">
+        <label>Default Email Footer</label>
+        <textarea id="footer" rows="3" placeholder="Thank you for choosing RS Network."></textarea>
+        <span class="help">This footer can be used by email templates as a default footer.</span>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Important:</strong> এই Demo Page-এ কোনো বাস্তব Email Send হচ্ছে না।
+      Google Apps Script Backend যুক্ত হলে এখানকার Settings বাস্তবে কার্যকর হবে।
+    </div>
+
+    <div class="actions">
+      <button class="reset" onclick="resetSettings()">Reset</button>
+      <button class="test" onclick="testSettings()">Test Settings</button>
+      <button class="save" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-  window.location.href =
-    "/one-online-management/email/email-history.html";
+const fields = [
+  "senderName","senderEmail","replyTo","supportContact",
+  "emailEnabled","autoInvoice","billReminder","welcomeEmail",
+  "sendMethod","monthlyDate","sendTime","timezone",
+  "language","retry","footer"
+];
+
+function showToast(message){
+  const toast=document.getElementById("toast");
+  toast.textContent=message;
+  toast.classList.add("show");
+  setTimeout(()=>toast.classList.remove("show"),2500);
+}
+
+function saveSettings(){
+  const data={};
+
+  fields.forEach(id=>{
+    const el=document.getElementById(id);
+    data[id]=el.type==="checkbox"?el.checked:el.value;
+  });
+
+  localStorage.setItem("rs_email_settings_demo",JSON.stringify(data));
+  showToast("Settings saved successfully!");
+}
+
+function loadSettings(){
+  const saved=localStorage.getItem("rs_email_settings_demo");
+  if(!saved)return;
+
+  try{
+    const data=JSON.parse(saved);
+
+    fields.forEach(id=>{
+      const el=document.getElementById(id);
+      if(data[id]===undefined)return;
+
+      if(el.type==="checkbox")el.checked=data[id];
+      else el.value=data[id];
+    });
+  }catch(e){
+    console.error("Settings load error:",e);
+  }
+}
+
+function resetSettings(){
+  if(!confirm("Are you sure you want to reset all settings?"))return;
+
+  localStorage.removeItem("rs_email_settings_demo");
+  location.reload();
+}
+
+function testSettings(){
+  const email=document.getElementById("senderEmail").value;
+
+  if(!email){
+    showToast("Please enter sender email first.");
+    return;
+  }
+
+  showToast("Demo only: Backend connection required.");
+}
+
+loadSettings();
 </script>
+
+</body>
+</html>
