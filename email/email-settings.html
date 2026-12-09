@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email Settings | RS Network</title>
+<style>
+:root{--bg:#0b1220;--panel:#111c2e;--panel2:#172338;--text:#e8eef7;--muted:#91a0b5;--line:#26364d;--primary:#10b981;--input:#0d1728;--shadow:0 12px 35px rgba(0,0,0,.18)}
+[data-theme="light"]{--bg:#f3f6fa;--panel:#fff;--panel2:#f7fafc;--text:#172033;--muted:#66758a;--line:#dfe6ee;--primary:#087f5b;--input:#fff;--shadow:0 10px 28px rgba(15,23,42,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:28px 22px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.eyebrow{color:var(--primary);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}.top h1{font-size:25px;margin:4px 0 3px}.sub{color:var(--muted);margin:0}.top-actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:9px;font-weight:650;cursor:pointer}.btn.primary{background:var(--primary);border-color:var(--primary);color:white}.btn:hover{filter:brightness(1.08)}.notice{padding:12px 14px;background:color-mix(in srgb,var(--primary) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--primary) 30%,var(--line));border-radius:11px;color:var(--text);margin-bottom:18px}.notice strong{color:var(--primary)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}.nav,.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.nav{padding:9px;position:sticky;top:15px}.nav button{display:flex;width:100%;text-align:left;align-items:center;gap:10px;background:transparent;border:0;color:var(--muted);padding:11px 10px;border-radius:9px;cursor:pointer;font-weight:650}.nav button.active,.nav button:hover{background:var(--panel2);color:var(--text)}.nav button.active{box-shadow:inset 3px 0 var(--primary)}.nav .ico{width:20px;text-align:center}.content{display:grid;gap:15px}.section{padding:19px}.section-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px}.section h2{font-size:16px;margin:0 0 4px}.section-desc{color:var(--muted);margin:0;font-size:12px}.status{font-size:11px;font-weight:750;border-radius:20px;padding:5px 9px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.status.ok{color:#16a36f;border-color:#16a36f55;background:#16a36f12}
+.sender{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px;background:var(--panel2);border:1px solid var(--line);border-radius:11px}.sender-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:750}.sender-email{font-size:16px;font-weight:750;margin-top:3px;overflow-wrap:anywhere}.small{font-size:11px;color:var(--muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:700;color:var(--muted)}input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--text);outline:none;font:inherit}input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent)}.hint{font-size:11px;color:var(--muted)}.toggle-list{display:grid;gap:0}.toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.toggle:last-child{border-bottom:0}.toggle-title{font-weight:700}.toggle-desc{font-size:11px;color:var(--muted);margin-top:2px}.switch{position:relative;flex:0 0 42px;width:42px;height:24px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#64748b;border-radius:30px;cursor:pointer;transition:.2s}.slider:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:var(--primary)}.switch input:checked+.slider:before{transform:translateX(18px)}
+.template-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.save-note{color:var(--muted);font-size:11px}.hidden{display:none!important}.empty{color:var(--muted);font-size:12px}.toast{position:fixed;right:20px;bottom:20px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);padding:12px 16px;border-radius:10px;display:none;z-index:10}
+@media(max-width:760px){.wrap{padding:18px 13px 35px}.top{align-items:flex-start}.top h1{font-size:21px}.layout{grid-template-columns:1fr}.nav{position:static;display:flex;overflow:auto;gap:4px}.nav button{width:auto;white-space:nowrap;padding:9px}.nav button.active{box-shadow:inset 0 -3px var(--primary)}.nav .ico{display:none}.grid,.template-row{grid-template-columns:1fr}.section{padding:15px}.sender{align-items:flex-start;flex-direction:column}.footer{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="eyebrow">RS Network · Control Panel</div><h1>Email Settings</h1><p class="sub">Manage automatic customer emails and delivery preferences.</p></div>
+    <div class="top-actions"><button class="btn" id="themeBtn" type="button">◐ Theme</button><button class="btn primary" id="saveTop" type="button">Save Settings</button></div>
+  </header>
+
+  <div class="notice"><strong>Backend connection pending:</strong> This page is the settings interface only. Later, Code.gs will provide the authorized Gmail address and save these settings centrally. No email will be sent by this standalone HTML page.</div>
+
+  <div class="layout">
+    <nav class="nav" aria-label="Email settings sections">
+      <button class="active" data-target="sender"><span class="ico">✉</span>Sender Information</button>
+      <button data-target="automation"><span class="ico">⚙</span>Automation</button>
+      <button data-target="schedule"><span class="ico">◷</span>Invoice Schedule</button>
+      <button data-target="templates"><span class="ico">▤</span>Templates</button>
+      <button data-target="delivery"><span class="ico">⇧</span>Delivery</button>
+      <button data-target="notifications"><span class="ico">♧</span>Notifications</button>
+      <button data-target="status"><span class="ico">◉</span>Connection & Status</button>
+    </nav>
+
+    <main class="content">
+      <section class="section" id="sender">
+        <div class="section-head"><div><h2>Sender Information</h2><p class="section-desc">The sender Gmail is detected from the Google account that authorizes and owns the Apps Script trigger.</p></div><span class="status" id="gmailStatus">Not connected</span></div>
+        <div class="sender">
+          <div><div class="sender-label">Sender Gmail</div><div class="sender-email" id="senderEmail">Will be detected by Code.gs</div><div class="small">Read-only · No need to enter the Gmail address repeatedly.</div></div>
+          <span class="status" id="senderMode">Waiting for backend</span>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="field"><label for="senderName">Sender Display Name</label><input id="senderName" placeholder="RS Network" value="RS Network"><span class="hint">Name customers see as the sender.</span></div>
+          <div class="field"><label for="replyTo">Reply-To Email (optional)</label><input id="replyTo" type="email" placeholder="support@yourdomain.com"><span class="hint">If blank, replies go to the authorized sender Gmail.</span></div>
+        </div>
+        <div class="field" style="margin-top:13px"><label for="signature">Email Signature</label><input id="signature" placeholder="RS Network Support Team" value="RS Network Support Team"></div>
+      </section>
+
+      <section class="section" id="automation">
+        <div class="section-head"><div><h2>Email Automation</h2><p class="section-desc">Choose which customer events should trigger an email.</p></div></div>
+        <div class="toggle-list">
+          <div class="toggle"><div><div class="toggle-title">Automatic Invoice Email</div><div class="toggle-desc">Send the invoice using the customer's billing date.</div></div><label class="switch"><input type="checkbox" id="autoInvoice" checked><span class="slider"></span></label></div>
+          <div class="toggle"><div><div class="toggle-title">Welcome Email</div><div class="toggle-desc">Send when a new customer is added or activated.</div></div><label class="switch"><input type="checkbox" id="autoWelcome"><span class="slider"></span></label></div>
+          <div class="toggle"><div><div class="toggle-title">Due Reminder Email</div><div class="toggle-desc">Remind customers about unpaid bills.</div></div><label class="switch"><input type="checkbox" id="autoDue" checked><span class="slider"></span></label></div>
+          <div class="toggle"><div><div class="toggle-title">Payment Confirmation</div><div class="toggle-desc">Send confirmation after a payment is recorded.</div></div><label class="switch"><input type="checkbox" id="autoPayment" checked><span class="slider"></span></label></div>
+        </div>
+      </section>
+
+      <section class="section" id="schedule">
+        <div class="section-head"><div><h2>Invoice Schedule</h2><p class="section-desc">Set when the automation should check billing and send reminders.</p></div></div>
+        <div class="grid">
+          <div class="field"><label for="sendTime">Daily Sending Time</label><input id="sendTime" type="time" value="09:00"><span class="hint">Uses the Apps Script project timezone.</span></div>
+          <div class="field"><label for="beforeDays">Reminder Before Billing Date</label><select id="beforeDays"><option value="0">Do not send before</option><option value="1">1 day before</option><option value="2" selected>2 days before</option><option value="3">3 days before</option><option value="5">5 days before</option><option value="7">7 days before</option></select></div>
+          <div class="field"><label for="afterDays">Reminder After Due Date</label><select id="afterDays"><option value="0">Do not send after</option><option value="1" selected>1 day after</option><option value="2">2 days after</option><option value="3">3 days after</option><option value="5">5 days after</option><option value="7">7 days after</option></select></div>
+          <div class="field"><label for="scheduleMode">Invoice Sending Rule</label><select id="scheduleMode"><option value="billing" selected>On customer's billing date</option><option value="fixed">One fixed day each month</option></select></div>
+        </div>
+        <div class="field hidden" id="fixedDayWrap" style="margin-top:13px"><label for="fixedDay">Fixed Day of Month</label><select id="fixedDay"><option>1</option><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>28</option></select></div>
+      </section>
+
+      <section class="section" id="templates">
+        <div class="section-head"><div><h2>Template Settings</h2><p class="section-desc">Choose which saved template should be used for each automatic email.</p></div></div>
+        <div class="template-row">
+          <div class="field"><label for="invoiceTemplate">Invoice Template</label><select id="invoiceTemplate"><option value="monthly-invoice">Monthly Invoice</option><option value="custom">Choose in Template page</option></select></div>
+          <div class="field"><label for="welcomeTemplate">Welcome Template</label><select id="welcomeTemplate"><option value="welcome">Welcome Email</option><option value="custom">Choose in Template page</option></select></div>
+          <div class="field"><label for="dueTemplate">Due Reminder Template</label><select id="dueTemplate"><option value="due-reminder">Due Bill Reminder</option><option value="custom">Choose in Template page</option></select></div>
+          <div class="field"><label for="paymentTemplate">Payment Confirmation Template</label><select id="paymentTemplate"><option value="payment-confirmation">Payment Confirmation</option><option value="custom">Choose in Template page</option></select></div>
+        </div>
+        <p class="hint" style="margin:13px 0 0">Create and edit the actual email designs from <b>email-template.html</b>. These selections will be connected to those templates later.</p>
+      </section>
+
+      <section class="section" id="delivery">
+        <div class="section-head"><div><h2>Delivery Preferences</h2><p class="section-desc">Control sending volume and protect against duplicate messages.</p></div></div>
+        <div class="grid">
+          <div class="field"><label for="dailyLimit">Daily Sending Limit</label><input id="dailyLimit" type="number" min="1" max="1500" value="80"><span class="hint">Keep within the sending quota of the Gmail account.</span></div>
+          <div class="field"><label for="sendDelay">Delay Between Emails (seconds)</label><input id="sendDelay" type="number" min="0" max="3600" value="5"></div>
+          <div class="field"><label for="retryCount">Retry Attempts on Failure</label><select id="retryCount"><option value="0">No retry</option><option value="1" selected>1 retry</option><option value="2">2 retries</option><option value="3">3 retries</option></select></div>
+          <div class="field"><label for="duplicateRule">Duplicate Prevention</label><select id="duplicateRule"><option value="cycle" selected>Prevent duplicate per customer per billing cycle</option><option value="day">Prevent duplicate on the same day</option></select></div>
+        </div>
+      </section>
+
+      <section class="section" id="notifications">
+        <div class="section-head"><div><h2>Notification Settings</h2><p class="section-desc">Choose where system alerts and daily reports should go.</p></div></div>
+        <div class="grid">
+          <div class="field"><label for="adminEmail">Admin Notification Email</label><input id="adminEmail" type="email" placeholder="admin@example.com"></div>
+          <div class="field"><label for="reportMode">Daily Sending Report</label><select id="reportMode"><option value="off">Off</option><option value="daily" selected>Send daily summary</option><option value="weekly">Send weekly summary</option></select></div>
+        </div>
+        <div class="toggle-list" style="margin-top:8px">
+          <div class="toggle"><div><div class="toggle-title">Failed Email Alert</div><div class="toggle-desc">Notify admin when an email fails to send.</div></div><label class="switch"><input type="checkbox" id="failedAlert" checked><span class="slider"></span></label></div>
+          <div class="toggle"><div><div class="toggle-title">Quota Warning</div><div class="toggle-desc">Notify admin when daily Gmail quota is nearly used.</div></div><label class="switch"><input type="checkbox" id="quotaAlert" checked><span class="slider"></span></label></div>
+        </div>
+      </section>
+
+      <section class="section" id="status">
+        <div class="section-head"><div><h2>Connection & Status</h2><p class="section-desc">Live values will appear after Code.gs integration.</p></div><span class="status" id="connectionStatus">Backend not connected</span></div>
+        <div class="grid">
+          <div class="sender"><div><div class="sender-label">Last Email Sent</div><div class="sender-email" id="lastSent">—</div></div></div>
+          <div class="sender"><div><div class="sender-label">Total Sent</div><div class="sender-email" id="totalSent">—</div></div></div>
+          <div class="sender"><div><div class="sender-label">Total Failed</div><div class="sender-email" id="totalFailed">—</div></div></div>
+          <div class="sender"><div><div class="sender-label">Automation Trigger</div><div class="sender-email" id="triggerStatus">Not configured</div></div></div>
+        </div>
+        <div class="footer"><span class="save-note">Test Email will be enabled after the backend is connected.</span><button class="btn" id="testEmail" type="button" disabled title="Available after Code.gs integration">Send Test Email · Later</button></div>
+      </section>
+
+      <div class="footer"><span class="save-note" id="saveState">Demo mode: settings are saved in this browser only.</span><button class="btn primary" id="saveBottom" type="button">Save Settings</button></div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+  const STORAGE_KEY='rs_network_email_settings_demo';
+  const themeKey='one_online_theme';
+  const root=document.documentElement;
+  function applyTheme(){
+    const saved=localStorage.getItem(themeKey);
+    const theme=saved==='light'?'light':'dark';
+    root.setAttribute('data-theme',theme);
+  }
+  applyTheme();
+  document.getElementById('themeBtn').addEventListener('click',()=>{
+    const next=root.getAttribute('data-theme')==='light'?'dark':'light';
+    root.setAttribute('data-theme',next);
+    localStorage.setItem(themeKey,next);
+  });
+
+  const fields=['senderName','replyTo','signature','autoInvoice','autoWelcome','autoDue','autoPayment','sendTime','beforeDays','afterDays','scheduleMode','fixedDay','invoiceTemplate','welcomeTemplate','dueTemplate','paymentTemplate','dailyLimit','sendDelay','retryCount','duplicateRule','adminEmail','reportMode','failedAlert','quotaAlert'];
+  function readSettings(){
+    const data={};
+    fields.forEach(id=>{
+      const el=document.getElementById(id);
+      data[id]=el.type==='checkbox'?el.checked:el.value;
+    });
+    return data;
+  }
+  function applySettings(data){
+    fields.forEach(id=>{
+      if(data[id]===undefined)return;
+      const el=document.getElementById(id);
+      if(el.type==='checkbox')el.checked=!!data[id];
+      else el.value=data[id];
+    });
+    updateSchedule();
+  }
+  function updateSchedule(){
+    document.getElementById('fixedDayWrap').classList.toggle('hidden',document.getElementById('scheduleMode').value!=='fixed');
+  }
+  document.getElementById('scheduleMode').addEventListener('change',updateSchedule);
+  function toast(msg){
+    const el=document.getElementById('toast');el.textContent=msg;el.style.display='block';
+    clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.style.display='none',2600);
+  }
+  function save(){
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(readSettings()));
+    document.getElementById('saveState').textContent='Saved in this browser · Backend connection pending.';
+    toast('Settings saved in this browser.');
+  }
+  document.getElementById('saveTop').addEventListener('click',save);
+  document.getElementById('saveBottom').addEventListener('click',save);
+  const saved=localStorage.getItem(STORAGE_KEY);
+  if(saved){try{applySettings(JSON.parse(saved));}catch(e){console.warn('Could not load saved demo settings',e);}}
+  else updateSchedule();
+
+  document.querySelectorAll('.nav button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const target=document.getElementById(btn.dataset.target);
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+
+  // Code.gs integration will populate this read-only Gmail field after authorization.
+  // Example future response: {authorized:true, senderEmail:"account@gmail.com"}
+  window.setAuthorizedSender=function(info){
+    if(!info||!info.authorized||!info.senderEmail)return;
+    document.getElementById('senderEmail').textContent=info.senderEmail;
+    document.getElementById('gmailStatus').textContent='Authorized';
+    document.getElementById('gmailStatus').classList.add('ok');
+    document.getElementById('senderMode').textContent='Google account';
+    document.getElementById('connectionStatus').textContent='Connected';
+    document.getElementById('connectionStatus').classList.add('ok');
+  };
+})();
+</script>
+</body>
+</html>
