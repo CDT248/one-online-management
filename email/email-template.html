@@ -1,0 +1,1011 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email Template | RS Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#f3f6fa;--panel:#fff;--panel2:#f7f9fc;
+  --text:#172033;--muted:#718096;--line:#e2e8f0;
+  --primary:#087f5b;--soft:#e8f6f0;--input:#fff;
+  --shadow:0 8px 25px rgba(15,23,42,.05);
+}
+body.dark{
+  --bg:#0b1220;--panel:#111c2e;--panel2:#172338;
+  --text:#e5edf8;--muted:#94a3b8;--line:#26364d;
+  --primary:#10b981;--soft:#123b32;--input:#0d1728;
+  --shadow:0 8px 25px rgba(0,0,0,.15);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;transition:.2s}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1450px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{font-size:25px;margin:0}
+.top p{font-size:12px;color:var(--muted);margin:6px 0 0}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);border-radius:9px;padding:10px 14px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:800}
+.btn:hover{filter:brightness(1.08)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:white}
+.btn.danger{color:#dc4444}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.nav a{padding:10px 14px;text-decoration:none;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:800}
+.nav a.active{background:var(--primary);color:white;border-color:var(--primary)}
+.notice{padding:12px 15px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--line));background:var(--soft);border-radius:11px;margin-bottom:18px;font-size:11px;color:var(--text);line-height:1.7}
+.notice b{color:var(--primary)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:14px;margin:0 0 5px}
+.sub,.hint{font-size:10px;color:var(--muted);line-height:1.6}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.item{width:100%;text-align:left;padding:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;cursor:pointer}
+.item.active{border-color:var(--primary);background:var(--soft)}
+.item b{display:block;font-size:11px}
+.item small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+label{font-size:11px;font-weight:800}
+input,textarea,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--text);font-size:12px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+textarea{resize:vertical;line-height:1.5}
+.editor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.tag{padding:7px 10px;border-radius:30px;background:var(--soft);color:var(--primary);font-size:9px;font-weight:850}
+.editor-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.editor-layout{display:grid;grid-template-columns:minmax(0,1fr)  minmax(280px,.85fr);gap:15px;align-items:start}
+.visual-area{min-width:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.toolbar button{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font-size:10px;font-weight:800}
+.toolbar button:hover{border-color:var(--primary);color:var(--primary)}
+.toolbar input[type=color]{width:34px;height:31px;padding:2px;border:1px solid var(--line);border-radius:6px}
+.toolbar select{width:auto;min-width:90px;padding:7px;font-size:10px}
+.canvas-wrap{background:#e8edf3;border:1px solid var(--line);border-radius:11px;padding:15px;min-height:480px;overflow:auto}
+.canvas{
+  background:white;color:#263445;
+  width:100%;max-width:650px;min-height:450px;
+  margin:auto;padding:20px;
+  border-radius:5px;outline:none;
+  font-family:Arial,sans-serif;
+  box-shadow:0 3px 14px rgba(0,0,0,.08);
+}
+.canvas [data-block]{position:relative;cursor:grab;outline:1px dashed transparent;outline-offset:3px}
+.canvas [data-block]:hover{outline-color:#10b981}
+.canvas [data-block].selected{outline:2px solid #10b981;outline-offset:4px}
+.canvas [data-block].dragging{opacity:.4}
+.canvas [data-block].drop-target{border-top:4px solid #10b981}
+.canvas p{line-height:1.6}
+.canvas img{max-width:100%;height:auto}
+.canvas a{cursor:pointer}
+.previewbox{background:#e8edf3;border-radius:10px;padding:12px;min-height:480px}
+.previewbar{display:flex;justify-content:space-between;gap:8px;margin-bottom:9px;color:#526176;font-size:10px;font-weight:800}
+.previewbox iframe{width:100%;height:500px;border:0;background:white;border-radius:6px}
+.tokens{background:var(--panel2);border:1px solid var(--line);padding:12px;border-radius:9px;color:var(--muted);font-size:10px;line-height:2;margin-top:14px}
+.token{display:inline-block;background:var(--soft);color:var(--primary);padding:3px 6px;border-radius:4px;font-family:monospace;margin:2px;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.modebar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.modebar button.active{background:var(--primary);color:white;border-color:var(--primary)}
+.source-area{width:100%;min-height:500px;font-family:Consolas,monospace;font-size:11px}
+.hidden{display:none!important}
+.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+.toast.show{opacity:1}
+.empty{font-size:11px;color:var(--muted);padding:12px}
+@media(max-width:1050px){
+ .layout{grid-template-columns:1fr}
+ .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:850px){
+ .editor-layout{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ body{padding:12px}
+ .top h1{font-size:21px}
+ .editor-fields{grid-template-columns:1fr}
+ .list{grid-template-columns:1fr 1fr}
+ .card{padding:13px}
+ .canvas-wrap{padding:7px}
+ .canvas{padding:13px}
+ .previewbox{padding:7px}
+ .previewbox iframe{height:430px}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Email Template Studio</h1>
+    <p>Create, design, edit and preview RS Network customer emails.</p>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="themeBtn">◐ Theme</button>
+    <button class="btn primary" id="saveTop">✓ Save Template</button>
+  </div>
+</header>
+
+<nav class="nav">
+  <a href="email-settings.html">Email Settings</a>
+  <a class="active" href="email-template.html">Email Template</a>
+  <a href="email-history.html">Email History</a>
+</nav>
+
+<div class="notice">
+  <b>DEMO MODE:</b> Template তৈরি, Edit, Design, Preview এবং Save এখন এই Browser-এর Local Storage-এ থাকবে।
+  Code.gs যুক্ত না হওয়া পর্যন্ত কোনো Email পাঠানো হবে না।
+</div>
+
+<div class="layout">
+
+<!-- LEFT: TEMPLATE LIST -->
+
+<aside class="card">
+  <h2>Available Templates</h2>
+  <p class="sub">Select a template to edit or create a new one.</p>
+
+  <button class="btn primary" id="createBtn" style="width:100%;margin-top:12px">
+    ＋ Create New Template
+  </button>
+
+  <div class="list" id="templateList"></div>
+
+  <div class="tokens">
+    <b>Customer Data Placeholders</b>
+    <p>Click a placeholder to insert it into the selected text.</p>
+    <span class="token" data-token="{{customerName}}">{{customerName}}</span>
+    <span class="token" data-token="{{phone}}">{{phone}}</span>
+    <span class="token" data-token="{{email}}">{{email}}</span>
+    <span class="token" data-token="{{ipAddress}}">{{ipAddress}}</span>
+    <span class="token" data-token="{{packageName}}">{{packageName}}</span>
+    <span class="token" data-token="{{billAmount}}">{{billAmount}}</span>
+    <span class="token" data-token="{{billingDate}}">{{billingDate}}</span>
+    <span class="token" data-token="{{dueDate}}">{{dueDate}}</span>
+    <span class="token" data-token="{{companyName}}">{{companyName}}</span>
+    <span class="token" data-token="{{paymentAmount}}">{{paymentAmount}}</span>
+    <span class="token" data-token="{{paymentDate}}">{{paymentDate}}</span>
+    <span class="token" data-token="{{transactionId}}">{{transactionId}}</span>
+    <span class="token" data-token="{{connectionDate}}">{{connectionDate}}</span>
+    <span class="token" data-token="{{serviceArea}}">{{serviceArea}}</span>
+  </div>
+</aside>
+
+<!-- RIGHT: EDITOR -->
+
+<main class="card">
+
+  <div class="editor-head">
+    <div>
+      <h2 id="editorTitle">Due Reminder Template</h2>
+      <p class="sub">Edit your email design visually. Click text to edit it.</p>
+    </div>
+    <span class="tag">VISUAL EMAIL EDITOR</span>
+  </div>
+
+  <div class="editor-fields">
+    <div class="field">
+      <label for="templateName">Template Name</label>
+      <input id="templateName" placeholder="Enter template name">
+    </div>
+    <div class="field">
+      <label for="templateSubject">Email Subject</label>
+      <input id="templateSubject" placeholder="Enter email subject">
+    </div>
+  </div>
+
+  <div class="modebar">
+    <button class="btn primary active" id="visualMode">Visual Editor</button>
+    <button class="btn" id="sourceMode">HTML Source</button>
+    <button class="btn" id="previewMode">Preview</button>
+  </div>
+
+  <!-- VISUAL EDITOR -->
+
+  <div id="visualPanel">
+    <div class="toolbar">
+      <button id="addHeading">＋ Heading</button>
+      <button id="addText">＋ Text</button>
+      <button id="addButton">＋ Button</button>
+      <button id="addDivider">＋ Divider</button>
+      <button id="addImage">＋ Image</button>
+      <button id="deleteBlock" class="danger">Delete Selected</button>
+    </div>
+
+    <div class="toolbar">
+      <span class="hint" style="align-self:center">Selected block:</span>
+      <input type="color" id="textColor" value="#263445" title="Text Color">
+      <input type="color" id="bgColor" value="#ffffff" title="Background Color">
+      <select id="fontSize" title="Font Size">
+        <option value="12">12px</option>
+        <option value="14" selected>14px</option>
+        <option value="16">16px</option>
+        <option value="18">18px</option>
+        <option value="20">20px</option>
+        <option value="24">24px</option>
+        <option value="28">28px</option>
+        <option value="32">32px</option>
+      </select>
+      <select id="textAlign" title="Text Alignment">
+        <option value="left">Left</option>
+        <option value="center">Center</option>
+        <option value="right">Right</option>
+      </select>
+      <button id="moveUp">↑ Move Up</button>
+      <button id="moveDown">↓ Move Down</button>
+    </div>
+
+    <p class="hint">
+      নির্দেশনা: যেকোনো লেখা সরাসরি ক্লিক করে Edit করো। একটি Block ধরে Drag করে অন্য জায়গায় রাখো।
+      Color ও Alignment পরিবর্তনের আগে Block Select করো।
+    </p>
+
+    <div class="canvas-wrap">
+      <div class="canvas" id="emailCanvas" contenteditable="true"></div>
+    </div>
+  </div>
+
+  <!-- HTML SOURCE -->
+
+  <div id="sourcePanel" class="hidden">
+    <div class="field">
+      <label for="sourceHtml">HTML Email Source</label>
+      <textarea id="sourceHtml" class="source-area" spellcheck="false"></textarea>
+      <span class="hint">Advanced editing: এখানে HTML পরিবর্তন করে Update Visual চাপলে Visual Editor-এ দেখা যাবে।</span>
+    </div>
+    <button class="btn primary" id="applySource">Update Visual Editor</button>
+  </div>
+
+  <!-- PREVIEW -->
+
+  <div id="previewPanel" class="hidden">
+    <div class="previewbar">
+      <span>EMAIL PREVIEW</span>
+      <span>Sample Customer Data</span>
+    </div>
+    <div class="previewbox">
+      <iframe id="previewFrame" title="Email preview" sandbox=""></iframe>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="saveBtn">✓ Save Template</button>
+    <button class="btn" id="updatePreview">◉ Update Preview</button>
+    <button class="btn" id="resetBtn">↺ Reset Built-in</button>
+    <button class="btn danger" id="deleteBtn">✕ Delete Custom</button>
+    <button class="btn" id="exportBtn">⇩ Export HTML</button>
+  </div>
+
+</main>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+"use strict";
+
+const KEY="rs_email_templates_demo";
+const THEME_KEY="one_online_theme";
+
+const defaults={
+
+  reminder:{
+    name:"Due Reminder Template",
+    subject:"Payment Reminder - {{customerName}}",
+    html:`
+<div data-block style="background:#b45309;color:#ffffff;padding:24px;text-align:center">
+  <h2 style="margin:0;font-size:25px">RS Network</h2>
+  <p style="margin:7px 0 0">PAYMENT REMINDER</p>
+</div>
+<div data-block style="padding:25px;color:#263445">
+  <h2 style="color:#b45309">Dear {{customerName}},</h2>
+  <p>This is a friendly reminder that your internet bill is still unpaid.</p>
+</div>
+<div data-block style="padding:18px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;color:#263445">
+  <h3 style="margin-top:0">Outstanding Bill Details</h3>
+  <p>Customer: <b>{{customerName}}</b></p>
+  <p>IP Address: {{ipAddress}}</p>
+  <p>Amount Due: <b style="color:#b45309;font-size:22px">৳ {{billAmount}}</b></p>
+  <p>Due Date: <b>{{dueDate}}</b></p>
+</div>
+<div data-block style="padding:22px;color:#263445">
+  <p>Please complete your payment as soon as possible to avoid service interruption.</p>
+  <p>If you have already paid, please ignore this reminder.</p>
+  <p>Thank you,<br><b>RS Network Support Team</b></p>
+</div>
+<div data-block style="padding:15px;text-align:center;background:#f5f5f5;color:#667085;font-size:12px">
+  {{companyName}} | Customer Support
+</div>`
+  },
+
+  payment:{
+    name:"Payment Confirm Template",
+    subject:"Payment Received Successfully - {{customerName}}",
+    html:`
+<div data-block style="background:#087f5b;color:white;padding:25px;text-align:center">
+  <h2 style="margin:0;font-size:25px">RS Network</h2>
+  <p style="margin:7px 0 0">PAYMENT CONFIRMATION</p>
+</div>
+<div data-block style="padding:25px;color:#263445;text-align:center">
+  <h2 style="color:#087f5b">✓ Payment Successful!</h2>
+  <p>Dear {{customerName}}, we have successfully received your payment.</p>
+</div>
+<div data-block style="padding:20px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;color:#263445">
+  <h3 style="margin-top:0;color:#087f5b">Payment Details</h3>
+  <p>Customer: <b>{{customerName}}</b></p>
+  <p>Phone: {{phone}}</p>
+  <p>Payment Amount: <b style="font-size:22px;color:#087f5b">৳ {{paymentAmount}}</b></p>
+  <p>Payment Date: {{paymentDate}}</p>
+  <p>Transaction ID: {{transactionId}}</p>
+</div>
+<div data-block style="padding:22px;color:#263445">
+  <p>Thank you for making your payment on time. We appreciate your trust in RS Network.</p>
+  <p>Best regards,<br><b>RS Network Team</b></p>
+</div>
+<div data-block style="padding:15px;text-align:center;background:#f5f5f5;color:#667085;font-size:12px">
+  {{companyName}} | Customer Support
+</div>`
+  },
+
+  newline:{
+    name:"New Line Template",
+    subject:"Your New Internet Connection is Active - {{customerName}}",
+    html:`
+<div data-block style="background:#087f5b;color:white;padding:25px;text-align:center">
+  <h2 style="margin:0;font-size:25px">RS Network</h2>
+  <p style="margin:7px 0 0">NEW CONNECTION ACTIVATED</p>
+</div>
+<div data-block style="padding:25px;color:#263445">
+  <h2 style="color:#087f5b">Welcome to RS Network!</h2>
+  <p>Dear {{customerName}},</p>
+  <p>Your new internet connection has been successfully activated. Thank you for choosing RS Network.</p>
+</div>
+<div data-block style="padding:20px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;color:#263445">
+  <h3 style="margin-top:0;color:#087f5b">Connection Information</h3>
+  <p>Customer Name: <b>{{customerName}}</b></p>
+  <p>Contact Number: {{phone}}</p>
+  <p>IP Address: {{ipAddress}}</p>
+  <p>Internet Package: {{packageName}}</p>
+  <p>Connection Date: {{connectionDate}}</p>
+  <p>Service Area: {{serviceArea}}</p>
+</div>
+<div data-block style="padding:22px;color:#263445">
+  <p>We are happy to have you with us. If you need any support, please contact our team.</p>
+  <p>Regards,<br><b>RS Network Support Team</b></p>
+</div>
+<div data-block style="padding:15px;text-align:center;background:#f5f5f5;color:#667085;font-size:12px">
+  {{companyName}} | Customer Support
+</div>`
+  }
+
+};
+
+function clone(v){
+  return JSON.parse(JSON.stringify(v));
+}
+
+function loadTemplates(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(saved && typeof saved==="object"){
+      return Object.assign(clone(defaults),saved);
+    }
+  }catch(e){
+    console.warn("Template loading error",e);
+  }
+  return clone(defaults);
+}
+
+let templates=loadTemplates();
+let selected=Object.keys(templates)[0];
+let selectedBlock=null;
+let dragBlock=null;
+
+const $=id=>document.getElementById(id);
+
+function toast(message){
+  const el=$("toast");
+  el.textContent=message;
+  el.classList.add("show");
+  clearTimeout(window.__templateToast);
+  window.__templateToast=setTimeout(()=>el.classList.remove("show"),2500);
+}
+
+function persist(){
+  localStorage.setItem(KEY,JSON.stringify(templates));
+}
+
+function applyTheme(){
+  document.body.classList.toggle(
+    "dark",
+    localStorage.getItem(THEME_KEY)==="dark"
+  );
+}
+
+applyTheme();
+
+$("themeBtn").addEventListener("click",()=>{
+  const dark=!document.body.classList.contains("dark");
+  document.body.classList.toggle("dark",dark);
+  localStorage.setItem(THEME_KEY,dark?"dark":"light");
+});
+
+/* TEMPLATE LIST */
+
+function renderList(){
+  const box=$("templateList");
+  box.innerHTML="";
+
+  Object.entries(templates).forEach(([id,t])=>{
+    const b=document.createElement("button");
+    b.className="item"+(id===selected?" active":"");
+
+    let type="Custom Email Template";
+
+    if(id==="reminder")type="Due Reminder";
+    if(id==="payment")type="Payment Confirmation";
+    if(id==="newline")type="New Line";
+    if(id==="invoice")type="Invoice";
+    if(id==="welcome")type="Welcome";
+
+    b.innerHTML=
+      "<b>"+escapeHtml(t.name)+"</b>"+
+      "<small>"+type+"</small>";
+
+    b.addEventListener("click",()=>{
+      if(id!==selected && hasUnsavedChanges()){
+        if(!confirm("Your current edits may not be saved. Continue?"))return;
+      }
+      selectTemplate(id);
+    });
+
+    box.appendChild(b);
+  });
+}
+
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function hasUnsavedChanges(){
+  if(!templates[selected])return false;
+
+  return $("templateName").value!==templates[selected].name ||
+    $("templateSubject").value!==templates[selected].subject ||
+    getCanvasHtml()!==normalizeHtml(templates[selected].html);
+}
+
+function normalizeHtml(html){
+  const box=document.createElement("div");
+  box.innerHTML=html||"";
+  box.querySelectorAll(".selected,.dragging,.drop-target").forEach(el=>{
+    el.classList.remove("selected","dragging","drop-target");
+  });
+  box.querySelectorAll("[contenteditable]").forEach(el=>el.removeAttribute("contenteditable"));
+  return box.innerHTML.trim();
+}
+
+function selectTemplate(id){
+  if(!templates[id])return;
+
+  selected=id;
+  selectedBlock=null;
+
+  const t=templates[id];
+
+  $("editorTitle").textContent=t.name;
+  $("templateName").value=t.name;
+  $("templateSubject").value=t.subject;
+  $("emailCanvas").innerHTML=t.html;
+
+  $("resetBtn").disabled=!(id in defaults);
+  $("deleteBtn").disabled=(id in defaults);
+
+  renderList();
+  clearSelection();
+  refreshPreview();
+  setMode("visual");
+}
+
+/* CREATE TEMPLATE */
+
+function createTemplate(){
+  const name=prompt("Enter your new template name:");
+  if(name===null)return;
+
+  if(!name.trim()){
+    toast("Template name is required.");
+    return;
+  }
+
+  const subject=prompt("Enter email subject:","Message from RS Network");
+  if(subject===null)return;
+
+  const id="custom_"+Date.now();
+
+  templates[id]={
+    name:name.trim(),
+    subject:subject.trim(),
+    html:`
+<div data-block style="background:#087f5b;color:white;padding:25px;text-align:center">
+  <h2 style="margin:0">RS Network</h2>
+  <p>YOUR EMAIL TITLE</p>
+</div>
+<div data-block style="padding:25px;color:#263445">
+  <h2>Hello {{customerName}},</h2>
+  <p>Write your email message here.</p>
+  <p>Thank you,<br>RS Network Support Team</p>
+</div>
+<div data-block style="padding:15px;text-align:center;background:#f5f5f5;color:#667085">
+  {{companyName}} | Customer Support
+</div>`
+  };
+
+  persist();
+  selectTemplate(id);
+  toast("New template created. Edit and Save it.");
+}
+
+/* CANVAS AND BLOCK SELECTION */
+
+function getCanvasHtml(){
+  const temp=$("emailCanvas").cloneNode(true);
+  temp.querySelectorAll(".selected,.dragging,.drop-target").forEach(el=>{
+    el.classList.remove("selected","dragging","drop-target");
+  });
+  temp.querySelectorAll("[contenteditable]").forEach(el=>el.removeAttribute("contenteditable"));
+  return temp.innerHTML.trim();
+}
+
+function clearSelection(){
+  $("emailCanvas").querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
+  selectedBlock=null;
+}
+
+function selectBlock(block){
+  clearSelection();
+  if(!block)return;
+
+  selectedBlock=block;
+  block.classList.add("selected");
+
+  const style=getComputedStyle(block);
+
+  $("textColor").value=toHex(style.color)||"#263445";
+  $("bgColor").value=toHex(style.backgroundColor)||"#ffffff";
+  $("fontSize").value=String(parseInt(style.fontSize)||14);
+  $("textAlign").value=style.textAlign||"left";
+}
+
+function toHex(color){
+  if(!color || color==="transparent")return null;
+  const nums=color.match(/\d+/g);
+  if(!nums||nums.length<3)return null;
+  return "#"+nums.slice(0,3).map(n=>
+    Number(n).toString(16).padStart(2,"0")
+  ).join("");
+}
+
+$("emailCanvas").addEventListener("click",e=>{
+  const block=e.target.closest("[data-block]");
+  if(block && $("emailCanvas").contains(block)){
+    selectBlock(block);
+  }
+});
+
+$("emailCanvas").addEventListener("input",()=>{
+  refreshPreview();
+});
+
+/* DRAG AND DROP */
+
+$("emailCanvas").addEventListener("dragstart",e=>{
+  const block=e.target.closest("[data-block]");
+  if(!block)return;
+
+  dragBlock=block;
+  block.classList.add("dragging");
+
+  e.dataTransfer.effectAllowed="move";
+});
+
+$("emailCanvas").addEventListener("dragover",e=>{
+  if(!dragBlock)return;
+
+  e.preventDefault();
+
+  const target=e.target.closest("[data-block]");
+  $("emailCanvas").querySelectorAll(".drop-target")
+    .forEach(el=>el.classList.remove("drop-target"));
+
+  if(target && target!==dragBlock){
+    target.classList.add("drop-target");
+  }
+});
+
+$("emailCanvas").addEventListener("drop",e=>{
+  if(!dragBlock)return;
+
+  e.preventDefault();
+
+  const target=e.target.closest("[data-block]");
+
+  if(target && target!==dragBlock){
+    const rect=target.getBoundingClientRect();
+    const after=e.clientY>rect.top+rect.height/2;
+
+    target.parentNode.insertBefore(
+      dragBlock,
+      after?target.nextSibling:target
+    );
+  }else if(!target){
+    $("emailCanvas").appendChild(dragBlock);
+  }
+
+  finishDrag();
+  selectBlock(dragBlock);
+  refreshPreview();
+});
+
+$("emailCanvas").addEventListener("dragend",finishDrag);
+
+function finishDrag(){
+  if(dragBlock)dragBlock.classList.remove("dragging");
+
+  $("emailCanvas").querySelectorAll(".drop-target")
+    .forEach(el=>el.classList.remove("drop-target"));
+
+  dragBlock=null;
+}
+
+$("emailCanvas").addEventListener("mouseover",e=>{
+  const block=e.target.closest("[data-block]");
+  if(block)block.draggable=true;
+});
+
+/* BLOCK ADDING */
+
+function addBlock(html){
+  const temp=document.createElement("div");
+  temp.innerHTML=html.trim();
+
+  const block=temp.firstElementChild;
+  if(!block)return;
+
+  block.setAttribute("data-block","");
+  block.draggable=true;
+
+  if(selectedBlock && selectedBlock.parentNode){
+    selectedBlock.parentNode.insertBefore(
+      block,selectedBlock.nextSibling
+    );
+  }else{
+    $("emailCanvas").appendChild(block);
+  }
+
+  selectBlock(block);
+  refreshPreview();
+}
+
+$("addHeading").addEventListener("click",()=>{
+  addBlock('<div data-block style="padding:15px;color:#263445"><h2>New Heading</h2></div>');
+});
+
+$("addText").addEventListener("click",()=>{
+  addBlock('<div data-block style="padding:12px;color:#263445"><p>Write your text here...</p></div>');
+});
+
+$("addButton").addEventListener("click",()=>{
+  const text=prompt("Button text:","Contact Support");
+  if(text===null)return;
+
+  const url=prompt("Button URL:","https://example.com");
+  if(url===null)return;
+
+  addBlock(
+    '<div data-block style="padding:18px;text-align:center">'+
+    '<a href="'+escapeHtml(url)+'" style="display:inline-block;background:#087f5b;color:white;text-decoration:none;padding:12px 22px;border-radius:7px;font-weight:bold">'+
+    escapeHtml(text)+'</a></div>'
+  );
+});
+
+$("addDivider").addEventListener("click",()=>{
+  addBlock('<div data-block style="padding:12px 0"><hr style="border:0;border-top:1px solid #dddddd"></div>');
+});
+
+$("addImage").addEventListener("click",()=>{
+  const url=prompt("Enter publicly accessible image URL:");
+  if(!url)return;
+
+  addBlock(
+    '<div data-block style="padding:15px;text-align:center">'+
+    '<img src="'+escapeHtml(url)+'" alt="Email Image" style="max-width:100%;height:auto">'+
+    '</div>'
+  );
+});
+
+/* STYLE CONTROLS */
+
+$("textColor").addEventListener("input",e=>{
+  if(selectedBlock)selectedBlock.style.color=e.target.value;
+  refreshPreview();
+});
+
+$("bgColor").addEventListener("input",e=>{
+  if(selectedBlock)selectedBlock.style.backgroundColor=e.target.value;
+  refreshPreview();
+});
+
+$("fontSize").addEventListener("change",e=>{
+  if(selectedBlock)selectedBlock.style.fontSize=e.target.value+"px";
+  refreshPreview();
+});
+
+$("textAlign").addEventListener("change",e=>{
+  if(selectedBlock)selectedBlock.style.textAlign=e.target.value;
+  refreshPreview();
+});
+
+$("deleteBlock").addEventListener("click",()=>{
+  if(!selectedBlock){
+    toast("Select a block first.");
+    return;
+  }
+
+  if(!confirm("Delete the selected block?"))return;
+
+  selectedBlock.remove();
+  selectedBlock=null;
+  refreshPreview();
+  toast("Block deleted.");
+});
+
+$("moveUp").addEventListener("click",()=>{
+  if(!selectedBlock)return toast("Select a block first.");
+
+  const previous=selectedBlock.previousElementSibling;
+
+  if(previous){
+    selectedBlock.parentNode.insertBefore(selectedBlock,previous);
+    refreshPreview();
+  }
+});
+
+$("moveDown").addEventListener("click",()=>{
+  if(!selectedBlock)return toast("Select a block first.");
+
+  const next=selectedBlock.nextElementSibling;
+
+  if(next){
+    selectedBlock.parentNode.insertBefore(next,selectedBlock);
+    refreshPreview();
+  }
+});
+
+/* PLACEHOLDER INSERTION */
+
+document.querySelectorAll(".token").forEach(token=>{
+  token.addEventListener("click",()=>{
+    const value=token.dataset.token;
+
+    if(selectedBlock){
+      const selection=window.getSelection();
+
+      if(selection.rangeCount){
+        const range=selection.getRangeAt(0);
+        if(selectedBlock.contains(range.commonAncestorContainer)){
+          range.deleteContents();
+          range.insertNode(document.createTextNode(value));
+          refreshPreview();
+          return;
+        }
+      }
+
+      selectedBlock.appendChild(document.createTextNode(" "+value));
+    }else{
+      $("templateSubject").value+=value;
+    }
+
+    refreshPreview();
+    toast("Placeholder inserted.");
+  });
+});
+
+/* PREVIEW */
+
+function sample(html){
+  const values={
+    "{{customerName}}":"Demo Customer",
+    "{{phone}}":"+8801700000000",
+    "{{email}}":"customer@example.com",
+    "{{ipAddress}}":"10.10.10.25",
+    "{{packageName}}":"30 Mbps",
+    "{{billAmount}}":"800",
+    "{{billingDate}}":"10 Dec 2026",
+    "{{dueDate}}":"15 Dec 2026",
+    "{{companyName}}":"RS Network",
+    "{{paymentAmount}}":"800",
+    "{{paymentDate}}":"10 Dec 2026",
+    "{{transactionId}}":"TXN-DEMO-001",
+    "{{connectionDate}}":"10 Dec 2026",
+    "{{serviceArea}}":"Chattogram"
+  };
+
+  Object.entries(values).forEach(([key,value])=>{
+    html=html.split(key).join(value);
+  });
+
+  return html;
+}
+
+function buildEmailDocument(body){
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body style="margin:0;padding:20px;background:#f3f6f8;font-family:Arial,sans-serif">
+<div style="max-width:650px;margin:auto;background:#ffffff;overflow:hidden">
+${body}
+</div>
+</body>
+</html>`;
+}
+
+function refreshPreview(){
+  let html=getCanvasHtml();
+  $("previewFrame").srcdoc=buildEmailDocument(sample(html));
+}
+
+/* SOURCE EDITOR */
+
+function setMode(mode){
+  $("visualPanel").classList.toggle("hidden",mode!=="visual");
+  $("sourcePanel").classList.toggle("hidden",mode!=="source");
+  $("previewPanel").classList.toggle("hidden",mode!=="preview");
+
+  ["visualMode","sourceMode","previewMode"].forEach(id=>{
+    $(id).classList.remove("active","primary");
+  });
+
+  const active={
+    visual:"visualMode",
+    source:"sourceMode",
+    preview:"previewMode"
+  }[mode];
+
+  $(active).classList.add("active","primary");
+
+  if(mode==="source"){
+    $("sourceHtml").value=getCanvasHtml();
+  }
+
+  if(mode==="preview"){
+    refreshPreview();
+  }
+}
+
+$("visualMode").addEventListener("click",()=>setMode("visual"));
+
+$("sourceMode").addEventListener("click",()=>setMode("source"));
+
+$("previewMode").addEventListener("click",()=>setMode("preview"));
+
+$("applySource").addEventListener("click",()=>{
+  $("emailCanvas").innerHTML=$("sourceHtml").value;
+  clearSelection();
+  refreshPreview();
+  setMode("visual");
+  toast("HTML updated in Visual Editor.");
+});
+
+/* SAVE TEMPLATE */
+
+function saveCurrent(){
+  const name=$("templateName").value.trim();
+
+  if(!name){
+    toast("Template name is required.");
+    return;
+  }
+
+  templates[selected]={
+    name:name,
+    subject:$("templateSubject").value.trim(),
+    html:getCanvasHtml()
+  };
+
+  persist();
+
+  $("editorTitle").textContent=name;
+
+  renderList();
+  refreshPreview();
+
+  toast("✓ Template saved successfully!");
+}
+
+$("saveBtn").addEventListener("click",saveCurrent);
+$("saveTop").addEventListener("click",saveCurrent);
+$("updatePreview").addEventListener("click",()=>{
+  refreshPreview();
+  setMode("preview");
+});
+
+/* RESET BUILT-IN */
+
+$("resetBtn").addEventListener("click",()=>{
+  if(!(selected in defaults)){
+    toast("Only built-in templates can be reset.");
+    return;
+  }
+
+  if(!confirm("Restore this template to its original design?"))return;
+
+  templates[selected]=clone(defaults[selected]);
+  persist();
+  selectTemplate(selected);
+  toast("Template restored.");
+});
+
+/* DELETE CUSTOM */
+
+$("deleteBtn").addEventListener("click",()=>{
+  if(selected in defaults){
+    toast("Built-in templates cannot be deleted.");
+    return;
+  }
+
+  if(!confirm("Delete this custom template?"))return;
+
+  delete templates[selected];
+  persist();
+
+  selected=Object.keys(templates)[0];
+  selectTemplate(selected);
+
+  toast("Custom template deleted.");
+});
+
+/* EXPORT */
+
+$("exportBtn").addEventListener("click",()=>{
+  const name=$("templateName").value.trim()||"email-template";
+  const html=buildEmailDocument(getCanvasHtml());
+
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name.replace(/[^a-z0-9-_]/gi,"-")+".html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(url);
+
+  toast("HTML file exported.");
+});
+
+/* CREATE BUTTON */
+
+$("createBtn").addEventListener("click",createTemplate);
+
+/* INITIAL LOAD */
+
+renderList();
+selectTemplate(selected);
+
+})();
+</script>
+</body>
+</html>
