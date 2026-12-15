@@ -1,0 +1,467 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Send Email | RS Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7fb;--panel:#fff;--panel2:#f8fafc;--text:#172033;--muted:#718096;--border:#e5eaf1;--primary:#087f5b;--soft:#e8f6f0;--danger:#b91c1c}
+body.dark{--bg:#0b1220;--panel:#111c2e;--panel2:#172338;--text:#e5edf8;--muted:#94a3b8;--border:#26364d;--primary:#10b981;--soft:#123b32;--danger:#f87171}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:Inter,Arial}
+.wrap{max-width:1250px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{font-size:25px;margin:0}
+.top p{font-size:12px;color:var(--muted);margin:6px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;min-width:0}
+.card h2{font-size:15px;margin:0 0 5px}
+.sub{font-size:11px;color:var(--muted);margin:0 0 17px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.field label{font-size:11px;font-weight:800}
+.field input,.field select{width:100%;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);font:12px Inter;outline:none}
+.field input:focus,.field select:focus{border-color:var(--primary)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{border:1px solid var(--border);border-radius:9px;padding:11px 15px;background:var(--panel2);color:var(--text);font:800 11px Inter;cursor:pointer}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.notice{padding:12px 14px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--border));background:var(--soft);border-radius:10px;color:var(--text);font-size:11px;line-height:1.6;margin-bottom:15px}
+.preview{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}
+.preview-head{padding:12px;background:var(--panel2);color:var(--muted);font-size:10px;font-weight:800}
+.preview-subject{padding:12px 14px;border-bottom:1px solid var(--border);color:#172033;font-size:12px;font-weight:800}
+.preview iframe{display:block;width:100%;height:520px;border:0;background:#fff}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.status{font-size:10px;color:var(--muted);margin-top:10px;line-height:1.5}
+.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;transition:.2s;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+@media(max-width:550px){body{padding:13px}.row{grid-template-columns:1fr}.card{padding:15px}.top h1{font-size:21px}}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Send Email</h1>
+    <p>Send a selected email template to a customer from the Customers database.</p>
+  </div>
+  <button class="btn" id="themeBtn">◐ Theme</button>
+</header>
+
+<div class="notice" id="connection">
+Connecting to RS Network Email Backend...
+</div>
+
+<div class="grid">
+
+<section class="card">
+<h2>Compose Email</h2>
+<p class="sub">Select a customer and a saved template.</p>
+
+<div class="field">
+<label for="customerSearch">SEARCH CUSTOMER</label>
+<input id="customerSearch" placeholder="Search by customer name, phone or email">
+</div>
+
+<div class="field">
+<label for="customer">CUSTOMER</label>
+<select id="customer">
+<option value="">Loading customers...</option>
+</select>
+</div>
+
+<div class="row">
+<div class="field">
+<label for="recipient">RECIPIENT EMAIL</label>
+<input id="recipient" type="email" readonly placeholder="Select customer">
+</div>
+
+<div class="field">
+<label for="template">EMAIL TEMPLATE</label>
+<select id="template">
+<option value="">Loading templates...</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<div class="field">
+<label for="paymentAmount">PAYMENT AMOUNT (OPTIONAL)</label>
+<input id="paymentAmount" type="number" min="0" placeholder="e.g. 800">
+</div>
+<div class="field">
+<label for="paymentDate">PAYMENT DATE (OPTIONAL)</label>
+<input id="paymentDate" type="date">
+</div>
+</div>
+
+<div class="field">
+<label for="dueAmount">DUE AMOUNT OVERRIDE (OPTIONAL)</label>
+<input id="dueAmount" type="number" min="0" placeholder="Leave blank to use customer record">
+</div>
+
+<div class="actions">
+<button class="btn" id="refresh">↻ Refresh Data</button>
+<button class="btn primary" id="send" disabled>✉ Send Email</button>
+</div>
+
+<div class="status" id="sendStatus">
+Choose a customer and template to preview the email.
+</div>
+</section>
+
+<section class="card">
+<h2>Email Preview</h2>
+<p class="sub">Preview uses the selected customer and saved template.</p>
+
+<div class="preview">
+<div class="preview-head">MESSAGE PREVIEW</div>
+<div class="preview-subject" id="subject">Select a template</div>
+<iframe id="preview" sandbox title="Email preview"></iframe>
+</div>
+</section>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzdJiI7zv3-xNoqt1LE32ZevLNl6WvAMHftXcmHvXGnsVmW5-Zaxas5tS3pdRsg_dxD1Q/exec";
+
+const $ = id => document.getElementById(id);
+
+let customers = [];
+let templates = [];
+let emailSystemEnabled = false;
+
+function toast(message){
+  const t = $("toast");
+  t.textContent = message;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3000);
+}
+
+/* PORTAL AUTH + EMAIL API */
+async function api(action,data={}){
+
+  if(!window.parent ||
+     !window.parent.oneOnlineAuth ||
+     typeof window.parent.oneOnlineAuth.getAccessToken !== "function"){
+    throw new Error("Portal authentication পাওয়া যায়নি। Portal থেকে আবার Login করুন।");
+  }
+
+  const token = await window.parent.oneOnlineAuth.getAccessToken();
+
+  if(!token){
+    throw new Error("Login session expired. আবার Login করুন।");
+  }
+
+  const response = await fetch(API_URL,{
+    method:"POST",
+    headers:{
+      "Content-Type":"text/plain;charset=utf-8"
+    },
+    redirect:"follow",
+    body:JSON.stringify({
+      action,
+      data,
+      accessToken:token
+    })
+  });
+
+  const text = await response.text();
+
+  let result;
+
+  try{
+    result = JSON.parse(text);
+  }catch(e){
+    throw new Error("Backend থেকে JSON response পাওয়া যায়নি। Web App deployment ও connection পরীক্ষা করুন।");
+  }
+
+  if(!result || result.success !== true){
+    throw new Error(result?.error || result?.message || "Backend request failed.");
+  }
+
+  return result;
+}
+
+/* THEME */
+function applyTheme(){
+  document.body.classList.toggle(
+    "dark",
+    localStorage.getItem("one_online_theme")==="dark"
+  );
+}
+applyTheme();
+
+$("themeBtn").onclick=()=>{
+  const dark=!document.body.classList.contains("dark");
+  localStorage.setItem("one_online_theme",dark?"dark":"light");
+  applyTheme();
+};
+
+/* CUSTOMER HELPERS */
+function customerName(c){return c?.name || ""}
+function customerPhone(c){return c?.phone || ""}
+function customerEmail(c){return c?.email || ""}
+function selectedCustomer(){
+  return customers.find(c=>String(c._rowNumber)===$("customer").value);
+}
+
+function esc(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function renderCustomers(query=""){
+
+  const old=$("customer").value;
+  const q=query.toLowerCase();
+
+  const filtered=customers.filter(c=>
+    [
+      customerName(c),
+      customerPhone(c),
+      customerEmail(c),
+      c.ipAddress,
+      c.area
+    ].join(" ").toLowerCase().includes(q)
+  );
+
+  $("customer").innerHTML=
+    '<option value="">Select customer</option>'+
+    filtered.map(c=>
+      `<option value="${esc(c._rowNumber)}">${esc(customerName(c)||"Unnamed")} · ${esc(customerPhone(c)||customerEmail(c)||"")}</option>`
+    ).join("");
+
+  if(filtered.some(c=>String(c._rowNumber)===old)){
+    $("customer").value=old;
+  }
+
+  updateRecipient();
+}
+
+/* TEMPLATE HELPERS */
+function templateActive(t){
+  return String(t?.status||"").toLowerCase()==="active" ||
+         String(t?.status||"").toLowerCase()==="true" ||
+         t?.active===true;
+}
+
+function getSelectedTemplate(){
+  return templates.find(t=>String(t.id)===$("template").value);
+}
+
+function makeVariables(c){
+
+  return {
+    customerName:customerName(c),
+    phone:customerPhone(c),
+    email:customerEmail(c),
+    ipAddress:c?.ipAddress||"",
+    packageName:c?.packageName||"",
+    billAmount:c?.billAmount||"",
+    billingDate:c?.billingDate||"",
+    dueDate:c?.billingDate||"",
+    dueAmount:$("dueAmount").value!==""?
+      $("dueAmount").value:(c?.dueAmount||""),
+    companyName:"RS Network",
+    area:c?.area||"",
+    serviceArea:c?.area||"",
+    address:c?.address||"",
+    paymentAmount:$("paymentAmount").value,
+    paymentDate:$("paymentDate").value,
+    signature:"RS Network Support Team"
+  };
+}
+
+function replaceVars(source,variables){
+  return String(source||"").replace(
+    /{{\s*([a-zA-Z0-9_]+)\s*}}/g,
+    (match,key)=>variables[key]??""
+  );
+}
+
+/* PREVIEW */
+function updatePreview(){
+
+  const t=getSelectedTemplate();
+  const c=selectedCustomer();
+
+  if(!t){
+    $("subject").textContent="Select a template";
+    $("preview").srcdoc="";
+    $("send").disabled=true;
+    return;
+  }
+
+  const vars=makeVariables(c||{});
+
+  $("subject").textContent=replaceVars(t.subject,vars);
+
+  const body=t.body||"";
+
+  $("preview").srcdoc=
+    '<!doctype html><html><body style="margin:0;padding:12px;background:#f4f7f8;font-family:Arial">'+
+    '<div style="max-width:650px;margin:auto;background:white">'+
+    replaceVars(body,vars)+
+    '</div></body></html>';
+
+  $("send").disabled=!(
+    c &&
+    customerEmail(c) &&
+    templateActive(t) &&
+    emailSystemEnabled
+  );
+}
+
+function updateRecipient(){
+  const c=selectedCustomer();
+  $("recipient").value=c?customerEmail(c):"";
+  updatePreview();
+}
+
+/* LOAD DATA */
+async function load(){
+
+  $("refresh").disabled=true;
+  $("connection").textContent="Loading customer and template data...";
+
+  try{
+
+    const [customerResult,templateResult,settingsResult]=
+      await Promise.all([
+        api("getCustomers"),
+        api("getTemplates"),
+        api("getSettings")
+      ]);
+
+    customers=customerResult.customers||[];
+
+    templates=(templateResult.templates||[])
+      .filter(templateActive);
+
+    const settings=settingsResult.settings||{};
+
+    emailSystemEnabled=
+      settings.systemEnabled===true ||
+      String(settings.systemEnabled).toLowerCase()==="true";
+
+    $("template").innerHTML=
+      '<option value="">Select template</option>'+
+      templates.map(t=>
+        `<option value="${esc(t.id)}">${esc(t.name)}</option>`
+      ).join("");
+
+    renderCustomers($("customerSearch").value);
+
+    $("connection").textContent=emailSystemEnabled
+      ?"Connected · Email system is ON. Customer database is read-only."
+      :"Connected · Email sending is currently OFF. Contact your system administrator.";
+
+    updatePreview();
+
+    $("sendStatus").textContent=
+      `${customers.length} customers and ${templates.length} active templates loaded.`;
+
+  }catch(error){
+
+    $("connection").textContent="Backend connection failed: "+error.message;
+    $("sendStatus").textContent=error.message;
+    toast(error.message);
+
+  }finally{
+    $("refresh").disabled=false;
+  }
+}
+
+/* EVENTS */
+$("customerSearch").addEventListener("input",()=>{
+  renderCustomers($("customerSearch").value);
+});
+
+$("customer").addEventListener("change",updateRecipient);
+$("template").addEventListener("change",updatePreview);
+
+["paymentAmount","paymentDate","dueAmount"].forEach(id=>{
+  $(id).addEventListener("input",updatePreview);
+});
+
+$("refresh").onclick=load;
+
+/* SEND EMAIL */
+$("send").onclick=async()=>{
+
+  const c=selectedCustomer();
+  const t=getSelectedTemplate();
+
+  if(!c || !t){
+    toast("Select customer and template.");
+    return;
+  }
+
+  if(!emailSystemEnabled){
+    toast("Email system is currently OFF.");
+    return;
+  }
+
+  const recipient=customerEmail(c);
+
+  if(!recipient){
+    toast("Selected customer has no email address.");
+    return;
+  }
+
+  if(!confirm(`Send "${t.name}" to ${recipient}?`)){
+    return;
+  }
+
+  const btn=$("send");
+
+  btn.disabled=true;
+  btn.textContent="Sending...";
+  $("sendStatus").textContent="Sending email. Please wait...";
+
+  try{
+
+    const result=await api("sendEmail",{
+      to:recipient,
+      templateId:t.id,
+      templateName:t.name,
+      customerRowNumber:c._rowNumber,
+      paymentAmount:$("paymentAmount").value,
+      paymentDate:$("paymentDate").value,
+      dueAmount:$("dueAmount").value
+    });
+
+    $("sendStatus").textContent=result.message||"Email sent successfully.";
+    toast("Email sent successfully.");
+
+  }catch(error){
+
+    $("sendStatus").textContent="Failed: "+error.message;
+    toast("Send failed: "+error.message);
+
+  }finally{
+
+    btn.textContent="✉ Send Email";
+    updatePreview();
+  }
+};
+
+load();
+</script>
+</body>
+</html>
