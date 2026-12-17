@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -259,7 +260,6 @@ function formatDate(value){
 
   const str=String(value).trim();
 
-  // Preserve an explicitly selected date without timezone shifting.
   const match=str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if(match){
     return `${match[3]}/${match[2]}/${match[1]}`;
@@ -337,7 +337,6 @@ function makeVariables(c){
     serviceArea:c?.area||"",
     address:c?.address||"",
 
-    // Explicit inputs take priority over normal customer data.
     paymentAmount:getPaymentAmount(c),
     paymentDate:getPaymentDate(c),
 
@@ -345,30 +344,39 @@ function makeVariables(c){
   };
 }
 
+/*
+  Replace template variables without changing any HTML,
+  CSS, SVG, image, icon or layout.
+*/
 function replaceVars(source,variables){
-  return String(source||"").replace(
-    /{{\s*([a-zA-Z0-9_]+)\s*}}/g,
-    (match,key)=>variables[key]??""
+  let output=String(source||"");
+
+  Object.keys(variables||{}).forEach(key=>{
+    const escapedKey=key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+
+    const token=new RegExp(
+      "\\{\\{\\s*"+escapedKey+"\\s*\\}\\}",
+      "gi"
+    );
+
+    const value=variables[key]??"";
+    output=output.replace(token,()=>String(value));
+  });
+
+  // Match backend behavior for unknown template tokens.
+  output=output.replace(
+    /\{\{\s*[A-Za-z0-9_]+\s*\}\}/g,
+    ""
   );
+
+  return output;
 }
 
-/* EMAIL CLIENT COMPATIBILITY */
-function makeEmailSafeHTML(source){
-
-  let html=String(source||"");
-
-  /*
-    Most email clients do not reliably display inline SVG.
-    Replace the Wi-Fi SVG with an email-compatible text symbol.
-    The same converted HTML is used in Preview and Send.
-  */
-  html=html.replace(
-    /<svg\b[^>]*>[\s\S]*?<\/svg>/gi,
-    '<span style="display:inline-block;color:#ffffff;font-family:Arial,sans-serif;font-size:29px;font-weight:bold;line-height:36px;">&#128246;</span>'
-  );
-
-  return html;
-}
+/*
+  IMPORTANT:
+  Do not convert SVG or modify the saved template HTML.
+  Original Template Studio HTML is preserved.
+*/
 
 /* CUSTOMER LIST */
 function renderCustomers(query=""){
@@ -414,22 +422,21 @@ function updatePreview(){
   const vars=makeVariables(c||{});
 
   const finalSubject=replaceVars(t.subject,vars);
-  const finalBody=makeEmailSafeHTML(
-    replaceVars(templateBody(t),vars)
-  );
+  const finalBody=replaceVars(templateBody(t),vars);
 
   $("subject").textContent=finalSubject;
 
   /*
-    Preview the actual email body.
-    No extra preview-only wrapper or content.
+    Preview uses the original template HTML.
+    No SVG replacement.
+    No extra design wrapper.
+    No preview-only styling added to the email body.
   */
   $("preview").srcdoc=
     '<!doctype html>'+
     '<html><head><meta charset="utf-8">'+
     '<meta name="viewport" content="width=device-width,initial-scale=1">'+
-    '</head>'+
-    '<body style="margin:0;padding:0;background:#ffffff;">'+
+    '</head><body style="margin:0;padding:0;">'+
     finalBody+
     '</body></html>';
 
@@ -464,11 +471,11 @@ async function load(){
     ]);
 
     customers=Array.isArray(customerResult.customers)
-      ?customerResult.customers:[ ];
+      ?customerResult.customers:[];
 
     templates=(
       Array.isArray(templateResult.templates)
-        ?templateResult.templates:[ ]
+        ?templateResult.templates:[]
     ).filter(templateActive);
 
     const settings=settingsResult.settings||{};
@@ -566,34 +573,32 @@ $("send").onclick=async()=>{
     const variables=makeVariables(c);
 
     /*
-      IMPORTANT:
-      Use the exact same email-safe HTML as Preview.
+      Send the original saved HTML.
+      Do not send templateId here because the backend would
+      reload the stored template and override htmlBody.
+
+      The backend will render this exact raw HTML using
+      the same variables used in Preview.
     */
-    const finalHTML=makeEmailSafeHTML(
-      replaceVars(rawBody,variables)
-    );
-
-    const finalSubject=replaceVars(t.subject,variables);
-
     const result=await api("sendEmail",{
 
       to:recipient,
       customerName:customerName(c),
 
-      templateId:t.id,
       templateName:t.name,
 
-      subject:finalSubject,
+      subject:t.subject,
 
-      // Already rendered HTML: same output as Preview.
-      htmlBody:finalHTML,
+      htmlBody:rawBody,
 
-      // Keep variables for backend compatibility.
-      variables,
+      variables:variables,
 
       paymentAmount:variables.paymentAmount,
       paymentDate:variables.paymentDate,
-      dueAmount:variables.dueAmount
+      dueAmount:variables.dueAmount,
+
+      // Prevent the backend from appending another signature.
+      appendSignature:false
 
     });
 
