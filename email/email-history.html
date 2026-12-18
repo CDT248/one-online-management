@@ -1,6 +1,527 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Email History | RS Network</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>
-:root{--bg:#f4f7fb;--panel:#fff;--panel2:#f8fafc;--text:#172033;--muted:#718096;--border:#e5eaf1;--primary:#087f5b;--soft:#e8f6f0}body.dark{--bg:#0b1220;--panel:#111c2e;--panel2:#172338;--text:#e5edf8;--muted:#94a3b8;--border:#26364d;--primary:#10b981;--soft:#123b32}*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:Inter,Arial}.wrap{max-width:1250px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}.top h1{font-size:24px;margin:0}.top p{font-size:11px;color:var(--muted);margin:7px 0 0}.status{padding:8px 12px;border-radius:30px;background:var(--soft);color:var(--primary);font-size:10px;font-weight:700}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.nav a{padding:11px 15px;text-decoration:none;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--muted);font-size:12px;font-weight:700}.nav a.active{background:var(--primary);color:white;border-color:var(--primary)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stat,.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}.stat span{display:block;color:var(--muted);font-size:10px;font-weight:700}.stat strong{display:block;font-size:23px;margin-top:8px}.demo{font-size:10px;color:var(--muted);line-height:1.6;margin:0 0 14px}.filters{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:15px}.field{display:flex;flex-direction:column;gap:7px}label{font-size:10px;font-weight:700}input,select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text);font:12px Inter;outline:none}.btn{border:0;border-radius:8px;padding:11px 14px;font:700 11px Inter;cursor:pointer}.secondary{background:var(--panel2);border:1px solid var(--border);color:var(--text)}.tablewrap{overflow:auto;border:1px solid var(--border);border-radius:9px}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--border);font-size:11px;white-space:nowrap}th{background:var(--panel2);color:var(--muted);font-size:10px}tr:last-child td{border:0}.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:800}.success{background:#dcfce7;color:#15803d}.failed{background:#fee2e2;color:#b91c1c}.pending{background:#fef3c7;color:#a16207}.empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}.bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:10px}.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;transition:.2s}.toast.show{opacity:1}@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.search{grid-column:1/-1}}@media(max-width:550px){body{padding:14px}.top h1{font-size:21px}.nav a{padding:10px 11px;font-size:10px}.filters{grid-template-columns:1fr}.search{grid-column:auto}.stat{padding:12px}.stat strong{font-size:20px}}
-</style></head><body><div class="wrap"><header class="top"><div><h1>Email History</h1><p>Track outgoing emails and delivery results for RS Network customers.</p></div><span class="status">● DELIVERY LOG</span></header><nav class="nav"><a href="email-settings.html">Email Settings</a><a href="email-template.html">Email Template</a><a class="active" href="email-history.html">Email History</a></nav><section class="stats"><div class="stat"><span>TOTAL EMAILS</span><strong id="totalCount">0</strong></div><div class="stat"><span>SUCCESSFUL</span><strong id="successCount">0</strong></div><div class="stat"><span>FAILED</span><strong id="failedCount">0</strong></div><div class="stat"><span>PENDING</span><strong id="pendingCount">0</strong></div></section><section class="card"><p class="demo"><b>Demo mode:</b> নিচে sample history দেখানো হচ্ছে। Apps Script backend যুক্ত হলে বাস্তব send status, error message এবং timestamp এখানে আসবে।</p><div class="filters"><div class="field search"><label>SEARCH</label><input id="search" placeholder="Customer, email, subject..." oninput="render()"></div><div class="field"><label>STATUS</label><select id="statusFilter" onchange="render()"><option value="all">All Status</option><option value="success">Success</option><option value="failed">Failed</option><option value="pending">Pending</option></select></div><div class="field"><label>EMAIL TYPE</label><select id="typeFilter" onchange="render()"><option value="all">All Types</option><option>Invoice</option><option>Welcome</option><option>Due Reminder</option></select></div><button class="btn secondary" onclick="resetFilters()">Reset Filters</button></div><div class="tablewrap"><table><thead><tr><th>Date & Time</th><th>Customer</th><th>Recipient Email</th><th>Type</th><th>Subject</th><th>Status</th><th>Details</th></tr></thead><tbody id="historyBody"></tbody></table></div><div class="bottom"><span id="resultCount">Showing 0 records</span><div style="display:flex;gap:8px"><button class="btn secondary" onclick="exportCSV()">Export CSV</button><button class="btn secondary" onclick="clearDemo()">Clear Demo Data</button></div></div></section></div><div class="toast" id="toast"></div>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email History | RS Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+--bg:#f4f7fb;--panel:#fff;--panel2:#f8fafc;
+--text:#172033;--muted:#718096;--border:#e5eaf1;
+--primary:#087f5b;--soft:#e8f6f0;
+}
+body.dark{
+--bg:#0b1220;--panel:#111c2e;--panel2:#172338;
+--text:#e5edf8;--muted:#94a3b8;--border:#26364d;
+--primary:#10b981;--soft:#123b32;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:Inter,Arial}
+.wrap{max-width:1300px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:24px;margin:0}
+.top p{font-size:11px;color:var(--muted);margin:7px 0 0}
+.status{padding:8px 12px;border-radius:30px;background:var(--soft);color:var(--primary);font-size:10px;font-weight:700}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.nav a{padding:11px 15px;text-decoration:none;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--muted);font-size:12px;font-weight:700}
+.nav a.active{background:var(--primary);color:white;border-color:var(--primary)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat,.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+.stat span{display:block;color:var(--muted);font-size:10px;font-weight:700}
+.stat strong{display:block;font-size:23px;margin-top:8px}
+.card{margin-bottom:15px}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.cardhead h3{font-size:14px;margin:0}
+.muted{color:var(--muted);font-size:11px}
+.filters{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:15px}
+.field{display:flex;flex-direction:column;gap:7px}
+label{font-size:10px;font-weight:700}
+input,select{
+width:100%;padding:11px 12px;border:1px solid var(--border);
+border-radius:8px;background:var(--panel2);color:var(--text);
+font:12px Inter;outline:none
+}
+.btn{border:0;border-radius:8px;padding:11px 14px;font:700 11px Inter;cursor:pointer}
+.primary{background:var(--primary);color:white}
+.secondary{background:var(--panel2);border:1px solid var(--border);color:var(--text)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;border:1px solid var(--border);border-radius:9px}
+table{width:100%;border-collapse:collapse;min-width:950px}
+th,td{text-align:left;padding:13px 12px;border-bottom:1px solid var(--border);font-size:11px;white-space:nowrap}
+th{background:var(--panel2);color:var(--muted);font-size:10px}
+tr:last-child td{border:0}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:800}
+.success{background:#dcfce7;color:#15803d}
+.failed{background:#fee2e2;color:#b91c1c}
+.pending{background:#fef3c7;color:#a16207}
+.empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}
+.detailsbtn{padding:7px 10px;border:1px solid var(--border);background:var(--panel2);color:var(--primary);border-radius:7px;font:700 10px Inter;cursor:pointer}
+.detailsbtn:hover{border-color:var(--primary)}
+.detailgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.detailitem{background:var(--panel2);border:1px solid var(--border);padding:12px;border-radius:9px;min-width:0}
+.detailitem span{display:block;font-size:9px;color:var(--muted);font-weight:700;margin-bottom:7px}
+.detailitem strong{font-size:12px;overflow-wrap:anywhere}
+.previewbox{border:1px solid var(--border);border-radius:9px;overflow:hidden;background:white;margin-top:15px}
+.previewbar{background:var(--panel2);padding:11px 13px;font-size:11px;font-weight:700;color:var(--text)}
+.previewframe{width:100%;height:520px;border:0;background:white}
+.messagebox{margin-top:13px;padding:12px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:10px}
+.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1}
+.loading{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+@media(max-width:800px){
+.stats{grid-template-columns:repeat(2,1fr)}
+.filters{grid-template-columns:1fr 1fr}
+.search{grid-column:1/-1}
+.detailgrid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:550px){
+body{padding:14px}
+.top h1{font-size:21px}
+.nav a{padding:10px 11px;font-size:10px}
+.filters{grid-template-columns:1fr}
+.search{grid-column:auto}
+.stat{padding:12px}
+.stat strong{font-size:20px}
+.detailgrid{grid-template-columns:1fr}
+.previewframe{height:420px}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+<div>
+<h1>Email History</h1>
+<p>Track outgoing emails and delivery results for RS Network customers.</p>
+</div>
+<span class="status">● DELIVERY LOG</span>
+</header>
+
+<nav class="nav">
+<a href="email-settings.html">Email Settings</a>
+<a href="email-template.html">Email Template</a>
+<a class="active" href="email-history.html">Email History</a>
+</nav>
+
+<section class="stats">
+<div class="stat"><span>TOTAL EMAILS</span><strong id="totalCount">0</strong></div>
+<div class="stat"><span>SUCCESSFUL</span><strong id="successCount">0</strong></div>
+<div class="stat"><span>FAILED</span><strong id="failedCount">0</strong></div>
+<div class="stat"><span>PENDING</span><strong id="pendingCount">0</strong></div>
+</section>
+
+<!-- DETAILS PANEL -->
+<section class="card hidden" id="detailsPanel">
+<div class="cardhead">
+<div>
+<h3>Email Details</h3>
+<div class="muted" id="detailSubtitle">Selected email information</div>
+</div>
+<button class="btn secondary" onclick="closeDetails()">Close Details</button>
+</div>
+
+<div class="detailgrid" id="detailGrid"></div>
+
+<div class="messagebox">
+<strong>Sending Result / Error Message</strong>
+<div id="detailMessage" style="margin-top:8px">—</div>
+</div>
+
+<div class="previewbox" id="previewBox">
+<div class="previewbar">EMAIL CONTENT PREVIEW</div>
+<iframe id="emailPreview" class="previewframe" sandbox=""></iframe>
+</div>
+</section>
+
+<section class="card">
+<div class="cardhead">
+<div>
+<h3>All Email Records</h3>
+<div class="muted" id="connectionStatus">Connecting to Email Database...</div>
+</div>
+<button class="btn primary" id="refreshBtn" onclick="loadHistory()">↻ Refresh</button>
+</div>
+
+<div class="filters">
+<div class="field search">
+<label>SEARCH</label>
+<input id="search" placeholder="Customer, email, subject..." oninput="render()">
+</div>
+<div class="field">
+<label>STATUS</label>
+<select id="statusFilter" onchange="render()">
+<option value="all">All Status</option>
+<option value="success">Success</option>
+<option value="failed">Failed</option>
+<option value="pending">Pending</option>
+</select>
+</div>
+<div class="field">
+<label>EMAIL TYPE / TEMPLATE</label>
+<select id="typeFilter" onchange="render()">
+<option value="all">All Types</option>
+</select>
+</div>
+<button class="btn secondary" onclick="resetFilters()">Reset Filters</button>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date & Time</th>
+<th>Customer</th>
+<th>Recipient Email</th>
+<th>Type / Template</th>
+<th>Subject</th>
+<th>Status</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody id="historyBody">
+<tr><td colspan="7" class="loading">Loading email history...</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="bottom">
+<span id="resultCount">Showing 0 records</span>
+<div style="display:flex;gap:8px">
+<button class="btn secondary" onclick="exportCSV()">Export CSV</button>
+</div>
+</div>
+</section>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-const KEY="rs_email_history_demo",samples=[{id:1,date:"2026-12-09 09:05:12",customer:"Rahim Uddin",email:"rahim@example.com",type:"Invoice",subject:"Your RS Network Internet Bill",status:"success",details:"Email accepted by mail service."},{id:2,date:"2026-12-09 09:10:31",customer:"Karim Ahmed",email:"",type:"Invoice",subject:"Your RS Network Internet Bill",status:"failed",details:"Customer email address is missing."},{id:3,date:"2026-12-09 09:15:02",customer:"Sadia Akter",email:"sadia@example.com",type:"Due Reminder",subject:"Payment Reminder - RS Network",status:"pending",details:"Waiting for processing."},{id:4,date:"2026-12-08 10:20:44",customer:"Hasan Ali",email:"hasan@example.com",type:"Welcome",subject:"Welcome to RS Network",status:"success",details:"Email accepted by mail service."},{id:5,date:"2026-12-08 11:42:09",customer:"Nusrat Jahan",email:"nusrat@example.com",type:"Invoice",subject:"Your RS Network Internet Bill",status:"failed",details:"Demo delivery error."}];let rows;try{rows=JSON.parse(localStorage.getItem(KEY))??samples}catch(e){rows=samples}function theme(){document.body.classList.toggle("dark",localStorage.getItem("one_online_theme")==="dark")}theme();window.addEventListener("focus",theme);window.addEventListener("pageshow",theme);window.addEventListener("storage",e=>{if(e.key==="one_online_theme")theme()});function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function render(){let q=document.getElementById("search").value.toLowerCase(),st=document.getElementById("statusFilter").value,tp=document.getElementById("typeFilter").value,filtered=rows.filter(r=>(st==="all"||r.status===st)&&(tp==="all"||r.type===tp)&&[r.customer,r.email,r.subject,r.type,r.details].join(" ").toLowerCase().includes(q));document.getElementById("totalCount").textContent=rows.length;document.getElementById("successCount").textContent=rows.filter(r=>r.status==="success").length;document.getElementById("failedCount").textContent=rows.filter(r=>r.status==="failed").length;document.getElementById("pendingCount").textContent=rows.filter(r=>r.status==="pending").length;document.getElementById("resultCount").textContent=`Showing ${filtered.length} of ${rows.length} records`;document.getElementById("historyBody").innerHTML=filtered.length?filtered.map(r=>`<tr><td>${esc(r.date)}</td><td><b>${esc(r.customer)}</b></td><td>${esc(r.email||"—")}</td><td>${esc(r.type)}</td><td>${esc(r.subject)}</td><td><span class="badge ${r.status}">${r.status.toUpperCase()}</span></td><td title="${esc(r.details)}">${esc(r.details)}</td></tr>`).join(""):'<tr><td colspan="7" class="empty">No email history found.</td></tr>'}function resetFilters(){document.getElementById("search").value="";document.getElementById("statusFilter").value="all";document.getElementById("typeFilter").value="all";render()}function toast(m){let t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2300)}function exportCSV(){let h=["Date & Time","Customer","Recipient Email","Type","Subject","Status","Details"],data=[h,...rows.map(r=>[r.date,r.customer,r.email,r.type,r.subject,r.status,r.details])].map(a=>a.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),blob=new Blob(["\ufeff"+data],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rs-network-email-history.csv";a.click();URL.revokeObjectURL(url);toast("CSV exported.")}function clearDemo(){if(!confirm("Clear all demo history in this browser?"))return;rows=[];localStorage.setItem(KEY,JSON.stringify(rows));render();toast("Demo history cleared.")}render();
-</script></body></html>
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzdJiI7zv3-xNoqt1LE32ZevLNl6WvAMHftXcmHvXGnsVmW5-Zaxas5tS3pdRsg_dxD1Q/exec";
+
+let rows = [];
+let filteredRows = [];
+let selectedRecord = null;
+
+function theme(){
+  document.body.classList.toggle(
+    "dark",
+    localStorage.getItem("one_online_theme") === "dark"
+  );
+}
+theme();
+window.addEventListener("focus",theme);
+window.addEventListener("pageshow",theme);
+window.addEventListener("storage",e=>{
+  if(e.key==="one_online_theme") theme();
+});
+
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function money(value){
+  if(value===null || value===undefined || value==="") return "Not available";
+  return "৳ " + esc(value);
+}
+
+function normalizeStatus(status){
+  const s=String(status||"").toUpperCase();
+  if(["SENT","SUCCESS","DELIVERED"].includes(s)) return "success";
+  if(["FAILED","ERROR"].includes(s)) return "failed";
+  if(["PENDING","QUEUED","PROCESSING"].includes(s)) return "pending";
+  return "pending";
+}
+
+function getType(record){
+  return String(
+    record.emailType ||
+    record.template ||
+    "Email"
+  );
+}
+
+function getDate(value){
+  if(!value) return "—";
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString("en-GB",{
+    day:"2-digit",month:"short",year:"numeric",
+    hour:"2-digit",minute:"2-digit",second:"2-digit"
+  });
+}
+
+async function getAccessToken(){
+  try{
+    const auth=window.parent.oneOnlineAuth;
+    if(!auth || typeof auth.getAccessToken!=="function"){
+      throw new Error("Portal authentication was not found. Please login again.");
+    }
+    return await auth.getAccessToken();
+  }catch(error){
+    throw new Error(error.message || "Could not get portal login token.");
+  }
+}
+
+async function api(action,data={}){
+  const accessToken=await getAccessToken();
+
+  if(!accessToken){
+    throw new Error("Login session expired. Please login again.");
+  }
+
+  const response=await fetch(API_URL,{
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({
+      action,
+      accessToken,
+      data
+    })
+  });
+
+  const result=await response.json();
+
+  if(!response.ok || result.success===false){
+    throw new Error(result.error || result.message || "Email API request failed.");
+  }
+
+  return result;
+}
+
+async function loadHistory(){
+  const button=document.getElementById("refreshBtn");
+  button.disabled=true;
+  button.textContent="Loading...";
+
+  document.getElementById("connectionStatus").textContent=
+    "Loading records from Email Spreadsheet...";
+
+  try{
+    const result=await api("getHistory",{limit:1000});
+    rows=Array.isArray(result.history)?result.history:[];
+
+    rows=rows.map((r,index)=>({
+      ...r,
+      id:index,
+      status:normalizeStatus(r.status),
+      customer:r.customerName || "",
+      email:r.recipient || "",
+      type:getType(r),
+      date:r.date || "",
+      details:r.message || ""
+    }));
+
+    updateTypeOptions();
+    closeDetails();
+    render();
+
+    document.getElementById("connectionStatus").textContent=
+      "Connected · " + rows.length + " records loaded from Email Database";
+
+  }catch(error){
+    document.getElementById("connectionStatus").textContent=
+      "Connection failed: " + error.message;
+
+    document.getElementById("historyBody").innerHTML=
+      '<tr><td colspan="7" class="empty">'+
+      esc(error.message)+
+      '</td></tr>';
+
+    toast(error.message);
+
+  }finally{
+    button.disabled=false;
+    button.textContent="↻ Refresh";
+  }
+}
+
+function updateTypeOptions(){
+  const select=document.getElementById("typeFilter");
+  const current=select.value;
+  const types=[...new Set(rows.map(r=>r.type).filter(Boolean))].sort();
+
+  select.innerHTML='<option value="all">All Types</option>'+
+    types.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");
+
+  if(types.includes(current)) select.value=current;
+}
+
+function render(){
+  const q=document.getElementById("search").value.toLowerCase().trim();
+  const status=document.getElementById("statusFilter").value;
+  const type=document.getElementById("typeFilter").value;
+
+  filteredRows=rows.filter(r=>{
+    const matchesStatus=status==="all" || r.status===status;
+    const matchesType=type==="all" || r.type===type;
+
+    const searchable=[
+      r.customer,r.email,r.subject,r.type,r.details,
+      r.sentBy,r.message
+    ].join(" ").toLowerCase();
+
+    return matchesStatus && matchesType && searchable.includes(q);
+  });
+
+  document.getElementById("totalCount").textContent=rows.length;
+  document.getElementById("successCount").textContent=
+    rows.filter(r=>r.status==="success").length;
+  document.getElementById("failedCount").textContent=
+    rows.filter(r=>r.status==="failed").length;
+  document.getElementById("pendingCount").textContent=
+    rows.filter(r=>r.status==="pending").length;
+
+  document.getElementById("resultCount").textContent=
+    "Showing "+filteredRows.length+" of "+rows.length+" records";
+
+  const body=document.getElementById("historyBody");
+
+  if(!filteredRows.length){
+    body.innerHTML='<tr><td colspan="7" class="empty">No email history found.</td></tr>';
+    return;
+  }
+
+  body.innerHTML=filteredRows.map(r=>{
+    const originalIndex=rows.indexOf(r);
+    return `
+      <tr>
+        <td>${esc(getDate(r.date))}</td>
+        <td><b>${esc(r.customer || "—")}</b></td>
+        <td>${esc(r.email || "—")}</td>
+        <td>${esc(r.type)}</td>
+        <td>${esc(r.subject || "—")}</td>
+        <td><span class="badge ${r.status}">${esc(r.status.toUpperCase())}</span></td>
+        <td><button class="detailsbtn" onclick="showDetails(${originalIndex})">View Details</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function detailItem(label,value){
+  return `
+    <div class="detailitem">
+      <span>${esc(label)}</span>
+      <strong>${esc(value===null || value===undefined || value==="" ? "Not available" : value)}</strong>
+    </div>
+  `;
+}
+
+function showDetails(index){
+  const r=rows[index];
+  if(!r) return;
+
+  selectedRecord=r;
+
+  document.getElementById("detailsPanel").classList.remove("hidden");
+
+  document.getElementById("detailSubtitle").textContent=
+    (r.customer || "Unknown Customer")+" · "+(r.email || "No recipient");
+
+  const html=`
+    ${detailItem("Customer Name",r.customer)}
+    ${detailItem("Recipient Email",r.email)}
+    ${detailItem("Email Subject",r.subject)}
+    ${detailItem("Template Name",r.template)}
+    ${detailItem("Email Type",r.type)}
+    ${detailItem("Payment Amount",money(r.paymentAmount))}
+    ${detailItem("Due Amount",money(r.dueAmount))}
+    ${detailItem("Total Payable",money(r.totalPayable))}
+    ${detailItem("Sent Date & Time",getDate(r.date))}
+    ${detailItem("Status",r.status.toUpperCase())}
+    ${detailItem("Sent By",r.sentBy)}
+  `;
+
+  document.getElementById("detailGrid").innerHTML=html;
+  document.getElementById("detailMessage").textContent=
+    r.message || "No sending message was recorded.";
+
+  const preview=document.getElementById("emailPreview");
+  const previewBox=document.getElementById("previewBox");
+
+  if(r.htmlBody){
+    previewBox.classList.remove("hidden");
+    preview.srcdoc=r.htmlBody;
+  }else{
+    previewBox.classList.remove("hidden");
+    preview.srcdoc=
+      "<html><body style='font-family:Arial;padding:25px;color:#64748b'>"+
+      "<h3>Email Preview Not Available</h3>"+
+      "<p>This email was recorded before HTML content storage was enabled, or the email body was not saved.</p>"+
+      "</body></html>";
+  }
+
+  document.getElementById("detailsPanel").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+}
+
+function closeDetails(){
+  selectedRecord=null;
+  document.getElementById("detailsPanel").classList.add("hidden");
+  document.getElementById("emailPreview").srcdoc="";
+}
+
+function resetFilters(){
+  document.getElementById("search").value="";
+  document.getElementById("statusFilter").value="all";
+  document.getElementById("typeFilter").value="all";
+  render();
+}
+
+function toast(message){
+  const t=document.getElementById("toast");
+  t.textContent=message;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2500);
+}
+
+function exportCSV(){
+  const headers=[
+    "Date","Customer","Recipient","Subject","Template",
+    "Email Type","Status","Payment Amount","Due Amount",
+    "Total Payable","Message","Sent By"
+  ];
+
+  const data=[
+    headers,
+    ...filteredRows.map(r=>[
+      r.date,r.customer,r.email,r.subject,r.template,
+      r.type,r.status,r.paymentAmount,r.dueAmount,
+      r.totalPayable,r.message,r.sentBy
+    ])
+  ];
+
+  const csv=data.map(row=>
+    row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")
+  ).join("\r\n");
+
+  const blob=new Blob(["\ufeff"+csv],{
+    type:"text/csv;charset=utf-8"
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download="rs-network-email-history.csv";
+  a.click();
+
+  URL.revokeObjectURL(url);
+  toast("CSV exported successfully.");
+}
+
+loadHistory();
+</script>
+</body>
+</html>
