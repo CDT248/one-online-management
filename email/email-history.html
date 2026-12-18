@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email History | RS Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#080f1c;--panel:#101b2c;--panel2:#142238;--line:#263750;
+  --text:#e8eef8;--muted:#91a2ba;--primary:#3985ff;
+  --green:#21c58b;--red:#ff6474;--amber:#f4b84a;--blue:#60a5fa;
+  --shadow:0 14px 40px #0003;
+  --green-bg:#21c58b18;--red-bg:#ff647418;--amber-bg:#f4b84a18;--blue-bg:#3985ff1c;
+}
+body[data-theme="light"]{
+  color-scheme:light;--bg:#f3f6fb;--panel:#fff;--panel2:#f7f9fd;
+  --line:#e1e7f0;--text:#172337;--muted:#718096;--shadow:0 12px 32px #23334d12;
+  --green-bg:#e4f8ef;--red-bg:#fff0f1;--amber-bg:#fff6df;--blue-bg:#eaf2ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;font-size:13px;transition:background .2s,color .2s}
+.page{max-width:1600px;margin:auto;padding:24px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.heading{display:flex;align-items:center;gap:13px;min-width:0}
+.logo{width:46px;height:46px;flex:none;border-radius:14px;background:linear-gradient(135deg,#347eff,#7657e8);display:grid;place-items:center;color:#fff;font-size:19px;box-shadow:0 8px 22px #347eff38}
+.heading h1{font-size:21px;margin:0 0 5px;font-weight:800;letter-spacing:-.5px}
+.heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:9px;font:600 11px Inter;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s;white-space:nowrap}
+.btn:hover{border-color:var(--primary);transform:translateY(-1px)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.connection{display:inline-flex;align-items:center;gap:7px;border-radius:30px;padding:9px 11px;background:var(--green-bg);color:var(--green);font-size:9px;font-weight:800;letter-spacing:.4px}
+.connection.offline{background:var(--red-bg);color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;margin-bottom:18px}
+.stat{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:var(--shadow)}
+.stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.3px}
+.stat-icon{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--blue-bg);color:var(--primary);font-size:13px}
+.stat.success .stat-icon{background:var(--green-bg);color:var(--green)}
+.stat.failed .stat-icon{background:var(--red-bg);color:var(--red)}
+.stat.pending .stat-icon{background:var(--amber-bg);color:var(--amber)}
+.stat.upcoming .stat-icon{background:var(--blue-bg);color:var(--blue)}
+.stat strong{display:block;font-size:25px;margin-top:12px;letter-spacing:-.7px;font-weight:800}
+.stat small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:17px}
+.panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel-head h2{font-size:13px;margin:0;font-weight:800}
+.panel-head h2 i{color:var(--primary);margin-right:7px}
+.panel-head small{display:block;color:var(--muted);font-size:10px;margin-top:5px;line-height:1.5}
+.detail-empty{padding:27px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6}
+.detail-empty i{font-size:24px;display:block;margin-bottom:10px;opacity:.55}
+.detail-content{padding:17px}
+.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.detail-item{min-width:0;padding:11px;background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+.detail-item.wide{grid-column:span 2}
+.detail-item label{display:block;color:var(--muted);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px}
+.detail-item div{font-size:11px;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.5}
+.preview-wrap{margin-top:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:var(--panel2);border-bottom:1px solid var(--line);color:var(--text)}
+.preview-head strong{font-size:11px}.preview-head span{font-size:9px;color:var(--muted)}
+.preview-frame{display:block;width:100%;height:430px;border:0;background:#fff}
+.toolbar{padding:14px 16px;display:flex;align-items:end;gap:9px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:135px}
+.field.search-field{flex:1;min-width:220px}
+.field label{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.5px}
+.search{position:relative}.search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:11px}
+input,select{height:38px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);font:500 11px Inter;outline:none;padding:0 11px;width:100%;min-width:0}
+.search input{padding-left:34px}
+select{cursor:pointer}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--blue-bg)}
+.table-wrap{overflow:auto;max-height:650px}
+table{border-collapse:collapse;width:100%;min-width:970px}
+th{text-align:left;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.55px;font-weight:800;background:var(--panel2);padding:13px 13px;white-space:nowrap;position:sticky;top:0;z-index:1}
+td{padding:12px 13px;border-top:1px solid var(--line);font-size:10px;white-space:nowrap;vertical-align:middle}
+tbody tr{transition:background .15s;cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+tbody tr.selected{background:var(--blue-bg)}
+.customer{font-weight:750;font-size:11px}.sub{font-size:9px;color:var(--muted);margin-top:4px}
+.subject-cell{max-width:250px;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:5px 9px;font-size:9px;font-weight:800;letter-spacing:.25px;text-transform:uppercase}
+.status:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.status.success{color:var(--green);background:var(--green-bg)}
+.status.failed{color:var(--red);background:var(--red-bg)}
+.status.pending{color:var(--amber);background:var(--amber-bg)}
+.status.upcoming{color:var(--blue);background:var(--blue-bg)}
+.view-btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:7px;padding:7px 10px;font:700 9px Inter;cursor:pointer}
+.view-btn:hover{border-color:var(--primary);color:var(--primary)}
+.empty{padding:35px!important;text-align:center;color:var(--muted);white-space:normal!important;line-height:1.7}
+.empty i{font-size:22px;display:block;margin-bottom:9px;opacity:.65}
+.footer{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:9px}
+.notice{position:fixed;right:20px;bottom:20px;max-width:min(440px,calc(100vw - 40px));padding:12px 16px;border-radius:10px;background:#17263d;color:#fff;box-shadow:var(--shadow);z-index:10;display:none;font-size:11px;line-height:1.5}
+.notice.show{display:block}.notice.error{background:#842e3b}
+.loading{opacity:.6;pointer-events:none}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.page{padding:14px}.top{align-items:flex-start}.heading h1{font-size:19px}.top-actions{width:100%}.top-actions .btn{flex:1}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.stat strong{font-size:22px}.toolbar{padding:12px}.field.search-field{flex-basis:100%}.field{flex:1;min-width:calc(50% - 6px)}.toolbar>.btn{flex:1}.panel-head{padding:14px}.detail-content{padding:12px}.detail-grid{gap:8px}.detail-item{padding:9px}.detail-item.wide{grid-column:span 2}.preview-frame{height:360px}.footer{flex-direction:column}}
+@media(max-width:390px){.field{min-width:100%}.detail-grid{grid-template-columns:1fr}.detail-item.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="page" id="pageRoot">
+  <header class="top">
+    <div class="heading">
+      <div class="logo"><i class="fa-solid fa-envelope-open-text"></i></div>
+      <div><h1>Email History</h1><p>Track customer emails, scheduled reminders and sending results.</p></div>
+    </div>
+    <div class="top-actions">
+      <span class="connection" id="connection"><i class="fa-solid fa-circle-notch fa-spin"></i> CONNECTING</span>
+      <button class="btn" id="themeBtn" type="button" title="Toggle theme"><i class="fa-solid fa-moon"></i><span>Theme</span></button>
+      <button class="btn primary" id="refreshBtn" type="button"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="stat-top">TOTAL EMAILS <span class="stat-icon"><i class="fa-solid fa-envelope"></i></span></div><strong id="totalCount">—</strong><small>History and active queue records</small></div>
+    <div class="stat success"><div class="stat-top">SUCCESS <span class="stat-icon"><i class="fa-solid fa-check"></i></span></div><strong id="successCount">—</strong><small>Send operation completed</small></div>
+    <div class="stat failed"><div class="stat-top">FAILED <span class="stat-icon"><i class="fa-solid fa-xmark"></i></span></div><strong id="failedCount">—</strong><small>Unsuccessful send attempts</small></div>
+    <div class="stat pending"><div class="stat-top">PENDING <span class="stat-icon"><i class="fa-solid fa-clock"></i></span></div><strong id="pendingCount">—</strong><small>Due to be processed / retrying</small></div>
+    <div class="stat upcoming"><div class="stat-top">UPCOMING <span class="stat-icon"><i class="fa-regular fa-calendar"></i></span></div><strong id="upcomingCount">—</strong><small>Scheduled for a future time</small></div>
+  </section>
+
+  <section class="panel" id="detailPanel">
+    <div class="panel-head">
+      <div><h2><i class="fa-regular fa-rectangle-list"></i>Email Details</h2><small id="detailHint">Select an email record from the table to view its complete details.</small></div>
+      <button class="btn" id="closeDetailsBtn" type="button" hidden><i class="fa-solid fa-xmark"></i> Close</button>
+    </div>
+    <div class="detail-empty" id="detailEmpty"><i class="fa-regular fa-envelope"></i>Select an email from the history table. Customer information, status message and the saved email content will appear here.</div>
+    <div class="detail-content" id="detailContent" hidden>
+      <div class="detail-grid" id="detailGrid"></div>
+      <div class="preview-wrap">
+        <div class="preview-head"><strong><i class="fa-solid fa-eye"></i> Full Email Content Preview</strong><span>Saved HTML email</span></div>
+        <iframe class="preview-frame" id="emailPreview" title="Email content preview" sandbox=""></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2><i class="fa-solid fa-clock-rotate-left"></i>Email History Records</h2><small id="recordCount">Loading records...</small></div></div>
+    <div class="toolbar">
+      <div class="field search-field"><label for="searchInput">SEARCH</label><div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="searchInput" type="search" placeholder="Customer, recipient email, subject..."></div></div>
+      <div class="field"><label for="statusFilter">STATUS</label><select id="statusFilter"><option value="ALL">All Status</option><option value="SUCCESS">Success</option><option value="FAILED">Failed</option><option value="PENDING">Pending</option><option value="UPCOMING">Upcoming</option></select></div>
+      <div class="field"><label for="typeFilter">EMAIL TYPE</label><select id="typeFilter"><option value="ALL">All Types</option></select></div>
+      <button class="btn" id="resetBtn" type="button"><i class="fa-solid fa-filter-circle-xmark"></i> Reset</button>
+      <button class="btn" id="csvBtn" type="button"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Date / Scheduled Time</th><th>Customer</th><th>Recipient Email</th><th>Email Type</th><th>Subject</th><th>Status</th><th>Details</th></tr></thead><tbody id="historyBody"><tr><td colspan="7" class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading email history...</td></tr></tbody></table></div>
+    <div class="footer"><span id="showingText">Showing 0 records</span><span id="lastUpdated">Not refreshed yet</span><span>RS Network · Email History</span></div>
+  </section>
+</div>
+<div class="notice" id="notice" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   RS NETWORK EMAIL HISTORY
+   Backend: RS Network Email Apps Script API v2.5 FINAL
+   Auth: Existing RS Network portal Supabase session bridge
+   Data: Separate Email Spreadsheet (read-only from this page)
+   ========================================================= */
+
+const EMAIL_API_URL = "https://script.google.com/macros/s/AKfycbzdJiI7zv3-xNoqt1LE32ZevLNl6WvAMHftXcmHvXGnsVmW5-Zaxas5tS3pdRsg_dxD1Q/exec";
+const $ = id => document.getElementById(id);
+
+let allHistory = [];
+let selectedKey = "";
+let loading = false;
+let noticeTimer = null;
+
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[ch]));
+}
+
+function showNotice(message, isError=false){
+  const el = $("notice");
+  el.textContent = message;
+  el.className = "notice show" + (isError ? " error" : "");
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el.className = "notice"; }, 4200);
+}
+
+function applyTheme(){
+  let theme = "dark";
+  try { theme = localStorage.getItem("one_online_theme") || "dark"; } catch(e) {}
+  document.body.dataset.theme = theme === "light" ? "light" : "dark";
+  $("themeBtn").innerHTML = theme === "light"
+    ? '<i class="fa-solid fa-sun"></i><span>Theme</span>'
+    : '<i class="fa-solid fa-moon"></i><span>Theme</span>';
+}
+
+function setConnection(connected, message){
+  const el = $("connection");
+  el.classList.toggle("offline", !connected);
+  el.innerHTML = connected
+    ? '<i class="fa-solid fa-circle-check"></i> API CONNECTED'
+    : '<i class="fa-solid fa-circle-exclamation"></i> ' + escapeHtml(message || "API ERROR");
+}
+
+async function getPortalToken(){
+  let auth = null;
+  try { auth = window.parent && window.parent.oneOnlineAuth; } catch(e) {}
+  if(!auth){
+    try { auth = window.oneOnlineAuth; } catch(e) {}
+  }
+  if(!auth || typeof auth.getAccessToken !== "function"){
+    throw new Error("Portal login session পাওয়া যায়নি। RS Network Portal-এ আবার Login করে Email History খুলুন।");
+  }
+  const token = await auth.getAccessToken();
+  if(!token) throw new Error("Portal session expired. Portal থেকে আবার Login করুন।");
+  return token;
+}
+
+async function api(action, data={}){
+  const accessToken = await getPortalToken();
+  const response = await fetch(EMAIL_API_URL, {
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({action, data, accessToken})
+  });
+  if(!response.ok) throw new Error("Email API request failed (HTTP " + response.status + ").");
+  let result;
+  try { result = await response.json(); }
+  catch(e) { throw new Error("Email API থেকে valid JSON response পাওয়া যায়নি। Web App deployment URL ও access settings check করুন।"); }
+  if(result.success === false) throw new Error(result.error || result.message || "Email API request failed.");
+  return result;
+}
+
+function parseDate(value){
+  if(!value) return null;
+  if(value instanceof Date && !isNaN(value.getTime())) return value;
+  const text = String(value).trim();
+  if(!text) return null;
+  // Backend date strings are yyyy-MM-dd HH:mm:ss in Asia/Dhaka.
+  const match = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if(match){
+    return new Date(Number(match[1]), Number(match[2])-1, Number(match[3]), Number(match[4]||0), Number(match[5]||0), Number(match[6]||0));
+  }
+  const parsed = new Date(text);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatDate(value){
+  if(!value) return "—";
+  const date = parseDate(value);
+  if(!date) return String(value);
+  return date.toLocaleString("en-GB", {
+    day:"2-digit", month:"short", year:"numeric",
+    hour:"2-digit", minute:"2-digit", hour12:true
+  });
+}
+
+function normalizeStatus(value){
+  const status = String(value || "").trim().toUpperCase();
+  if(["SENT","SUCCESS","SUCCESSFUL"].includes(status)) return "SUCCESS";
+  if(["FAIL","ERROR"].includes(status)) return "FAILED";
+  if(status === "UPCOMING") return "UPCOMING";
+  if(["PENDING","QUEUED"].includes(status)) return "PENDING";
+  return status || "UNKNOWN";
+}
+
+function normalizeRecord(item, index){
+  const status = normalizeStatus(item.status);
+  const scheduledAt = item.scheduledAt || "";
+  const date = status === "UPCOMING" ? (scheduledAt || item.date || item.createdAt || "") : (item.date || item.sentAt || item.createdAt || scheduledAt || "");
+  return {
+    ...item,
+    _key:String(item.queueId || item.id || [date,item.recipient || item.to || "",item.subject || "",index].join("|")),
+    date,
+    scheduledAt,
+    customerName:String(item.customerName || item.name || ""),
+    recipient:String(item.recipient || item.to || item.email || ""),
+    subject:String(item.subject || ""),
+    emailType:String(item.emailType || item.type || item.templateType || item.template || "Custom"),
+    template:String(item.template || item.templateName || ""),
+    status,
+    paymentAmount:item.paymentAmount ?? "",
+    dueAmount:item.dueAmount ?? "",
+    totalPayable:item.totalPayable ?? "",
+    message:String(item.message || item.error || ""),
+    sentBy:String(item.sentBy || ""),
+    htmlBody:String(item.htmlBody || item.html || ""),
+    source:String(item.source || "history")
+  };
+}
+
+function statusBadge(status){
+  const s = normalizeStatus(status);
+  const label = s === "SUCCESS" ? "Success" : s === "FAILED" ? "Failed" : s === "UPCOMING" ? "Upcoming" : s === "PENDING" ? "Pending" : s;
+  const cls = ["SUCCESS","FAILED","UPCOMING","PENDING"].includes(s) ? s.toLowerCase() : "pending";
+  return '<span class="status ' + cls + '">' + escapeHtml(label) + '</span>';
+}
+
+async function loadHistory(){
+  if(loading) return;
+  loading = true;
+  $("pageRoot").classList.add("loading");
+  $("refreshBtn").disabled = true;
+  $("refreshBtn").innerHTML = '<span class="spinner"></span><span>Loading</span>';
+  $("historyBody").innerHTML = '<tr><td colspan="7" class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading email history...</td></tr>';
+  try{
+    // getHistory() in Code.gs v2.5 already merges Email History + UPCOMING/PENDING queue rows.
+    const result = await api("getHistory", {limit:1000});
+    const records = Array.isArray(result.history) ? result.history : (Array.isArray(result.data) ? result.data : []);
+    allHistory = records.map(normalizeRecord);
+    selectedKey = "";
+    updateStats();
+    populateTypeFilter();
+    renderHistory();
+    setConnection(true);
+    $("lastUpdated").textContent = "Last updated: " + new Date().toLocaleString();
+    if(!allHistory.length) showNotice("Email History-তে এখনো কোনো record পাওয়া যায়নি।");
+  }catch(error){
+    setConnection(false, "API ERROR");
+    $("historyBody").innerHTML = '<tr><td colspan="7" class="empty"><i class="fa-solid fa-triangle-exclamation"></i>' + escapeHtml(error.message || String(error)) + '</td></tr>';
+    $("recordCount").textContent = "Could not load records";
+    $("showingText").textContent = "No records loaded";
+    showNotice(error.message || String(error), true);
+  }finally{
+    loading = false;
+    $("pageRoot").classList.remove("loading");
+    $("refreshBtn").disabled = false;
+    $("refreshBtn").innerHTML = '<i class="fa-solid fa-rotate"></i><span>Refresh</span>';
+  }
+}
+
+function updateStats(){
+  const counts = {total:allHistory.length,SUCCESS:0,FAILED:0,PENDING:0,UPCOMING:0};
+  allHistory.forEach(row => { if(counts[row.status] !== undefined) counts[row.status]++; });
+  $("totalCount").textContent = counts.total;
+  $("successCount").textContent = counts.SUCCESS;
+  $("failedCount").textContent = counts.FAILED;
+  $("pendingCount").textContent = counts.PENDING;
+  $("upcomingCount").textContent = counts.UPCOMING;
+}
+
+function populateTypeFilter(){
+  const select = $("typeFilter");
+  const previous = select.value;
+  const types = [...new Set(allHistory.map(row => row.emailType).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  select.innerHTML = '<option value="ALL">All Types</option>' + types.map(type => '<option value="' + escapeHtml(type) + '">' + escapeHtml(type) + '</option>').join("");
+  if(types.includes(previous)) select.value = previous;
+}
+
+function filteredHistory(){
+  const query = $("searchInput").value.trim().toLowerCase();
+  const status = $("statusFilter").value;
+  const type = $("typeFilter").value;
+  return allHistory.filter(row => {
+    if(status !== "ALL" && row.status !== status) return false;
+    if(type !== "ALL" && row.emailType !== type) return false;
+    const searchable = [row.customerName,row.recipient,row.subject,row.emailType,row.template,row.message,row.sentBy].join(" ").toLowerCase();
+    return !query || searchable.includes(query);
+  });
+}
+
+function renderHistory(){
+  const rows = filteredHistory();
+  $("recordCount").textContent = rows.length + " matching records · " + allHistory.length + " total loaded";
+  $("showingText").textContent = "Showing " + rows.length + " of " + allHistory.length + " records";
+  if(!rows.length){
+    $("historyBody").innerHTML = '<tr><td colspan="7" class="empty"><i class="fa-regular fa-folder-open"></i>No matching email records found.</td></tr>';
+    return;
+  }
+  $("historyBody").innerHTML = rows.map(row => {
+    const dateText = row.status === "UPCOMING" ? (row.scheduledAt || row.date) : row.date;
+    return '<tr data-key="' + escapeHtml(row._key) + '" class="' + (row._key === selectedKey ? "selected" : "") + '">' +
+      '<td>' + escapeHtml(formatDate(dateText)) + '</td>' +
+      '<td><div class="customer">' + escapeHtml(row.customerName || "—") + '</div><div class="sub">' + escapeHtml(row.sentBy || (row.source === "queue" ? "Automation" : "—")) + '</div></td>' +
+      '<td>' + escapeHtml(row.recipient || "—") + '</td>' +
+      '<td>' + escapeHtml(row.emailType || row.template || "—") + '</td>' +
+      '<td class="subject-cell" title="' + escapeHtml(row.subject) + '">' + escapeHtml(row.subject || "—") + '</td>' +
+      '<td>' + statusBadge(row.status) + '</td>' +
+      '<td><button class="view-btn" type="button" data-view="' + escapeHtml(row._key) + '"><i class="fa-regular fa-eye"></i> Details</button></td>' +
+      '</tr>';
+  }).join("");
+  if(selectedKey && !rows.some(row => row._key === selectedKey)) closeDetails();
+}
+
+function safeEmailHtml(html){
+  // Preview runs in a sandboxed iframe with no script, form or top-navigation permissions.
+  return String(html || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe\s*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript\s*:/gi, "");
+}
+
+function showDetails(key){
+  const row = allHistory.find(item => item._key === key);
+  if(!row) return;
+  selectedKey = key;
+  const fields = [
+    ["Customer Name",row.customerName],
+    ["Recipient Email",row.recipient],
+    ["Email Type",row.emailType],
+    ["Template",row.template],
+    ["Subject",row.subject,"wide"],
+    ["Date / Scheduled Time",formatDate(row.status === "UPCOMING" ? (row.scheduledAt || row.date) : row.date)],
+    ["Status",normalizeStatus(row.status)],
+    ["Sent By",row.sentBy],
+    ["Payment Amount",row.paymentAmount],
+    ["Due Amount",row.dueAmount],
+    ["Total Payable",row.totalPayable],
+    ["Queue ID",row.queueId],
+    ["Send Result / Error Message",row.message,"wide"]
+  ];
+  $("detailGrid").innerHTML = fields.map(([label,value,wide]) =>
+    '<div class="detail-item ' + (wide || "") + '"><label>' + escapeHtml(label) + '</label><div>' + escapeHtml(value === undefined || value === null || value === "" ? "—" : value) + '</div></div>'
+  ).join("");
+
+  const html = safeEmailHtml(row.htmlBody);
+  const fallback = '<!doctype html><html><body style="font-family:Arial,sans-serif;padding:28px;color:#64748b;text-align:center"><h3>Email content unavailable</h3><p>This history record does not have a saved HTML body.</p></body></html>';
+  const documentHtml = html
+    ? '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;font-family:Arial,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>' + html + '</body></html>'
+    : fallback;
+  $("emailPreview").srcdoc = documentHtml;
+  $("detailEmpty").hidden = true;
+  $("detailContent").hidden = false;
+  $("closeDetailsBtn").hidden = false;
+  $("detailHint").textContent = (row.customerName || row.recipient || "Selected email") + " · " + (row.status === "UPCOMING" ? "Scheduled " : "") + formatDate(row.status === "UPCOMING" ? (row.scheduledAt || row.date) : row.date);
+  $("historyBody").querySelectorAll("tr[data-key]").forEach(tr => tr.classList.toggle("selected", tr.dataset.key === key));
+}
+
+function closeDetails(){
+  selectedKey = "";
+  $("detailEmpty").hidden = false;
+  $("detailContent").hidden = true;
+  $("closeDetailsBtn").hidden = true;
+  $("detailHint").textContent = "Select an email record from the table to view its complete details.";
+  $("emailPreview").srcdoc = "";
+  $("historyBody").querySelectorAll("tr").forEach(tr => tr.classList.remove("selected"));
+}
+
+function csvCell(value){ return '"' + String(value ?? "").replace(/"/g,'""') + '"'; }
+function exportCSV(){
+  const rows = filteredHistory();
+  if(!rows.length){ showNotice("No records available to export.", true); return; }
+  const headers = ["Date / Scheduled Time","Customer Name","Recipient Email","Email Type","Subject","Template","Status","Payment Amount","Due Amount","Total Payable","Message","Sent By","Queue ID"];
+  const data = [headers, ...rows.map(row => [
+    row.status === "UPCOMING" ? (row.scheduledAt || row.date) : row.date,
+    row.customerName,row.recipient,row.emailType,row.subject,row.template,row.status,
+    row.paymentAmount,row.dueAmount,row.totalPayable,row.message,row.sentBy,row.queueId
+  ])];
+  const csv = "\ufeff" + data.map(line => line.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "RS-Network-Email-History-" + new Date().toISOString().slice(0,10) + ".csv";
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  showNotice("CSV exported successfully.");
+}
+
+$("refreshBtn").addEventListener("click", loadHistory);
+$("themeBtn").addEventListener("click", () => {
+  const next = document.body.dataset.theme === "light" ? "dark" : "light";
+  try { localStorage.setItem("one_online_theme", next); } catch(e) {}
+  applyTheme();
+});
+$("closeDetailsBtn").addEventListener("click", closeDetails);
+$("csvBtn").addEventListener("click", exportCSV);
+$("searchInput").addEventListener("input", renderHistory);
+$("statusFilter").addEventListener("change", renderHistory);
+$("typeFilter").addEventListener("change", renderHistory);
+$("resetBtn").addEventListener("click", () => {
+  $("searchInput").value = "";
+  $("statusFilter").value = "ALL";
+  $("typeFilter").value = "ALL";
+  renderHistory();
+});
+$("historyBody").addEventListener("click", event => {
+  const button = event.target.closest("[data-view]");
+  const tr = event.target.closest("tr[data-key]");
+  const key = button ? button.dataset.view : (tr ? tr.dataset.key : "");
+  if(key) showDetails(key);
+});
+window.addEventListener("storage", event => { if(event.key === "one_online_theme") applyTheme(); });
+window.addEventListener("focus", applyTheme);
+
+applyTheme();
+loadHistory();
+</script>
+</body>
+</html>
