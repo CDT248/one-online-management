@@ -1,0 +1,1119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Send Email | RS Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#f4f7fb;--panel:#fff;--panel2:#f8fafc;
+  --text:#172033;--muted:#718096;--border:#e5eaf1;
+  --primary:#087f5b;--soft:#e8f6f0;--danger:#b91c1c;
+}
+body.dark{
+  --bg:#0b1220;--panel:#111c2e;--panel2:#172338;
+  --text:#e5edf8;--muted:#94a3b8;--border:#26364d;
+  --primary:#10b981;--soft:#123b32;--danger:#f87171;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;padding:24px;background:var(--bg);
+  color:var(--text);font-family:Inter,Arial,sans-serif;
+}
+.wrap{max-width:1250px;margin:auto}
+.top{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px;
+}
+.top h1{font-size:25px;margin:0}
+.top p{font-size:12px;color:var(--muted);margin:6px 0 0}
+.grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);
+  gap:16px;align-items:start;
+}
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:14px;padding:20px;min-width:0;
+}
+.card h2{font-size:15px;margin:0 0 5px}
+.sub{font-size:11px;color:var(--muted);margin:0 0 17px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.field label{font-size:11px;font-weight:800}
+.field input,.field select{
+  width:100%;padding:12px;border:1px solid var(--border);
+  border-radius:9px;background:var(--panel2);
+  color:var(--text);font:12px Inter;outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--primary)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{
+  border:1px solid var(--border);border-radius:9px;
+  padding:11px 15px;background:var(--panel2);
+  color:var(--text);font:800 11px Inter;cursor:pointer;
+}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.notice{
+  padding:12px 14px;border:1px solid var(--border);
+  background:var(--soft);border-radius:10px;
+  color:var(--text);font-size:11px;line-height:1.6;margin-bottom:15px;
+}
+.search-info{font-size:10px;color:var(--muted);margin-top:-7px;margin-bottom:12px}
+.preview{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}
+.preview-head{
+  padding:12px;background:var(--panel2);
+  color:var(--muted);font-size:10px;font-weight:800;
+}
+.preview-subject{
+  padding:12px 14px;border-bottom:1px solid var(--border);
+  color:#172033;font-size:12px;font-weight:800;
+}
+.preview iframe{display:block;width:100%;height:520px;border:0;background:#fff}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.status{font-size:10px;color:var(--muted);margin-top:10px;line-height:1.6}
+.toast{
+  position:fixed;right:20px;bottom:20px;background:#172033;
+  color:#fff;padding:12px 16px;border-radius:9px;
+  font-size:12px;opacity:0;transition:.2s;z-index:99;
+  max-width:90%;
+}
+.toast.show{opacity:1}
+.loading{opacity:.65;pointer-events:none}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+@media(max-width:550px){
+  body{padding:13px}.row{grid-template-columns:1fr}
+  .card{padding:15px}.top h1{font-size:21px}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Send Email</h1>
+    <p>Send a selected email template to a customer from the Customers database.</p>
+  </div>
+  <button class="btn" id="themeBtn">◐ Theme</button>
+</header>
+
+<div class="notice" id="connection">
+  Connecting to RS Network Email Backend...
+</div>
+
+<div class="grid">
+
+<section class="card" id="composeCard">
+  <h2>Compose Email</h2>
+  <p class="sub">Select a customer and a saved template.</p>
+
+  <div class="field">
+    <label for="customerSearch">SEARCH CUSTOMER</label>
+    <input
+      id="customerSearch"
+      type="search"
+      autocomplete="off"
+      placeholder="Search name, phone, email, customer ID or IP..."
+    >
+  </div>
+
+  <div class="search-info" id="searchInfo">
+    Loading customer database...
+  </div>
+
+  <div class="field">
+    <label for="customer">CUSTOMER</label>
+    <select id="customer">
+      <option value="">Loading customers...</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="recipient">RECIPIENT EMAIL</label>
+      <input id="recipient" type="email" readonly placeholder="Select customer">
+    </div>
+
+    <div class="field">
+      <label for="template">EMAIL TEMPLATE</label>
+      <select id="template">
+        <option value="">Loading templates...</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="paymentAmount">PAYMENT AMOUNT (OPTIONAL)</label>
+      <input id="paymentAmount" type="number" min="0" step="any" placeholder="e.g. 800">
+    </div>
+
+    <div class="field">
+      <label for="paymentDate">PAYMENT DATE (OPTIONAL)</label>
+      <input id="paymentDate" type="date">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="dueAmount">DUE AMOUNT OVERRIDE (OPTIONAL)</label>
+    <input id="dueAmount" type="number" min="0" step="any"
+      placeholder="Leave blank to use customer record">
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="refresh">↻ Refresh Data</button>
+    <button class="btn primary" id="send" disabled>✉ Send Email</button>
+  </div>
+
+  <div class="status" id="sendStatus">
+    Choose a customer and template to preview the email.
+  </div>
+</section>
+
+<section class="card">
+  <h2>Email Preview</h2>
+  <p class="sub">Preview uses the selected customer and saved template.</p>
+
+  <div class="preview">
+    <div class="preview-head">MESSAGE PREVIEW</div>
+    <div class="preview-subject" id="subject">Select a template</div>
+    <iframe id="preview" sandbox title="Email preview"></iframe>
+  </div>
+</section>
+
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =====================================================
+   CONFIG
+===================================================== */
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzdJiI7zv3-xNoqt1LE32ZevLNl6WvAMHftXcmHvXGnsVmW5-Zaxas5tS3pdRsg_dxD1Q/exec";
+
+const $ = id => document.getElementById(id);
+
+let customers = [];
+let templates = [];
+let emailSystemEnabled = false;
+let loading = false;
+let sending = false;
+let searchTimer = null;
+
+/* =====================================================
+   UI HELPERS
+===================================================== */
+
+function toast(message){
+  const t = $("toast");
+  t.textContent = message;
+  t.classList.add("show");
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(
+    () => t.classList.remove("show"),
+    3500
+  );
+}
+
+function setConnection(message){
+  $("connection").textContent = message;
+}
+
+function normalize(value){
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function normalizeKey(value){
+  return normalize(value).replace(/[^a-z0-9]/g,"");
+}
+
+function firstValue(object, keys){
+  if(!object) return "";
+
+  for(const key of keys){
+    const value = object[key];
+
+    if(value !== undefined && value !== null && String(value).trim() !== ""){
+      return value;
+    }
+  }
+
+  const normalizedObject = {};
+
+  Object.keys(object).forEach(key=>{
+    normalizedObject[normalizeKey(key)] = object[key];
+  });
+
+  for(const key of keys){
+    const value = normalizedObject[normalizeKey(key)];
+
+    if(value !== undefined && value !== null && String(value).trim() !== ""){
+      return value;
+    }
+  }
+
+  return "";
+}
+
+/* =====================================================
+   AUTHENTICATION + API
+===================================================== */
+
+async function getPortalToken(){
+  try{
+    if(!window.parent ||
+       !window.parent.oneOnlineAuth ||
+       typeof window.parent.oneOnlineAuth.getAccessToken !== "function"){
+      throw new Error(
+        "Portal authentication পাওয়া যায়নি। Network Dashboard থেকে আবার Login করুন।"
+      );
+    }
+
+    const token = await window.parent.oneOnlineAuth.getAccessToken();
+
+    if(!token){
+      throw new Error("Login session expired. আবার Login করুন।");
+    }
+
+    return token;
+
+  }catch(error){
+    if(error.message && error.message.includes("Portal authentication")){
+      throw error;
+    }
+
+    throw new Error(
+      "Portal login session পাওয়া যায়নি। Dashboard থেকে আবার Login করুন।"
+    );
+  }
+}
+
+async function apiWithToken(token, action, data = {}){
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    ()=>controller.abort(),
+    60000
+  );
+
+  try{
+    const response = await fetch(API_URL,{
+      method:"POST",
+      headers:{
+        "Content-Type":"text/plain;charset=utf-8"
+      },
+      redirect:"follow",
+      cache:"no-store",
+      signal:controller.signal,
+      body:JSON.stringify({
+        action:action,
+        data:data,
+        accessToken:token
+      })
+    });
+
+    const responseText = await response.text();
+
+    let result;
+
+    try{
+      result = JSON.parse(responseText);
+    }catch(error){
+      throw new Error(
+        "Backend থেকে JSON response পাওয়া যায়নি। Apps Script Web App deployment পরীক্ষা করুন।"
+      );
+    }
+
+    if(!result || result.success !== true){
+      throw new Error(
+        result?.error ||
+        result?.message ||
+        "Backend request failed."
+      );
+    }
+
+    return result;
+
+  }catch(error){
+    if(error.name === "AbortError"){
+      throw new Error("Backend response পেতে বেশি সময় লাগছে। আবার চেষ্টা করুন।");
+    }
+
+    throw error;
+
+  }finally{
+    clearTimeout(timeout);
+  }
+}
+
+async function api(action,data={}){
+  const token = await getPortalToken();
+  return apiWithToken(token,action,data);
+}
+
+/* =====================================================
+   THEME
+===================================================== */
+
+function applyTheme(){
+  try{
+    document.body.classList.toggle(
+      "dark",
+      localStorage.getItem("one_online_theme") === "dark"
+    );
+  }catch(error){}
+}
+
+applyTheme();
+
+$("themeBtn").onclick = ()=>{
+  const dark = !document.body.classList.contains("dark");
+
+  try{
+    localStorage.setItem(
+      "one_online_theme",
+      dark ? "dark" : "light"
+    );
+  }catch(error){}
+
+  applyTheme();
+};
+
+/* =====================================================
+   CUSTOMER FIELD MAPPING
+===================================================== */
+
+function customerRow(c){
+  return firstValue(c,[
+    "_rowNumber",
+    "rowNumber",
+    "row",
+    "sheetRow",
+    "customerRowNumber"
+  ]);
+}
+
+function customerName(c){
+  return firstValue(c,[
+    "name",
+    "customerName",
+    "customer_name",
+    "fullName",
+    "full_name"
+  ]);
+}
+
+function customerPhone(c){
+  return firstValue(c,[
+    "phone",
+    "mobile",
+    "mobileNumber",
+    "mobile_number",
+    "customerPhone",
+    "customer_phone",
+    "alternativePhone"
+  ]);
+}
+
+function customerEmail(c){
+  return firstValue(c,[
+    "email",
+    "customerEmail",
+    "customer_email",
+    "customerGmail",
+    "customer_gmail",
+    "gmail",
+    "emailAddress"
+  ]);
+}
+
+function customerId(c){
+  return firstValue(c,[
+    "customerId",
+    "customerID",
+    "customer_id",
+    "id",
+    "clientId"
+  ]);
+}
+
+function customerIP(c){
+  return firstValue(c,[
+    "ipAddress",
+    "ip_address",
+    "ip",
+    "customerIP",
+    "pppoeIP"
+  ]);
+}
+
+function customerPackage(c){
+  return firstValue(c,[
+    "packageName",
+    "package",
+    "customerPackage",
+    "internetPackage",
+    "package_name"
+  ]);
+}
+
+function customerBill(c){
+  return firstValue(c,[
+    "billAmount",
+    "customerBill",
+    "bill",
+    "monthlyBill"
+  ]);
+}
+
+function customerDue(c){
+  return firstValue(c,[
+    "dueAmount",
+    "previousDue",
+    "totalDue",
+    "outstandingDue"
+  ]);
+}
+
+function selectedCustomer(){
+  const selectedRow = $("customer").value;
+
+  if(!selectedRow) return null;
+
+  return customers.find(c=>
+    String(customerRow(c)) === String(selectedRow)
+  ) || null;
+}
+
+/* =====================================================
+   TEMPLATE HELPERS
+===================================================== */
+
+function normalizeStatus(value){
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function templateActive(t){
+  const status = normalizeStatus(t?.status ?? t?.active);
+
+  return (
+    status === "active" ||
+    status === "true" ||
+    status === "on" ||
+    status === "1" ||
+    t?.active === true
+  );
+}
+
+function templateBody(t){
+  return String(
+    t?.body ??
+    t?.html ??
+    t?.htmlBody ??
+    ""
+  );
+}
+
+function getSelectedTemplate(){
+  return templates.find(
+    t => String(t.id) === $("template").value
+  ) || null;
+}
+
+function settingIsEnabled(value){
+  if(value === false) return false;
+
+  const v = normalizeStatus(value);
+
+  if([
+    "false","off","0","no","disabled"
+  ].includes(v)){
+    return false;
+  }
+
+  return true;
+}
+
+/* =====================================================
+   AMOUNT + DATE
+===================================================== */
+
+function parseAmount(value){
+  if(value === null || value === undefined || value === ""){
+    return 0;
+  }
+
+  const cleaned = String(value)
+    .replace(/[৳,\s]/g,"")
+    .replace(/[^\d.-]/g,"");
+
+  const amount = parseFloat(cleaned);
+
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function formatAmount(value){
+  return Number(value || 0).toLocaleString("en-US",{
+    maximumFractionDigits:2
+  });
+}
+
+function formatDate(value){
+  if(!value) return "";
+
+  const str = String(value).trim();
+
+  const match = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  if(match){
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+
+  return str;
+}
+
+/* =====================================================
+   VARIABLES
+===================================================== */
+
+function getPaymentAmount(c){
+  const override = $("paymentAmount").value;
+
+  if(override.trim() !== ""){
+    return formatAmount(parseAmount(override));
+  }
+
+  const normalAmount = firstValue(c,[
+    "paymentAmount",
+    "lastPaymentAmount",
+    "lastPaidAmount",
+    "paidAmount"
+  ]);
+
+  return normalAmount === ""
+    ? ""
+    : formatAmount(parseAmount(normalAmount));
+}
+
+function getPaymentDate(c){
+  const override = $("paymentDate").value;
+
+  if(override.trim() !== ""){
+    return formatDate(override);
+  }
+
+  return formatDate(firstValue(c,[
+    "paymentDate",
+    "lastPaymentDate",
+    "lastPaidDate"
+  ]));
+}
+
+function makeVariables(c){
+  c = c || {};
+
+  const billOverride = $("paymentAmount").value.trim();
+
+  const bill = parseAmount(
+    billOverride !== ""
+      ? billOverride
+      : customerBill(c)
+  );
+
+  const dueOverride = $("dueAmount").value.trim();
+
+  const previousDue = parseAmount(
+    dueOverride !== ""
+      ? dueOverride
+      : customerDue(c)
+  );
+
+  return {
+    customerName:customerName(c),
+    phone:customerPhone(c),
+    email:customerEmail(c),
+    customerId:customerId(c),
+
+    ipAddress:customerIP(c),
+
+    packageName:customerPackage(c),
+    package:customerPackage(c),
+
+    billAmount:formatAmount(bill),
+    customerBill:formatAmount(bill),
+
+    dueAmount:formatAmount(previousDue),
+    previousDue:formatAmount(previousDue),
+
+    totalPayable:formatAmount(bill + previousDue),
+
+    billingDate:formatDate(firstValue(c,["billingDate","billDate"])),
+    dueDate:formatDate(firstValue(c,["dueDate","billingDate","billDate"])),
+
+    companyName:"RS Network",
+    area:firstValue(c,["area","zone","serviceArea"]),
+    serviceArea:firstValue(c,["area","zone","serviceArea"]),
+    address:firstValue(c,["address","fullAddress"]),
+
+    paymentAmount:getPaymentAmount(c),
+    paymentDate:getPaymentDate(c),
+
+    signature:"RS Network Support Team"
+  };
+}
+
+/* =====================================================
+   TEMPLATE VARIABLE REPLACEMENT
+===================================================== */
+
+function replaceVars(source,variables){
+  let output = String(source || "");
+
+  Object.keys(variables || {}).forEach(key=>{
+    const escapedKey = key.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    const token = new RegExp(
+      "\\{\\{\\s*" + escapedKey + "\\s*\\}\\}",
+      "gi"
+    );
+
+    const value = variables[key] ?? "";
+
+    output = output.replace(
+      token,
+      ()=>String(value)
+    );
+  });
+
+  output = output.replace(
+    /\{\{\s*[A-Za-z0-9_]+\s*\}\}/g,
+    ""
+  );
+
+  return output;
+}
+
+/* =====================================================
+   CUSTOMER SEARCH
+===================================================== */
+
+function customerSearchText(c){
+  const fields = [
+    customerName(c),
+    customerPhone(c),
+    customerEmail(c),
+    customerId(c),
+    customerIP(c),
+    customerPackage(c),
+    firstValue(c,["area","zone","serviceArea"]),
+    firstValue(c,["address","fullAddress"]),
+    customerRow(c)
+  ];
+
+  return fields
+    .filter(v=>v !== null && v !== undefined)
+    .join(" ")
+    .toLowerCase();
+}
+
+function renderCustomers(query=""){
+  const oldValue = $("customer").value;
+
+  const q = normalize(query);
+
+  const filtered = !q
+    ? customers
+    : customers.filter(c=>{
+        const searchText = customerSearchText(c);
+
+        const words = q.split(/\s+/).filter(Boolean);
+
+        return words.every(word=>
+          searchText.includes(word)
+        );
+      });
+
+  const select = $("customer");
+
+  let html = '<option value="">Select customer</option>';
+
+  filtered.forEach(c=>{
+    const row = customerRow(c);
+
+    if(row === "" || row === null || row === undefined){
+      return;
+    }
+
+    const name = customerName(c) || "Unnamed Customer";
+    const phone = customerPhone(c);
+    const email = customerEmail(c);
+    const id = customerId(c);
+
+    const secondary = phone || email || id || "No contact information";
+
+    const label = name + " · " + secondary;
+
+    html +=
+      `<option value="${esc(row)}">${esc(label)}</option>`;
+  });
+
+  select.innerHTML = html;
+
+  if(
+    filtered.some(c=>
+      String(customerRow(c)) === String(oldValue)
+    )
+  ){
+    select.value = oldValue;
+  }
+
+  $("searchInfo").textContent =
+    q
+      ? `${filtered.length} customer(s) found out of ${customers.length}.`
+      : `${customers.length} customers available. Search by name, phone, email or ID.`;
+
+  updateRecipient();
+}
+
+function esc(value){
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    c=>({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    }[c])
+  );
+}
+
+/* =====================================================
+   PREVIEW
+===================================================== */
+
+function updatePreview(){
+  const t = getSelectedTemplate();
+  const c = selectedCustomer();
+
+  if(!t){
+    $("subject").textContent = "Select a template";
+    $("preview").srcdoc = "";
+    updateSendButton();
+    return;
+  }
+
+  const vars = makeVariables(c || {});
+
+  const finalSubject = replaceVars(t.subject,vars);
+  const finalBody = replaceVars(templateBody(t),vars);
+
+  $("subject").textContent = finalSubject;
+
+  $("preview").srcdoc =
+    '<!doctype html><html><head>' +
+    '<meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '</head><body style="margin:0;padding:0;">' +
+    finalBody +
+    '</body></html>';
+
+  updateSendButton();
+}
+
+function updateRecipient(){
+  const c = selectedCustomer();
+
+  $("recipient").value = c
+    ? customerEmail(c)
+    : "";
+
+  updatePreview();
+}
+
+function updateSendButton(){
+  const c = selectedCustomer();
+  const t = getSelectedTemplate();
+
+  $("send").disabled = !!(
+    loading ||
+    sending ||
+    !c ||
+    !customerEmail(c) ||
+    !t ||
+    !templateActive(t) ||
+    !emailSystemEnabled ||
+    !templateBody(t).trim()
+  );
+}
+
+/* =====================================================
+   LOAD DATA - ONE TOKEN, PARALLEL REQUESTS
+===================================================== */
+
+async function load(){
+  if(loading) return;
+
+  loading = true;
+
+  $("refresh").disabled = true;
+  $("customer").disabled = true;
+  $("template").disabled = true;
+  $("send").disabled = true;
+
+  setConnection("Connecting to RS Network Email Backend...");
+
+  $("sendStatus").textContent =
+    "Loading customers, templates and settings...";
+
+  try{
+    // Get portal token only once.
+    const token = await getPortalToken();
+
+    // All three requests use the same authenticated token.
+    const results = await Promise.all([
+      apiWithToken(token,"getCustomers"),
+      apiWithToken(token,"getTemplates"),
+      apiWithToken(token,"getSettings")
+    ]);
+
+    const customerResult = results[0];
+    const templateResult = results[1];
+    const settingsResult = results[2];
+
+    customers = Array.isArray(customerResult.customers)
+      ? customerResult.customers
+      : [];
+
+    templates = Array.isArray(templateResult.templates)
+      ? templateResult.templates.filter(templateActive)
+      : [];
+
+    const settings = settingsResult.settings || {};
+
+    emailSystemEnabled = settingIsEnabled(
+      settings.systemEnabled
+    );
+
+    // Template list.
+    $("template").innerHTML =
+      '<option value="">Select template</option>' +
+      templates.map(t=>
+        `<option value="${esc(t.id)}">${esc(t.name || "Untitled Template")}</option>`
+      ).join("");
+
+    // Customer list.
+    renderCustomers($("customerSearch").value);
+
+    $("customer").disabled = false;
+    $("template").disabled = false;
+
+    setConnection(
+      emailSystemEnabled
+        ? "Connected · Email system is ON. Customer database is read-only."
+        : "Connected · Email sending is OFF. Enable it in Email Settings."
+    );
+
+    $("sendStatus").textContent =
+      `${customers.length} customers and ${templates.length} active templates loaded.`;
+
+    if(customers.length === 0){
+      $("sendStatus").textContent +=
+        " No customers returned by the backend. Check Customers sheet headers and data.";
+    }
+
+    if(templates.length === 0){
+      $("sendStatus").textContent +=
+        " No active templates found.";
+    }
+
+    if(!emailSystemEnabled){
+      $("sendStatus").textContent +=
+        " Email system is currently disabled.";
+    }
+
+    updatePreview();
+
+  }catch(error){
+    customers = [];
+    templates = [];
+    emailSystemEnabled = false;
+
+    $("customer").innerHTML =
+      '<option value="">Customer loading failed</option>';
+
+    $("template").innerHTML =
+      '<option value="">Template loading failed</option>';
+
+    $("recipient").value = "";
+
+    $("searchInfo").textContent = "Customer database unavailable.";
+
+    setConnection("Backend connection failed: " + error.message);
+
+    $("sendStatus").textContent = error.message;
+
+    updateSendButton();
+
+    toast(error.message);
+
+  }finally{
+    loading = false;
+
+    $("refresh").disabled = false;
+    $("customer").disabled = false;
+    $("template").disabled = false;
+
+    updateSendButton();
+  }
+}
+
+/* =====================================================
+   SEND EMAIL
+===================================================== */
+
+async function sendSelectedEmail(){
+  if(sending) return;
+
+  const c = selectedCustomer();
+  const t = getSelectedTemplate();
+
+  if(!c || !t){
+    toast("Select customer and template.");
+    return;
+  }
+
+  if(!emailSystemEnabled){
+    toast("Email system is OFF. Enable it in Email Settings.");
+    return;
+  }
+
+  const recipient = customerEmail(c);
+
+  if(!recipient){
+    toast("Selected customer has no email address.");
+    return;
+  }
+
+  const rawBody = templateBody(t);
+
+  if(!rawBody.trim()){
+    toast("Selected template has no HTML content.");
+    return;
+  }
+
+  const rowNumber = Number(customerRow(c));
+
+  if(!Number.isInteger(rowNumber) || rowNumber < 2){
+    toast("Customer row number is invalid. Refresh customer data.");
+    return;
+  }
+
+  if(!confirm(`Send "${t.name}" to ${recipient}?`)){
+    return;
+  }
+
+  sending = true;
+
+  const btn = $("send");
+
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+
+  $("sendStatus").textContent =
+    "Sending email. Please wait...";
+
+  try{
+    const variables = makeVariables(c);
+
+    const result = await api("sendEmail",{
+      to:recipient,
+      customerName:customerName(c),
+      customerRowNumber:rowNumber,
+
+      templateName:t.name,
+      subject:t.subject,
+      htmlBody:rawBody,
+
+      variables:variables,
+
+      paymentAmount:variables.paymentAmount,
+      paymentDate:variables.paymentDate,
+      dueAmount:variables.dueAmount,
+
+      appendSignature:false
+    });
+
+    $("sendStatus").textContent =
+      result.message || "Email sent successfully.";
+
+    toast("Email sent successfully.");
+
+    $("paymentAmount").value = "";
+    $("paymentDate").value = "";
+
+    updatePreview();
+
+  }catch(error){
+    $("sendStatus").textContent =
+      "Failed: " + error.message;
+
+    toast("Send failed: " + error.message);
+
+  }finally{
+    sending = false;
+
+    btn.textContent = "✉ Send Email";
+
+    updateSendButton();
+  }
+}
+
+/* =====================================================
+   EVENTS
+===================================================== */
+
+$("customerSearch").addEventListener("input",()=>{
+  clearTimeout(searchTimer);
+
+  searchTimer = setTimeout(()=>{
+    renderCustomers($("customerSearch").value);
+  },100);
+});
+
+$("customer").addEventListener("change",updateRecipient);
+
+$("template").addEventListener("change",updatePreview);
+
+["paymentAmount","paymentDate","dueAmount"].forEach(id=>{
+  $(id).addEventListener("input",updatePreview);
+  $(id).addEventListener("change",updatePreview);
+});
+
+$("refresh").addEventListener("click",load);
+
+$("send").addEventListener("click",sendSelectedEmail);
+
+/* =====================================================
+   START
+===================================================== */
+
+load();
+
+</script>
+</body>
+</html>
