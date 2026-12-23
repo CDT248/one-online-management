@@ -62,40 +62,46 @@ body{
   background:var(--soft);border-radius:10px;
   color:var(--text);font-size:11px;line-height:1.6;margin-bottom:15px;
 }
+
+/* SEARCH SUGGESTIONS */
+.search-wrap{position:relative}
 .search-info{font-size:10px;color:var(--muted);margin:-7px 0 10px}
-.results{
-  display:flex;flex-direction:column;gap:7px;
-  max-height:310px;overflow:auto;margin-bottom:15px;
+.suggestions{
+  position:absolute;
+  top:calc(100% + 5px);
+  left:0;right:0;
+  z-index:50;
+  display:none;
+  flex-direction:column;
+  gap:5px;
+  max-height:280px;
+  overflow-y:auto;
+  padding:7px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:11px;
+  box-shadow:0 12px 30px rgba(0,0,0,.13);
 }
-.customer-result{
-  width:100%;text-align:left;padding:12px;
-  border:1px solid var(--border);border-radius:10px;
+.suggestions.show{display:flex}
+.suggestion-item{
+  width:100%;text-align:left;padding:11px;
+  border:1px solid transparent;border-radius:8px;
   background:var(--panel2);color:var(--text);
-  cursor:pointer;font-family:Inter;transition:.15s;
+  cursor:pointer;font-family:Inter;
 }
-.customer-result:hover{
+.suggestion-item:hover{
   border-color:var(--primary);
   background:var(--soft);
 }
-.customer-result.selected{
-  border-color:var(--primary);
-  background:var(--soft);
-}
-.result-top{
-  display:flex;justify-content:space-between;
-  gap:10px;align-items:center;margin-bottom:7px;
-}
-.result-name{font-size:12px;font-weight:800}
-.result-id{font-size:9px;color:var(--muted)}
-.result-details{
-  display:grid;grid-template-columns:1fr 1fr;
-  gap:5px 12px;font-size:10px;color:var(--muted);
+.suggestion-name{font-size:11px;font-weight:800}
+.suggestion-meta{
+  font-size:10px;color:var(--muted);
+  margin-top:5px;line-height:1.6;
   overflow-wrap:anywhere;
 }
-.result-details strong{color:var(--text);font-weight:600}
 .no-results{
-  padding:16px;text-align:center;color:var(--muted);
-  border:1px dashed var(--border);border-radius:10px;
+  padding:14px;text-align:center;color:var(--muted);
+  border:1px dashed var(--border);border-radius:8px;
   font-size:11px;
 }
 .selected-box{
@@ -135,7 +141,6 @@ body{
 @media(max-width:550px){
   body{padding:13px}.row{grid-template-columns:1fr}
   .card{padding:15px}.top h1{font-size:21px}
-  .result-details{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -146,7 +151,7 @@ body{
 <header class="top">
   <div>
     <h1>Send Email</h1>
-    <p>Search a customer by name, IP, phone or email and send a saved template.</p>
+    <p>Search or browse customers and send a saved email template.</p>
   </div>
   <button class="btn" id="themeBtn">◐ Theme</button>
 </header>
@@ -159,26 +164,35 @@ body{
 
 <section class="card" id="composeCard">
   <h2>Compose Email</h2>
-  <p class="sub">Search and select a customer before sending.</p>
+  <p class="sub">Select a customer using Search or Customer Dropdown.</p>
 
+  <!-- SEARCH BOX -->
   <div class="field">
     <label for="customerSearch">SEARCH CUSTOMER</label>
-    <input
-      id="customerSearch"
-      type="search"
-      autocomplete="off"
-      placeholder="Enter customer name, IP, phone or Gmail..."
-    >
+    <div class="search-wrap">
+      <input
+        id="customerSearch"
+        type="search"
+        autocomplete="off"
+        placeholder="Enter customer name, IP, phone or Gmail..."
+      >
+      <div class="suggestions" id="customerSuggestions"></div>
+    </div>
   </div>
 
   <div class="search-info" id="searchInfo">
     Loading customer database...
   </div>
 
-  <div class="results" id="customerResults">
-    <div class="no-results">Loading customers...</div>
+  <!-- SEPARATE CUSTOMER DROPDOWN -->
+  <div class="field">
+    <label for="customer">SELECT CUSTOMER FROM LIST</label>
+    <select id="customer">
+      <option value="">Loading customers...</option>
+    </select>
   </div>
 
+  <!-- SELECTED CUSTOMER -->
   <div class="selected-box" id="selectedBox" hidden>
     <button class="clear-selection" id="clearCustomer" type="button">Remove</button>
     <div class="selected-title">SELECTED CUSTOMER</div>
@@ -224,7 +238,7 @@ body{
   </div>
 
   <div class="status" id="sendStatus">
-    Search and select a customer to continue.
+    Search or select a customer to continue.
   </div>
 </section>
 
@@ -286,6 +300,16 @@ function normalize(value){
 
 function normalizeKey(value){
   return normalize(value).replace(/[^a-z0-9]/g,"");
+}
+
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
 }
 
 function firstValue(object,keys){
@@ -588,7 +612,7 @@ function formatDate(value){
 }
 
 /* =====================================================
-   CUSTOMER SEARCH + RESULT LIST
+   CUSTOMER SEARCH + DROPDOWN
 ===================================================== */
 
 function customerSearchText(c){
@@ -605,71 +629,120 @@ function customerSearchText(c){
   ].join(" ").toLowerCase();
 }
 
-function renderCustomers(query=""){
+/* Dropdown always contains ALL customers */
+function renderCustomerDropdown(){
+  const select = $("customer");
+  const previousValue = selectedCustomerKey;
+
+  select.innerHTML =
+    '<option value="">Select a customer from list</option>' +
+    customers.map((c,index)=>{
+      const key = customerKey(c,index);
+      const name = customerName(c) || "Unnamed Customer";
+      const id = customerId(c);
+      const phone = customerPhone(c);
+
+      const label = [
+        name,
+        id ? "ID: " + id : "",
+        phone ? "Phone: " + phone : ""
+      ].filter(Boolean).join(" — ");
+
+      return `<option value="${esc(key)}">${esc(label)}</option>`;
+    }).join("");
+
+  select.value = customers.some((c,i)=>
+    customerKey(c,i) === previousValue
+  ) ? previousValue : "";
+}
+
+/* Search suggestions appear only when user types */
+function renderSuggestions(query){
   const q = normalize(query);
+  const container = $("customerSuggestions");
+
+  if(!q){
+    container.classList.remove("show");
+    container.innerHTML = "";
+    $("searchInfo").textContent =
+      `${customers.length} customers loaded. Search or use the dropdown.`;
+    return;
+  }
+
   const words = q.split(/\s+/).filter(Boolean);
 
   const filtered = customers
     .map((c,index)=>({customer:c,index}))
     .filter(item=>{
-      if(!words.length) return true;
-
       const text = customerSearchText(item.customer);
       return words.every(word=>text.includes(word));
     });
 
-  const container = $("customerResults");
-
-  $("searchInfo").textContent = q
-    ? `${filtered.length} customer(s) found out of ${customers.length}.`
-    : `${customers.length} customers loaded. Search by name, IP, phone or Gmail.`;
+  $("searchInfo").textContent =
+    `${filtered.length} matching customer(s) found out of ${customers.length}.`;
 
   if(!filtered.length){
     container.innerHTML =
       '<div class="no-results">No matching customer found.</div>';
+    container.classList.add("show");
     return;
   }
 
-  container.innerHTML = filtered.map(item=>{
+  container.innerHTML = filtered.slice(0,50).map(item=>{
     const c = item.customer;
     const key = customerKey(c,item.index);
-    const selected = key === selectedCustomerKey;
 
     return `
       <button type="button"
-        class="customer-result ${selected ? "selected" : ""}"
+        class="suggestion-item"
         data-customer-key="${esc(key)}">
 
-        <div class="result-top">
-          <span class="result-name">${esc(customerName(c) || "Unnamed Customer")}</span>
-          <span class="result-id">${esc(customerId(c) ? "ID: " + customerId(c) : "")}</span>
+        <div class="suggestion-name">
+          ${esc(customerName(c) || "Unnamed Customer")}
         </div>
 
-        <div class="result-details">
-          <div><strong>IP:</strong> ${esc(customerIP(c) || "Not available")}</div>
-          <div><strong>Phone:</strong> ${esc(customerPhone(c) || "Not available")}</div>
-          <div><strong>Gmail:</strong> ${esc(customerEmail(c) || "No email")}</div>
-          <div><strong>Package:</strong> ${esc(customerPackage(c) || "Not available")}</div>
+        <div class="suggestion-meta">
+          IP: ${esc(customerIP(c) || "N/A")}
+          &nbsp; | &nbsp;
+          Phone: ${esc(customerPhone(c) || "N/A")}
+          <br>
+          Gmail: ${esc(customerEmail(c) || "No email")}
+          &nbsp; | &nbsp;
+          ID: ${esc(customerId(c) || "N/A")}
         </div>
       </button>
     `;
   }).join("");
+
+  container.classList.add("show");
 }
 
-function selectCustomer(key){
-  const item = customers.find((c,i)=>customerKey(c,i) === key);
+/* =====================================================
+   SELECT CUSTOMER
+===================================================== */
 
-  if(!item){
+function selectCustomer(key){
+  const index = customers.findIndex((c,i)=>
+    customerKey(c,i) === key
+  );
+
+  if(index < 0){
     toast("Customer পাওয়া যায়নি। Refresh করুন।");
     return;
   }
 
+  const item = customers[index];
   selectedCustomerKey = key;
 
   const email = customerEmail(item);
 
+  /* Sync the dropdown */
+  $("customer").value = key;
+
+  /* Update selected customer details */
   $("selectedBox").hidden = false;
-  $("selectedName").textContent = customerName(item) || "Unnamed Customer";
+  $("selectedName").textContent =
+    customerName(item) || "Unnamed Customer";
 
   $("selectedDetails").innerHTML = `
     <div>IP Address: <strong>${esc(customerIP(item) || "Not available")}</strong></div>
@@ -678,10 +751,19 @@ function selectCustomer(key){
     <div>Package: <strong>${esc(customerPackage(item) || "Not available")}</strong></div>
   `;
 
+  /* Fill recipient */
   $("recipient").value = email || "";
-  $("customerSearch").value = customerName(item) || customerIP(item);
 
-  renderCustomers($("customerSearch").value);
+  /* Show selected customer name in search box */
+  $("customerSearch").value =
+    customerName(item) || customerIP(item) || customerPhone(item);
+
+  /* Hide suggestions after selection */
+  $("customerSuggestions").classList.remove("show");
+  $("customerSuggestions").innerHTML = "";
+
+  $("searchInfo").textContent = "Customer selected successfully.";
+
   updatePreview();
 
   $("sendStatus").textContent = email
@@ -693,14 +775,22 @@ function selectCustomer(key){
 
 function clearCustomer(){
   selectedCustomerKey = "";
+
   $("selectedBox").hidden = true;
   $("recipient").value = "";
   $("customerSearch").value = "";
+  $("customer").value = "";
 
-  renderCustomers("");
+  $("customerSuggestions").classList.remove("show");
+  $("customerSuggestions").innerHTML = "";
+
+  $("searchInfo").textContent =
+    `${customers.length} customers loaded. Search or use the dropdown.`;
+
   updatePreview();
 
-  $("sendStatus").textContent = "Search and select a customer to continue.";
+  $("sendStatus").textContent =
+    "Search or select a customer to continue.";
 }
 
 /* =====================================================
@@ -861,7 +951,8 @@ async function load(){
   $("send").disabled = true;
 
   setConnection("Connecting to RS Network Email Backend...");
-  $("sendStatus").textContent = "Loading customers, templates and settings...";
+  $("sendStatus").textContent =
+    "Loading customers, templates and settings...";
 
   try{
     const token = await getPortalToken();
@@ -888,26 +979,31 @@ async function load(){
 
     emailSystemEnabled = settingIsEnabled(settings.systemEnabled);
 
+    /* Populate template dropdown */
     $("template").innerHTML =
       '<option value="">Select template</option>' +
       templates.map(t=>
         `<option value="${esc(templateId(t))}">${esc(t.name || "Untitled Template")}</option>`
       ).join("");
 
-    // Keep an existing selection only if the customer still exists.
+    /* Populate ALL customers in separate dropdown */
+    renderCustomerDropdown();
+
+    /* Keep existing selection if still available */
     if(selectedCustomerKey &&
        !customers.some((c,i)=>customerKey(c,i) === selectedCustomerKey)){
       selectedCustomerKey = "";
     }
-
-    renderCustomers($("customerSearch").value);
 
     if(selectedCustomer()){
       selectCustomer(selectedCustomerKey);
     }else{
       $("selectedBox").hidden = true;
       $("recipient").value = "";
+      $("customer").value = "";
     }
+
+    renderSuggestions($("customerSearch").value);
 
     setConnection(
       emailSystemEnabled
@@ -919,7 +1015,8 @@ async function load(){
       `${customers.length} customers and ${templates.length} active templates loaded.`;
 
     if(!customers.length){
-      $("sendStatus").textContent += " No customers returned by backend. Check Customers sheet and getCustomers().";
+      $("sendStatus").textContent +=
+        " No customers returned by backend. Check Customers sheet and getCustomers().";
     }
 
     if(!templates.length){
@@ -938,8 +1035,10 @@ async function load(){
     selectedCustomerKey = "";
     emailSystemEnabled = false;
 
-    $("customerResults").innerHTML =
-      '<div class="no-results">Customer loading failed.</div>';
+    $("customerSuggestions").classList.remove("show");
+
+    $("customer").innerHTML =
+      '<option value="">Customer loading failed</option>';
 
     $("template").innerHTML =
       '<option value="">Template loading failed</option>';
@@ -1016,12 +1115,9 @@ async function sendSelectedEmail(){
       customerName:customerName(c),
       customerRowNumber:rowNumber,
 
-      // Backend should load this saved template by its ID.
       templateId:templateId(t),
       templateName:t.name,
 
-      // Only send user-entered overrides.
-      // Blank means use the original customer record.
       paymentAmount:paymentOverride,
       paymentDate:paymentDateOverride,
       dueAmount:dueOverride,
@@ -1055,19 +1151,41 @@ async function sendSelectedEmail(){
    EVENTS
 ===================================================== */
 
+/* Typing in search box shows suggestions */
 $("customerSearch").addEventListener("input",()=>{
   clearTimeout(searchTimer);
 
   searchTimer = setTimeout(()=>{
-    renderCustomers($("customerSearch").value);
+    renderSuggestions($("customerSearch").value);
   },100);
 });
 
-$("customerResults").addEventListener("click",event=>{
+/* Focus search box: show suggestions if text exists */
+$("customerSearch").addEventListener("focus",()=>{
+  if($("customerSearch").value.trim()){
+    renderSuggestions($("customerSearch").value);
+  }
+});
+
+/* Click a search suggestion */
+$("customerSuggestions").addEventListener("mousedown",event=>{
   const button = event.target.closest("[data-customer-key]");
   if(!button) return;
 
+  event.preventDefault();
   selectCustomer(button.dataset.customerKey);
+});
+
+/* Select from the separate full customer dropdown */
+$("customer").addEventListener("change",()=>{
+  const key = $("customer").value;
+
+  if(!key){
+    clearCustomer();
+    return;
+  }
+
+  selectCustomer(key);
 });
 
 $("clearCustomer").addEventListener("click",clearCustomer);
@@ -1081,6 +1199,13 @@ $("template").addEventListener("change",updatePreview);
 
 $("refresh").addEventListener("click",load);
 $("send").addEventListener("click",sendSelectedEmail);
+
+/* Close suggestions when clicking outside */
+document.addEventListener("click",event=>{
+  if(!event.target.closest(".search-wrap")){
+    $("customerSuggestions").classList.remove("show");
+  }
+});
 
 /* =====================================================
    START
