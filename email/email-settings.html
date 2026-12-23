@@ -1,0 +1,1022 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email Settings | RS Network</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0b1220;
+  --panel:#111c2e;
+  --panel2:#172338;
+  --text:#e8eef8;
+  --muted:#93a4bd;
+  --border:#26364d;
+  --green:#10b981;
+  --red:#ef4444;
+  --input:#0b1627;
+  --shadow:0 12px 35px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+  font-size:14px;
+}
+body.light{
+  --bg:#f3f6fa;
+  --panel:#fff;
+  --panel2:#f7fafc;
+  --text:#172337;
+  --muted:#64748b;
+  --border:#e1e8f0;
+  --input:#fff;
+  --shadow:0 10px 28px rgba(20,40,70,.06);
+}
+.wrapper{max-width:1200px;margin:auto;padding:25px}
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:15px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
+}
+.actions{display:flex;gap:9px}
+button{
+  border:0;
+  border-radius:9px;
+  padding:11px 16px;
+  font:600 12px Inter;
+  cursor:pointer;
+}
+.btn-primary{background:var(--green);color:#06251b}
+.btn-secondary{
+  background:var(--panel2);
+  color:var(--text);
+  border:1px solid var(--border);
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.statusline{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:13px 15px;
+  margin-bottom:18px;
+  color:var(--muted);
+  font-size:12px;
+}
+.dot{
+  width:8px;height:8px;
+  border-radius:50%;
+  background:#f59e0b;
+  flex-shrink:0;
+}
+.dot.ok{background:#10b981}
+.dot.bad{background:#ef4444}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:19px;
+  box-shadow:var(--shadow);
+  min-width:0;
+}
+.card.full{grid-column:1/-1}
+.card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:17px;
+}
+.card h2{font-size:14px;margin:0;font-weight:700}
+.card-desc{font-size:11px;color:var(--muted);margin-top:5px}
+.field-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.field{min-width:0}
+.field.full{grid-column:1/-1}
+label{
+  display:block;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  margin-bottom:7px;
+}
+input,select,textarea{
+  width:100%;
+  background:var(--input);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:11px 12px;
+  font:500 12px Inter;
+  outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+textarea{min-height:90px;resize:vertical}
+input[readonly]{opacity:.7}
+.toggle-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.toggle-row:last-child{border-bottom:0}
+.toggle-title{font-size:12px;font-weight:600}
+.toggle-note{font-size:10px;color:var(--muted);margin-top:4px}
+.switch{
+  position:relative;
+  width:42px;
+  height:23px;
+  flex-shrink:0;
+}
+.switch input{display:none}
+.slider{
+  position:absolute;
+  inset:0;
+  border-radius:30px;
+  background:#475569;
+  cursor:pointer;
+  transition:.2s;
+}
+.slider:before{
+  content:"";
+  position:absolute;
+  width:17px;height:17px;
+  left:3px;top:3px;
+  border-radius:50%;
+  background:#fff;
+  transition:.2s;
+}
+.switch input:checked + .slider{background:var(--green)}
+.switch input:checked + .slider:before{transform:translateX(19px)}
+.badge{
+  font-size:10px;
+  padding:5px 9px;
+  border-radius:20px;
+  background:rgba(16,185,129,.12);
+  color:#10b981;
+}
+.footer-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:10px;
+  margin-top:18px;
+}
+.notice{
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.7;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  padding:12px;
+  border-radius:9px;
+  margin-top:13px;
+}
+.toast{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  z-index:20;
+  background:#102d26;
+  color:#a7f3d0;
+  border:1px solid #176b50;
+  border-radius:10px;
+  padding:13px 17px;
+  font-size:12px;
+  display:none;
+  max-width:calc(100% - 40px);
+}
+.toast.error{
+  background:#35191d;
+  color:#fecaca;
+  border-color:#7f3038;
+}
+@media(max-width:750px){
+  .wrapper{padding:14px}
+  .grid{grid-template-columns:1fr}
+  .card.full{grid-column:auto}
+  .field-grid{grid-template-columns:1fr}
+  .actions{width:100%}
+  .actions button{flex:1}
+}
+</style>
+</head>
+
+<body>
+<div class="wrapper">
+
+<header class="topbar">
+  <div class="actions">
+    <button class="btn-secondary" id="themeBtn">☀ Theme</button>
+    <button class="btn-primary" id="saveBtn">Save Settings</button>
+  </div>
+</header>
+
+<div class="statusline">
+  <span class="dot" id="connectionDot"></span>
+  <span id="connectionText">Connecting to Email Backend...</span>
+  <span style="margin-left:auto" id="lastSaved">Not saved yet</span>
+</div>
+
+<main class="grid">
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Master Control</h2>
+      <div class="card-desc">Control the complete email system.</div>
+    </div>
+    <span class="badge">System</span>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Email System</div>
+      <div class="toggle-note">Turn OFF to stop email sending.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="emailSystemEnabled">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="notice">
+    When the Email System is OFF, manual sending and queue processing should be blocked by the backend.
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Sender Information</h2>
+      <div class="card-desc">Configure the outgoing sender identity.</div>
+    </div>
+  </div>
+
+  <div class="field-grid">
+    <div class="field">
+      <label>Sender Display Name</label>
+      <input id="senderName" placeholder="RS Network">
+    </div>
+
+    <div class="field">
+      <label>Sender Gmail</label>
+      <input id="senderEmail" value="Loading..." readonly>
+    </div>
+
+    <div class="field full">
+      <label>Reply-to Email (Optional)</label>
+      <input id="replyTo" type="email" placeholder="support@example.com">
+    </div>
+
+    <div class="field full">
+      <label>Email Signature</label>
+      <input id="signature" placeholder="RS Network Support Team">
+    </div>
+  </div>
+
+  <div class="notice">
+    Sender Gmail is determined by the Google account authorized for Gmail sending in Apps Script.
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Automation</h2>
+      <div class="card-desc">Enable or disable automated email categories.</div>
+    </div>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Automatic Invoice</div>
+      <div class="toggle-note">Invoice email automation.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="autoInvoice">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Welcome / New Line Email</div>
+      <div class="toggle-note">Send a welcome email for a new connection.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="autoWelcome">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Due Reminder</div>
+      <div class="toggle-note">Automated pending bill reminders.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="autoDue">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Payment Confirmation</div>
+      <div class="toggle-note">Send confirmation after payment.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="autoPayment">
+      <span class="slider"></span>
+    </label>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Billing Date Reminder Schedule</h2>
+      <div class="card-desc">Due Reminder-এর হিসাব শুধু Customer Sheet-এর Billing Date থেকে হবে।</div>
+    </div>
+  </div>
+
+  <div class="field-grid">
+    <div class="field">
+      <label>Send Time</label>
+      <input type="time" id="sendTime">
+    </div>
+
+    <div class="field">
+      <label>Reminder Timing</label>
+      <select id="scheduleMode">
+        <option value="before">Before Billing Date</option>
+        <option value="after">After Billing Date</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Days Before Billing Date</label>
+      <input type="number" min="0" id="beforeDays">
+    </div>
+
+    <div class="field">
+      <label>Days After Billing Date</label>
+      <input type="number" min="0" id="afterDays">
+    </div>
+
+  </div>
+
+  <div class="notice">
+    Send Time, Before Days এবং After Days Email Google Sheet-এ সংরক্ষিত থাকবে। Automation প্রতি ৫ মিনিটে নিজে থেকে Billing Date পরীক্ষা করবে।
+    <div style="font-size:11px;margin-top:8px">প্রথমবার চালু করতে Apps Script editor থেকে <b>INSTALL_EMAIL_AUTOMATION</b> function একবার Run করে permission দিন। Dashboard থেকে Automation manually চালানোর কোনো button নেই।</div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Template Selection</h2>
+      <div class="card-desc">Choose saved templates for each email type.</div>
+    </div>
+  </div>
+
+  <div class="field-grid">
+    <div class="field full">
+      <label>Invoice Template</label>
+      <select id="invoiceTemplate">
+        <option value="">Select Template</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label>Welcome Template</label>
+      <select id="welcomeTemplate">
+        <option value="">Select Template</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label>Due Reminder Template</label>
+      <select id="dueTemplate">
+        <option value="">Select Template</option>
+      </select>
+    </div>
+
+    <div class="field full">
+      <label>Payment Confirmation Template</label>
+      <select id="paymentTemplate">
+        <option value="">Select Template</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Delivery Preferences</h2>
+      <div class="card-desc">Configure sending limits and queue behaviour.</div>
+    </div>
+  </div>
+
+  <div class="field-grid">
+    <div class="field">
+      <label>Daily Sending Limit</label>
+      <input type="number" min="1" id="dailyLimit">
+    </div>
+
+    <div class="field">
+      <label>Delay Between Emails (Seconds)</label>
+      <input type="number" min="0" id="sendDelay">
+    </div>
+
+    <div class="field">
+      <label>Retry Count</label>
+      <input type="number" min="0" id="retryCount">
+    </div>
+
+    <div class="field">
+      <label>Duplicate Email Rule</label>
+      <select id="duplicateRule">
+        <option value="ON">Prevent Duplicates</option>
+        <option value="OFF">Allow Duplicates</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>Notifications</h2>
+      <div class="card-desc">Admin alerts and reporting preferences.</div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Admin Notification Email</label>
+    <input type="email" id="adminEmail" placeholder="admin@example.com">
+  </div>
+
+  <div class="field" style="margin-top:13px">
+    <label>Report Frequency</label>
+    <select id="reportMode">
+      <option value="off">Off</option>
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+    </select>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Failed Email Alert</div>
+      <div class="toggle-note">Notify admin about failed messages.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="failedAlert">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="toggle-row">
+    <div>
+      <div class="toggle-title">Quota Alert</div>
+      <div class="toggle-note">Alert when Gmail quota is low.</div>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="quotaAlert">
+      <span class="slider"></span>
+    </label>
+  </div>
+</section>
+
+<section class="card full">
+  <div class="card-head">
+    <div>
+      <h2>Connection & Status</h2>
+      <div class="card-desc">Live information returned by the Email Backend.</div>
+    </div>
+    <button class="btn-secondary" id="refreshStatusBtn">Refresh Status</button>
+  </div>
+
+  <div class="field-grid">
+    <div class="field">
+      <label>Email Database</label>
+      <input id="emailDbStatus" readonly value="Checking...">
+    </div>
+
+    <div class="field">
+      <label>Customer Database (Read Only)</label>
+      <input id="customerDbStatus" readonly value="Checking...">
+    </div>
+
+    <div class="field">
+      <label>Remaining Gmail Daily Quota</label>
+      <input id="gmailQuota" readonly value="Checking...">
+    </div>
+
+    <div class="field">
+      <label>Backend Version</label>
+      <input id="backendVersion" readonly value="Checking...">
+    </div>
+  </div>
+</section>
+
+<section class="card full">
+  <div class="card-head">
+    <div>
+      <h2>Admin Note</h2>
+      <div class="card-desc">Private notes for email administration.</div>
+    </div>
+  </div>
+
+  <textarea id="adminNote" placeholder="Write an internal admin note..."></textarea>
+
+  <div class="footer-actions">
+    <button class="btn-secondary" id="reloadBtn">Reload</button>
+    <button class="btn-primary" id="saveBottomBtn">Save Settings</button>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* Email Apps Script Web App URL */
+const EMAIL_API_URL =
+"https://script.google.com/macros/s/AKfycbzdJiI7zv3-xNoqt1LE32ZevLNl6WvAMHftXcmHvXGnsVmW5-Zaxas5tS3pdRsg_dxD1Q/exec";
+
+const fields = [
+  "emailSystemEnabled",
+  "senderName",
+  "replyTo",
+  "signature",
+  "adminNote",
+  "autoInvoice",
+  "autoWelcome",
+  "autoDue",
+  "autoPayment",
+  "sendTime",
+  "beforeDays",
+  "afterDays",
+  "scheduleMode",
+  "dailyLimit",
+  "sendDelay",
+  "retryCount",
+  "duplicateRule",
+  "adminEmail",
+  "reportMode",
+  "failedAlert",
+  "quotaAlert"
+];
+
+let loadingPromise = null;
+
+
+/* Toast */
+function showToast(message,error=false){
+  const el=document.getElementById("toast");
+  el.textContent=message;
+  el.className="toast"+(error?" error":"");
+  el.style.display="block";
+
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer=setTimeout(()=>{
+    el.style.display="none";
+  },3500);
+}
+
+
+/* Connection status */
+function setConnection(ok,message){
+  document.getElementById("connectionDot").className=
+    "dot "+(ok?"ok":"bad");
+
+  document.getElementById("connectionText").textContent=message;
+}
+
+
+/* Existing portal authentication */
+async function getPortalAccessToken(){
+  try{
+    if(
+      window.parent &&
+      window.parent!==window &&
+      window.parent.oneOnlineAuth &&
+      typeof window.parent.oneOnlineAuth.getAccessToken==="function"
+    ){
+      return await window.parent.oneOnlineAuth.getAccessToken();
+    }
+  }catch(error){}
+
+  throw new Error(
+    "Portal login session পাওয়া যাচ্ছে না। Portal থেকে পেজটি খুলুন।"
+  );
+}
+
+
+/* API request */
+async function api(action,data={},sessionToken=null){
+  const accessToken=sessionToken || await getPortalAccessToken();
+
+  const response=await fetch(EMAIL_API_URL,{
+    method:"POST",
+    redirect:"follow",
+    headers:{
+      "Content-Type":"text/plain;charset=utf-8"
+    },
+    body:JSON.stringify({
+      action:action,
+      data:data,
+      accessToken:accessToken
+    })
+  });
+
+  if(!response.ok){
+    throw new Error("Backend HTTP error: "+response.status);
+  }
+
+  let result;
+  try{
+    result=await response.json();
+  }catch(parseError){
+    throw new Error(
+      "Backend থেকে JSON response পাওয়া যায়নি। Apps Script Web App deployment এবং URL পরীক্ষা করুন।"
+    );
+  }
+
+  if(!result || typeof result!=="object"){
+    throw new Error("Backend response format সঠিক নয়।");
+  }
+
+  if(!result.success){
+    throw new Error(
+      result.error ||
+      result.message ||
+      "Backend request failed."
+    );
+  }
+
+  return result;
+}
+
+
+/* Set input values */
+function setValue(id,value){
+  const el=document.getElementById(id);
+  if(!el)return;
+
+  if(el.type==="checkbox"){
+    el.checked=
+      String(value).toUpperCase()==="ON" ||
+      String(value).toUpperCase()==="TRUE";
+  }else{
+    el.value=value==null?"":value;
+  }
+}
+
+
+/* Get input values */
+function getValue(id){
+  const el=document.getElementById(id);
+  if(!el)return "";
+
+  if(el.type==="checkbox"){
+    return el.checked?"ON":"OFF";
+  }
+
+  return el.value;
+}
+
+
+/* Load saved settings */
+function mapSettings(settings){
+  // Use the first existing key, not `||`, so a saved OFF/false value
+  // is not accidentally replaced by an older compatibility field.
+  const pick=(...keys)=>{
+    for(const key of keys){
+      if(Object.prototype.hasOwnProperty.call(settings,key) &&
+         settings[key]!==undefined && settings[key]!==null){
+        return settings[key];
+      }
+    }
+    return "";
+  };
+
+  const map={
+    emailSystemEnabled:pick("systemEnabled","emailSystemEnabled"),
+    senderName:pick("senderName"),
+    replyTo:pick("replyTo"),
+    signature:pick("signature"),
+    adminNote:pick("adminNote"),
+
+    autoInvoice:pick("autoInvoice","invoiceEnabled"),
+    autoWelcome:pick("autoWelcome","newLineEnabled"),
+    autoDue:pick("autoDueReminder","autoDue","dueReminderEnabled"),
+    autoPayment:pick("autoPaymentConfirmation","autoPayment","paymentConfirmationEnabled"),
+
+    sendTime:pick("sendTime"),
+    beforeDays:pick("beforeDays"),
+    afterDays:pick("afterDays"),
+    scheduleMode:pick("scheduleMode"),
+
+    dailyLimit:pick("dailyEmailLimit","dailyLimit"),
+    sendDelay:pick("sendDelay"),
+    retryCount:pick("retryCount"),
+    duplicateRule:pick("duplicateRule"),
+    adminEmail:pick("notificationEmail","adminEmail"),
+    reportMode:pick("reportMode"),
+    failedAlert:pick("failedAlert"),
+    quotaAlert:pick("quotaAlert")
+  };
+
+  Object.keys(map).forEach(id=>setValue(id,map[id]));
+}
+
+
+/* Collect settings for saving */
+function collectSettings(){
+  const data={};
+
+  const keyMap={
+    emailSystemEnabled:"systemEnabled",
+    autoDue:"autoDueReminder",
+    autoPayment:"autoPaymentConfirmation",
+    autoWelcome:"autoWelcome",
+    dailyLimit:"dailyEmailLimit",
+    adminEmail:"notificationEmail"
+  };
+
+  fields.forEach(id=>{
+    data[keyMap[id] || id]=getValue(id);
+  });
+
+  data.invoiceTemplate=getValue("invoiceTemplate");
+  data.welcomeTemplate=getValue("welcomeTemplate");
+  data.dueTemplate=getValue("dueTemplate");
+  data.paymentTemplate=getValue("paymentTemplate");
+
+  return data;
+}
+
+
+/* Template dropdowns */
+function renderTemplates(templates){
+  const selectors=[
+    "invoiceTemplate",
+    "welcomeTemplate",
+    "dueTemplate",
+    "paymentTemplate"
+  ];
+
+  selectors.forEach(id=>{
+    const select=document.getElementById(id);
+    const selectedValue=select.value;
+
+    select.innerHTML=
+      '<option value="">Select Template</option>';
+
+    templates.forEach(template=>{
+      const status=String(
+        template.status || "active"
+      ).toLowerCase();
+
+      if(
+        status!=="active" &&
+        status!=="true" &&
+        status!=="on"
+      )return;
+
+      const option=document.createElement("option");
+      option.value=template.id;
+      option.textContent=
+        (template.name || "Untitled")+
+        " ("+(template.type || "custom")+")";
+
+      select.appendChild(option);
+    });
+
+    if(selectedValue){
+      select.value=selectedValue;
+    }
+  });
+}
+
+
+/* Restore saved template selections */
+function applyTemplateSelections(settings){
+  setValue("invoiceTemplate",settings.invoiceTemplate);
+  setValue("welcomeTemplate",settings.welcomeTemplate);
+  setValue("dueTemplate",settings.dueTemplate);
+  setValue("paymentTemplate",settings.paymentTemplate);
+}
+
+
+/* Backend status */
+function applyStatus(status){
+  document.getElementById("emailDbStatus").value=
+    status.emailDatabaseConnected
+      ?"Connected"
+      :"Disconnected";
+
+  document.getElementById("customerDbStatus").value=
+    status.customerDatabaseConnected
+      ?"Connected · Read Only"
+      :"Disconnected";
+
+  document.getElementById("gmailQuota").value=
+    status.gmailQuotaRemaining ?? "Unavailable";
+
+  document.getElementById("backendVersion").value=
+    status.version || "Unknown";
+
+  document.getElementById("senderEmail").value=
+    status.senderEmail || "Gmail address unavailable";
+
+}
+
+
+/* One API request loads everything */
+async function loadInitialData(token){
+  const result=await api("getInitialData",{},token);
+
+  const settings=result.settings || {};
+  const templates=Array.isArray(result.templates)
+    ?result.templates
+    :[];
+
+  const status=result.status || {};
+
+  renderTemplates(templates);
+  mapSettings(settings);
+  applyTemplateSelections(settings);
+  applyStatus(status);
+
+  document.getElementById("lastSaved").textContent=
+    "Settings loaded";
+}
+
+
+/* Initial page load */
+async function initialize(){
+  if(loadingPromise)return loadingPromise;
+
+  loadingPromise=(async()=>{
+    setConnection(false,"Loading Email Settings...");
+
+    try{
+      const token=await getPortalAccessToken();
+
+      // Only one backend call for settings, templates and status.
+      await loadInitialData(token);
+
+      setConnection(
+        true,
+        "Email Backend connected · All data loaded"
+      );
+
+    }catch(error){
+      setConnection(false,error.message);
+      showToast(error.message,true);
+
+    }finally{
+      loadingPromise=null;
+    }
+  })();
+
+  return loadingPromise;
+}
+
+
+/* Save settings */
+async function saveSettings(){
+  const buttons=[
+    document.getElementById("saveBtn"),
+    document.getElementById("saveBottomBtn")
+  ];
+
+  buttons.forEach(button=>button.disabled=true);
+
+  try{
+    const payload=collectSettings();
+    await api("saveSettings",payload);
+
+    // Read the persisted values back from Google Sheets so schedule/time is verified.
+    const verify=await api("getSettings",{});
+    if(verify.settings){
+      mapSettings(verify.settings);
+      applyTemplateSelections(verify.settings);
+    }
+
+    document.getElementById("lastSaved").textContent=
+      "Saved: "+new Date().toLocaleTimeString();
+
+    showToast("Settings saved and verified in Google Sheets.");
+
+  }catch(error){
+    showToast(error.message,true);
+
+  }finally{
+    buttons.forEach(button=>button.disabled=false);
+  }
+}
+
+
+/* Events */
+document.getElementById("saveBtn")
+  .addEventListener("click",saveSettings);
+
+document.getElementById("saveBottomBtn")
+  .addEventListener("click",saveSettings);
+
+document.getElementById("reloadBtn")
+  .addEventListener("click",initialize);
+
+
+/* Refresh only backend status */
+document.getElementById("refreshStatusBtn")
+.addEventListener("click",async function(){
+  const button=this;
+  button.disabled=true;
+
+  try{
+    const token=await getPortalAccessToken();
+    const result=await api("getStatus",{},token);
+
+    const status=result.status || result;
+    applyStatus(status);
+    setConnection(true,"Email Backend connected · Status refreshed");
+
+    showToast("Backend status refreshed.");
+
+  }catch(error){
+    setConnection(false,error.message || "Backend status refresh failed.");
+    showToast(error.message,true);
+
+  }finally{
+    button.disabled=false;
+  }
+});
+
+
+/* Schedule fields are saved only when Save Settings is clicked. */
+
+/* Theme */
+document.getElementById("themeBtn")
+.addEventListener("click",()=>{
+  document.body.classList.toggle("light");
+
+  try{
+    localStorage.setItem(
+      "rs_network_email_theme",
+      document.body.classList.contains("light")
+        ?"light"
+        :"dark"
+    );
+  }catch(error){}
+});
+
+
+/* Restore theme */
+try{
+  if(
+    localStorage.getItem("rs_network_email_theme")==="light"
+  ){
+    document.body.classList.add("light");
+  }
+}catch(error){}
+
+
+/* Start */
+initialize();
+
+</script>
+</body>
+</html>
