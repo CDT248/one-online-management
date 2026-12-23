@@ -62,7 +62,56 @@ body{
   background:var(--soft);border-radius:10px;
   color:var(--text);font-size:11px;line-height:1.6;margin-bottom:15px;
 }
-.search-info{font-size:10px;color:var(--muted);margin-top:-7px;margin-bottom:12px}
+.search-info{font-size:10px;color:var(--muted);margin:-7px 0 10px}
+.results{
+  display:flex;flex-direction:column;gap:7px;
+  max-height:310px;overflow:auto;margin-bottom:15px;
+}
+.customer-result{
+  width:100%;text-align:left;padding:12px;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--panel2);color:var(--text);
+  cursor:pointer;font-family:Inter;transition:.15s;
+}
+.customer-result:hover{
+  border-color:var(--primary);
+  background:var(--soft);
+}
+.customer-result.selected{
+  border-color:var(--primary);
+  background:var(--soft);
+}
+.result-top{
+  display:flex;justify-content:space-between;
+  gap:10px;align-items:center;margin-bottom:7px;
+}
+.result-name{font-size:12px;font-weight:800}
+.result-id{font-size:9px;color:var(--muted)}
+.result-details{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:5px 12px;font-size:10px;color:var(--muted);
+  overflow-wrap:anywhere;
+}
+.result-details strong{color:var(--text);font-weight:600}
+.no-results{
+  padding:16px;text-align:center;color:var(--muted);
+  border:1px dashed var(--border);border-radius:10px;
+  font-size:11px;
+}
+.selected-box{
+  border:1px solid var(--primary);background:var(--soft);
+  border-radius:10px;padding:12px;margin-bottom:15px;
+}
+.selected-title{font-size:10px;font-weight:800;margin-bottom:8px}
+.selected-name{font-size:13px;font-weight:800}
+.selected-details{
+  font-size:10px;color:var(--muted);
+  line-height:1.8;margin-top:5px;overflow-wrap:anywhere;
+}
+.clear-selection{
+  float:right;border:0;background:transparent;
+  color:var(--danger);font:700 10px Inter;cursor:pointer;
+}
 .preview{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}
 .preview-head{
   padding:12px;background:var(--panel2);
@@ -79,14 +128,14 @@ body{
   position:fixed;right:20px;bottom:20px;background:#172033;
   color:#fff;padding:12px 16px;border-radius:9px;
   font-size:12px;opacity:0;transition:.2s;z-index:99;
-  max-width:90%;
+  max-width:90%;pointer-events:none;
 }
 .toast.show{opacity:1}
-.loading{opacity:.65;pointer-events:none}
 @media(max-width:850px){.grid{grid-template-columns:1fr}}
 @media(max-width:550px){
   body{padding:13px}.row{grid-template-columns:1fr}
   .card{padding:15px}.top h1{font-size:21px}
+  .result-details{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -97,7 +146,7 @@ body{
 <header class="top">
   <div>
     <h1>Send Email</h1>
-    <p>Send a selected email template to a customer from the Customers database.</p>
+    <p>Search a customer by name, IP, phone or email and send a saved template.</p>
   </div>
   <button class="btn" id="themeBtn">◐ Theme</button>
 </header>
@@ -110,7 +159,7 @@ body{
 
 <section class="card" id="composeCard">
   <h2>Compose Email</h2>
-  <p class="sub">Select a customer and a saved template.</p>
+  <p class="sub">Search and select a customer before sending.</p>
 
   <div class="field">
     <label for="customerSearch">SEARCH CUSTOMER</label>
@@ -118,7 +167,7 @@ body{
       id="customerSearch"
       type="search"
       autocomplete="off"
-      placeholder="Search name, phone, email, customer ID or IP..."
+      placeholder="Enter customer name, IP, phone or Gmail..."
     >
   </div>
 
@@ -126,17 +175,21 @@ body{
     Loading customer database...
   </div>
 
-  <div class="field">
-    <label for="customer">CUSTOMER</label>
-    <select id="customer">
-      <option value="">Loading customers...</option>
-    </select>
+  <div class="results" id="customerResults">
+    <div class="no-results">Loading customers...</div>
+  </div>
+
+  <div class="selected-box" id="selectedBox" hidden>
+    <button class="clear-selection" id="clearCustomer" type="button">Remove</button>
+    <div class="selected-title">SELECTED CUSTOMER</div>
+    <div class="selected-name" id="selectedName"></div>
+    <div class="selected-details" id="selectedDetails"></div>
   </div>
 
   <div class="row">
     <div class="field">
       <label for="recipient">RECIPIENT EMAIL</label>
-      <input id="recipient" type="email" readonly placeholder="Select customer">
+      <input id="recipient" type="email" readonly placeholder="Select customer first">
     </div>
 
     <div class="field">
@@ -171,7 +224,7 @@ body{
   </div>
 
   <div class="status" id="sendStatus">
-    Choose a customer and template to preview the email.
+    Search and select a customer to continue.
   </div>
 </section>
 
@@ -205,6 +258,7 @@ const $ = id => document.getElementById(id);
 
 let customers = [];
 let templates = [];
+let selectedCustomerKey = "";
 let emailSystemEnabled = false;
 let loading = false;
 let sending = false;
@@ -218,12 +272,8 @@ function toast(message){
   const t = $("toast");
   t.textContent = message;
   t.classList.add("show");
-
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(
-    () => t.classList.remove("show"),
-    3500
-  );
+  toast.timer = setTimeout(()=>t.classList.remove("show"),3500);
 }
 
 function setConnection(message){
@@ -238,26 +288,23 @@ function normalizeKey(value){
   return normalize(value).replace(/[^a-z0-9]/g,"");
 }
 
-function firstValue(object, keys){
+function firstValue(object,keys){
   if(!object) return "";
 
   for(const key of keys){
     const value = object[key];
-
     if(value !== undefined && value !== null && String(value).trim() !== ""){
       return value;
     }
   }
 
   const normalizedObject = {};
-
   Object.keys(object).forEach(key=>{
     normalizedObject[normalizeKey(key)] = object[key];
   });
 
   for(const key of keys){
     const value = normalizedObject[normalizeKey(key)];
-
     if(value !== undefined && value !== null && String(value).trim() !== ""){
       return value;
     }
@@ -275,9 +322,7 @@ async function getPortalToken(){
     if(!window.parent ||
        !window.parent.oneOnlineAuth ||
        typeof window.parent.oneOnlineAuth.getAccessToken !== "function"){
-      throw new Error(
-        "Portal authentication পাওয়া যায়নি। Network Dashboard থেকে আবার Login করুন।"
-      );
+      throw new Error("Portal authentication পাওয়া যায়নি। Network Dashboard থেকে আবার Login করুন।");
     }
 
     const token = await window.parent.oneOnlineAuth.getAccessToken();
@@ -289,30 +334,25 @@ async function getPortalToken(){
     return token;
 
   }catch(error){
-    if(error.message && error.message.includes("Portal authentication")){
+    if(error.message && (
+      error.message.includes("Portal authentication") ||
+      error.message.includes("Login session")
+    )){
       throw error;
     }
 
-    throw new Error(
-      "Portal login session পাওয়া যায়নি। Dashboard থেকে আবার Login করুন।"
-    );
+    throw new Error("Portal login session পাওয়া যায়নি। Dashboard থেকে আবার Login করুন।");
   }
 }
 
-async function apiWithToken(token, action, data = {}){
+async function apiWithToken(token,action,data={}){
   const controller = new AbortController();
-
-  const timeout = setTimeout(
-    ()=>controller.abort(),
-    60000
-  );
+  const timeout = setTimeout(()=>controller.abort(),60000);
 
   try{
     const response = await fetch(API_URL,{
       method:"POST",
-      headers:{
-        "Content-Type":"text/plain;charset=utf-8"
-      },
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
       redirect:"follow",
       cache:"no-store",
       signal:controller.signal,
@@ -324,23 +364,16 @@ async function apiWithToken(token, action, data = {}){
     });
 
     const responseText = await response.text();
-
     let result;
 
     try{
       result = JSON.parse(responseText);
     }catch(error){
-      throw new Error(
-        "Backend থেকে JSON response পাওয়া যায়নি। Apps Script Web App deployment পরীক্ষা করুন।"
-      );
+      throw new Error("Backend থেকে JSON response পাওয়া যায়নি। Apps Script deployment পরীক্ষা করুন।");
     }
 
     if(!result || result.success !== true){
-      throw new Error(
-        result?.error ||
-        result?.message ||
-        "Backend request failed."
-      );
+      throw new Error(result?.error || result?.message || "Backend request failed.");
     }
 
     return result;
@@ -349,9 +382,7 @@ async function apiWithToken(token, action, data = {}){
     if(error.name === "AbortError"){
       throw new Error("Backend response পেতে বেশি সময় লাগছে। আবার চেষ্টা করুন।");
     }
-
     throw error;
-
   }finally{
     clearTimeout(timeout);
   }
@@ -379,14 +410,9 @@ applyTheme();
 
 $("themeBtn").onclick = ()=>{
   const dark = !document.body.classList.contains("dark");
-
   try{
-    localStorage.setItem(
-      "one_online_theme",
-      dark ? "dark" : "light"
-    );
+    localStorage.setItem("one_online_theme",dark ? "dark" : "light");
   }catch(error){}
-
   applyTheme();
 };
 
@@ -396,104 +422,85 @@ $("themeBtn").onclick = ()=>{
 
 function customerRow(c){
   return firstValue(c,[
-    "_rowNumber",
-    "rowNumber",
-    "row",
-    "sheetRow",
-    "customerRowNumber"
+    "_rowNumber","rowNumber","row","sheetRow","customerRowNumber"
   ]);
 }
 
 function customerName(c){
   return firstValue(c,[
-    "name",
-    "customerName",
-    "customer_name",
-    "fullName",
-    "full_name"
+    "name","customerName","customer_name","fullName","full_name"
   ]);
 }
 
 function customerPhone(c){
   return firstValue(c,[
-    "phone",
-    "mobile",
-    "mobileNumber",
-    "mobile_number",
-    "customerPhone",
-    "customer_phone",
-    "alternativePhone"
+    "phone","mobile","mobileNumber","mobile_number",
+    "customerPhone","customer_phone","alternativePhone"
   ]);
 }
 
 function customerEmail(c){
   return firstValue(c,[
-    "email",
-    "customerEmail",
-    "customer_email",
-    "customerGmail",
-    "customer_gmail",
-    "gmail",
-    "emailAddress"
+    "email","customerEmail","customer_email",
+    "customerGmail","customer_gmail","gmail","emailAddress"
   ]);
 }
 
 function customerId(c){
   return firstValue(c,[
-    "customerId",
-    "customerID",
-    "customer_id",
-    "id",
-    "clientId"
+    "customerId","customerID","customer_id","id","clientId"
   ]);
 }
 
 function customerIP(c){
   return firstValue(c,[
-    "ipAddress",
-    "ip_address",
-    "ip",
-    "customerIP",
-    "pppoeIP"
+    "ipAddress","ip_address","ip","customerIP","pppoeIP"
   ]);
 }
 
 function customerPackage(c){
   return firstValue(c,[
-    "packageName",
-    "package",
-    "customerPackage",
-    "internetPackage",
-    "package_name"
+    "packageName","package","customerPackage",
+    "internetPackage","package_name"
   ]);
 }
 
 function customerBill(c){
   return firstValue(c,[
-    "billAmount",
-    "customerBill",
-    "bill",
-    "monthlyBill"
+    "billAmount","customerBill","bill","monthlyBill"
   ]);
 }
 
 function customerDue(c){
   return firstValue(c,[
-    "dueAmount",
-    "previousDue",
-    "totalDue",
-    "outstandingDue"
+    "dueAmount","previousDue","totalDue","outstandingDue"
   ]);
 }
 
+function customerArea(c){
+  return firstValue(c,["area","zone","serviceArea"]);
+}
+
+function customerAddress(c){
+  return firstValue(c,["address","fullAddress"]);
+}
+
+function customerKey(c,index){
+  const row = customerRow(c);
+  if(row !== "" && row !== null && row !== undefined){
+    return "row:" + String(row);
+  }
+  return "index:" + index;
+}
+
 function selectedCustomer(){
-  const selectedRow = $("customer").value;
+  if(!selectedCustomerKey) return null;
 
-  if(!selectedRow) return null;
+  const index = customers.findIndex((c,i)=>
+    customerKey(c,i) === selectedCustomerKey
+  );
 
-  return customers.find(c=>
-    String(customerRow(c)) === String(selectedRow)
-  ) || null;
+  return index >= 0 ? customers[index] : null;
 }
 
 /* =====================================================
@@ -521,28 +528,30 @@ function templateBody(t){
     t?.body ??
     t?.html ??
     t?.htmlBody ??
+    t?.htmlContent ??
+    t?.content ??
     ""
   );
 }
 
+function templateId(t){
+  return firstValue(t,["id","templateId","template_id"]);
+}
+
+function templateSubject(t){
+  return firstValue(t,["subject","emailSubject"]);
+}
+
 function getSelectedTemplate(){
-  return templates.find(
-    t => String(t.id) === $("template").value
+  return templates.find(t=>
+    String(templateId(t)) === String($("template").value)
   ) || null;
 }
 
 function settingIsEnabled(value){
   if(value === false) return false;
-
   const v = normalizeStatus(value);
-
-  if([
-    "false","off","0","no","disabled"
-  ].includes(v)){
-    return false;
-  }
-
-  return true;
+  return !["false","off","0","no","disabled"].includes(v);
 }
 
 /* =====================================================
@@ -550,16 +559,13 @@ function settingIsEnabled(value){
 ===================================================== */
 
 function parseAmount(value){
-  if(value === null || value === undefined || value === ""){
-    return 0;
-  }
+  if(value === null || value === undefined || value === "") return 0;
 
   const cleaned = String(value)
     .replace(/[৳,\s]/g,"")
     .replace(/[^\d.-]/g,"");
 
   const amount = parseFloat(cleaned);
-
   return Number.isFinite(amount) ? amount : 0;
 }
 
@@ -573,70 +579,170 @@ function formatDate(value){
   if(!value) return "";
 
   const str = String(value).trim();
-
   const match = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
 
   if(match){
     return `${match[3]}/${match[2]}/${match[1]}`;
   }
-
   return str;
 }
 
 /* =====================================================
-   VARIABLES
+   CUSTOMER SEARCH + RESULT LIST
+===================================================== */
+
+function customerSearchText(c){
+  return [
+    customerName(c),
+    customerPhone(c),
+    customerEmail(c),
+    customerId(c),
+    customerIP(c),
+    customerPackage(c),
+    customerArea(c),
+    customerAddress(c),
+    customerRow(c)
+  ].join(" ").toLowerCase();
+}
+
+function renderCustomers(query=""){
+  const q = normalize(query);
+  const words = q.split(/\s+/).filter(Boolean);
+
+  const filtered = customers
+    .map((c,index)=>({customer:c,index}))
+    .filter(item=>{
+      if(!words.length) return true;
+
+      const text = customerSearchText(item.customer);
+      return words.every(word=>text.includes(word));
+    });
+
+  const container = $("customerResults");
+
+  $("searchInfo").textContent = q
+    ? `${filtered.length} customer(s) found out of ${customers.length}.`
+    : `${customers.length} customers loaded. Search by name, IP, phone or Gmail.`;
+
+  if(!filtered.length){
+    container.innerHTML =
+      '<div class="no-results">No matching customer found.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(item=>{
+    const c = item.customer;
+    const key = customerKey(c,item.index);
+    const selected = key === selectedCustomerKey;
+
+    return `
+      <button type="button"
+        class="customer-result ${selected ? "selected" : ""}"
+        data-customer-key="${esc(key)}">
+
+        <div class="result-top">
+          <span class="result-name">${esc(customerName(c) || "Unnamed Customer")}</span>
+          <span class="result-id">${esc(customerId(c) ? "ID: " + customerId(c) : "")}</span>
+        </div>
+
+        <div class="result-details">
+          <div><strong>IP:</strong> ${esc(customerIP(c) || "Not available")}</div>
+          <div><strong>Phone:</strong> ${esc(customerPhone(c) || "Not available")}</div>
+          <div><strong>Gmail:</strong> ${esc(customerEmail(c) || "No email")}</div>
+          <div><strong>Package:</strong> ${esc(customerPackage(c) || "Not available")}</div>
+        </div>
+      </button>
+    `;
+  }).join("");
+}
+
+function selectCustomer(key){
+  const item = customers.find((c,i)=>customerKey(c,i) === key);
+
+  if(!item){
+    toast("Customer পাওয়া যায়নি। Refresh করুন।");
+    return;
+  }
+
+  selectedCustomerKey = key;
+
+  const email = customerEmail(item);
+
+  $("selectedBox").hidden = false;
+  $("selectedName").textContent = customerName(item) || "Unnamed Customer";
+
+  $("selectedDetails").innerHTML = `
+    <div>IP Address: <strong>${esc(customerIP(item) || "Not available")}</strong></div>
+    <div>Phone: <strong>${esc(customerPhone(item) || "Not available")}</strong></div>
+    <div>Email: <strong>${esc(email || "No email address")}</strong></div>
+    <div>Package: <strong>${esc(customerPackage(item) || "Not available")}</strong></div>
+  `;
+
+  $("recipient").value = email || "";
+  $("customerSearch").value = customerName(item) || customerIP(item);
+
+  renderCustomers($("customerSearch").value);
+  updatePreview();
+
+  $("sendStatus").textContent = email
+    ? "Customer selected. Choose a template and send."
+    : "Customer selected, but this customer has no email address.";
+
+  if(!email) toast("এই Customer-এর Gmail পাওয়া যায়নি।");
+}
+
+function clearCustomer(){
+  selectedCustomerKey = "";
+  $("selectedBox").hidden = true;
+  $("recipient").value = "";
+  $("customerSearch").value = "";
+
+  renderCustomers("");
+  updatePreview();
+
+  $("sendStatus").textContent = "Search and select a customer to continue.";
+}
+
+/* =====================================================
+   TEMPLATE VARIABLES
 ===================================================== */
 
 function getPaymentAmount(c){
-  const override = $("paymentAmount").value;
+  const override = $("paymentAmount").value.trim();
 
-  if(override.trim() !== ""){
+  if(override !== ""){
     return formatAmount(parseAmount(override));
   }
 
   const normalAmount = firstValue(c,[
-    "paymentAmount",
-    "lastPaymentAmount",
-    "lastPaidAmount",
-    "paidAmount"
+    "paymentAmount","lastPaymentAmount","lastPaidAmount","paidAmount"
   ]);
 
-  return normalAmount === ""
-    ? ""
-    : formatAmount(parseAmount(normalAmount));
+  return normalAmount === "" ? "" : formatAmount(parseAmount(normalAmount));
 }
 
 function getPaymentDate(c){
   const override = $("paymentDate").value;
-
-  if(override.trim() !== ""){
-    return formatDate(override);
-  }
+  if(override.trim() !== "") return formatDate(override);
 
   return formatDate(firstValue(c,[
-    "paymentDate",
-    "lastPaymentDate",
-    "lastPaidDate"
+    "paymentDate","lastPaymentDate","lastPaidDate"
   ]));
 }
 
 function makeVariables(c){
   c = c || {};
 
-  const billOverride = $("paymentAmount").value.trim();
+  const paymentOverride = $("paymentAmount").value.trim();
 
   const bill = parseAmount(
-    billOverride !== ""
-      ? billOverride
-      : customerBill(c)
+    paymentOverride !== "" ? paymentOverride : customerBill(c)
   );
 
   const dueOverride = $("dueAmount").value.trim();
 
-  const previousDue = parseAmount(
-    dueOverride !== ""
-      ? dueOverride
-      : customerDue(c)
+  const due = parseAmount(
+    dueOverride !== "" ? dueOverride : customerDue(c)
   );
 
   return {
@@ -653,18 +759,18 @@ function makeVariables(c){
     billAmount:formatAmount(bill),
     customerBill:formatAmount(bill),
 
-    dueAmount:formatAmount(previousDue),
-    previousDue:formatAmount(previousDue),
+    dueAmount:formatAmount(due),
+    previousDue:formatAmount(due),
 
-    totalPayable:formatAmount(bill + previousDue),
+    totalPayable:formatAmount(bill + due),
 
     billingDate:formatDate(firstValue(c,["billingDate","billDate"])),
     dueDate:formatDate(firstValue(c,["dueDate","billingDate","billDate"])),
 
     companyName:"RS Network",
-    area:firstValue(c,["area","zone","serviceArea"]),
-    serviceArea:firstValue(c,["area","zone","serviceArea"]),
-    address:firstValue(c,["address","fullAddress"]),
+    area:customerArea(c),
+    serviceArea:customerArea(c),
+    address:customerAddress(c),
 
     paymentAmount:getPaymentAmount(c),
     paymentDate:getPaymentDate(c),
@@ -681,10 +787,7 @@ function replaceVars(source,variables){
   let output = String(source || "");
 
   Object.keys(variables || {}).forEach(key=>{
-    const escapedKey = key.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+    const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 
     const token = new RegExp(
       "\\{\\{\\s*" + escapedKey + "\\s*\\}\\}",
@@ -692,114 +795,11 @@ function replaceVars(source,variables){
     );
 
     const value = variables[key] ?? "";
-
-    output = output.replace(
-      token,
-      ()=>String(value)
-    );
+    output = output.replace(token,()=>String(value));
   });
 
-  output = output.replace(
-    /\{\{\s*[A-Za-z0-9_]+\s*\}\}/g,
-    ""
-  );
-
+  output = output.replace(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g,"");
   return output;
-}
-
-/* =====================================================
-   CUSTOMER SEARCH
-===================================================== */
-
-function customerSearchText(c){
-  const fields = [
-    customerName(c),
-    customerPhone(c),
-    customerEmail(c),
-    customerId(c),
-    customerIP(c),
-    customerPackage(c),
-    firstValue(c,["area","zone","serviceArea"]),
-    firstValue(c,["address","fullAddress"]),
-    customerRow(c)
-  ];
-
-  return fields
-    .filter(v=>v !== null && v !== undefined)
-    .join(" ")
-    .toLowerCase();
-}
-
-function renderCustomers(query=""){
-  const oldValue = $("customer").value;
-
-  const q = normalize(query);
-
-  const filtered = !q
-    ? customers
-    : customers.filter(c=>{
-        const searchText = customerSearchText(c);
-
-        const words = q.split(/\s+/).filter(Boolean);
-
-        return words.every(word=>
-          searchText.includes(word)
-        );
-      });
-
-  const select = $("customer");
-
-  let html = '<option value="">Select customer</option>';
-
-  filtered.forEach(c=>{
-    const row = customerRow(c);
-
-    if(row === "" || row === null || row === undefined){
-      return;
-    }
-
-    const name = customerName(c) || "Unnamed Customer";
-    const phone = customerPhone(c);
-    const email = customerEmail(c);
-    const id = customerId(c);
-
-    const secondary = phone || email || id || "No contact information";
-
-    const label = name + " · " + secondary;
-
-    html +=
-      `<option value="${esc(row)}">${esc(label)}</option>`;
-  });
-
-  select.innerHTML = html;
-
-  if(
-    filtered.some(c=>
-      String(customerRow(c)) === String(oldValue)
-    )
-  ){
-    select.value = oldValue;
-  }
-
-  $("searchInfo").textContent =
-    q
-      ? `${filtered.length} customer(s) found out of ${customers.length}.`
-      : `${customers.length} customers available. Search by name, phone, email or ID.`;
-
-  updateRecipient();
-}
-
-function esc(value){
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    c=>({
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#39;"
-    }[c])
-  );
 }
 
 /* =====================================================
@@ -818,31 +818,18 @@ function updatePreview(){
   }
 
   const vars = makeVariables(c || {});
+  $("subject").textContent = replaceVars(templateSubject(t),vars);
 
-  const finalSubject = replaceVars(t.subject,vars);
-  const finalBody = replaceVars(templateBody(t),vars);
-
-  $("subject").textContent = finalSubject;
+  const body = replaceVars(templateBody(t),vars);
 
   $("preview").srcdoc =
-    '<!doctype html><html><head>' +
-    '<meta charset="utf-8">' +
+    '<!doctype html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '</head><body style="margin:0;padding:0;">' +
-    finalBody +
+    body +
     '</body></html>';
 
   updateSendButton();
-}
-
-function updateRecipient(){
-  const c = selectedCustomer();
-
-  $("recipient").value = c
-    ? customerEmail(c)
-    : "";
-
-  updatePreview();
 }
 
 function updateSendButton(){
@@ -862,7 +849,7 @@ function updateSendButton(){
 }
 
 /* =====================================================
-   LOAD DATA - ONE TOKEN, PARALLEL REQUESTS
+   LOAD DATA
 ===================================================== */
 
 async function load(){
@@ -871,20 +858,14 @@ async function load(){
   loading = true;
 
   $("refresh").disabled = true;
-  $("customer").disabled = true;
-  $("template").disabled = true;
   $("send").disabled = true;
 
   setConnection("Connecting to RS Network Email Backend...");
-
-  $("sendStatus").textContent =
-    "Loading customers, templates and settings...";
+  $("sendStatus").textContent = "Loading customers, templates and settings...";
 
   try{
-    // Get portal token only once.
     const token = await getPortalToken();
 
-    // All three requests use the same authenticated token.
     const results = await Promise.all([
       apiWithToken(token,"getCustomers"),
       apiWithToken(token,"getTemplates"),
@@ -905,22 +886,28 @@ async function load(){
 
     const settings = settingsResult.settings || {};
 
-    emailSystemEnabled = settingIsEnabled(
-      settings.systemEnabled
-    );
+    emailSystemEnabled = settingIsEnabled(settings.systemEnabled);
 
-    // Template list.
     $("template").innerHTML =
       '<option value="">Select template</option>' +
       templates.map(t=>
-        `<option value="${esc(t.id)}">${esc(t.name || "Untitled Template")}</option>`
+        `<option value="${esc(templateId(t))}">${esc(t.name || "Untitled Template")}</option>`
       ).join("");
 
-    // Customer list.
+    // Keep an existing selection only if the customer still exists.
+    if(selectedCustomerKey &&
+       !customers.some((c,i)=>customerKey(c,i) === selectedCustomerKey)){
+      selectedCustomerKey = "";
+    }
+
     renderCustomers($("customerSearch").value);
 
-    $("customer").disabled = false;
-    $("template").disabled = false;
+    if(selectedCustomer()){
+      selectCustomer(selectedCustomerKey);
+    }else{
+      $("selectedBox").hidden = true;
+      $("recipient").value = "";
+    }
 
     setConnection(
       emailSystemEnabled
@@ -931,19 +918,16 @@ async function load(){
     $("sendStatus").textContent =
       `${customers.length} customers and ${templates.length} active templates loaded.`;
 
-    if(customers.length === 0){
-      $("sendStatus").textContent +=
-        " No customers returned by the backend. Check Customers sheet headers and data.";
+    if(!customers.length){
+      $("sendStatus").textContent += " No customers returned by backend. Check Customers sheet and getCustomers().";
     }
 
-    if(templates.length === 0){
-      $("sendStatus").textContent +=
-        " No active templates found.";
+    if(!templates.length){
+      $("sendStatus").textContent += " No active templates found.";
     }
 
     if(!emailSystemEnabled){
-      $("sendStatus").textContent +=
-        " Email system is currently disabled.";
+      $("sendStatus").textContent += " Email system is currently disabled.";
     }
 
     updatePreview();
@@ -951,33 +935,28 @@ async function load(){
   }catch(error){
     customers = [];
     templates = [];
+    selectedCustomerKey = "";
     emailSystemEnabled = false;
 
-    $("customer").innerHTML =
-      '<option value="">Customer loading failed</option>';
+    $("customerResults").innerHTML =
+      '<div class="no-results">Customer loading failed.</div>';
 
     $("template").innerHTML =
       '<option value="">Template loading failed</option>';
 
     $("recipient").value = "";
-
+    $("selectedBox").hidden = true;
     $("searchInfo").textContent = "Customer database unavailable.";
 
     setConnection("Backend connection failed: " + error.message);
-
     $("sendStatus").textContent = error.message;
 
     updateSendButton();
-
     toast(error.message);
 
   }finally{
     loading = false;
-
     $("refresh").disabled = false;
-    $("customer").disabled = false;
-    $("template").disabled = false;
-
     updateSendButton();
   }
 }
@@ -1009,17 +988,10 @@ async function sendSelectedEmail(){
     return;
   }
 
-  const rawBody = templateBody(t);
-
-  if(!rawBody.trim()){
-    toast("Selected template has no HTML content.");
-    return;
-  }
-
   const rowNumber = Number(customerRow(c));
 
   if(!Number.isInteger(rowNumber) || rowNumber < 2){
-    toast("Customer row number is invalid. Refresh customer data.");
+    toast("Customer row number পাওয়া যায়নি। Backend getCustomers() থেকে rowNumber ফেরত দিতে হবে।");
     return;
   }
 
@@ -1030,30 +1002,29 @@ async function sendSelectedEmail(){
   sending = true;
 
   const btn = $("send");
-
   btn.disabled = true;
   btn.textContent = "Sending...";
-
-  $("sendStatus").textContent =
-    "Sending email. Please wait...";
+  $("sendStatus").textContent = "Sending email. Please wait...";
 
   try{
-    const variables = makeVariables(c);
+    const paymentOverride = $("paymentAmount").value.trim();
+    const dueOverride = $("dueAmount").value.trim();
+    const paymentDateOverride = $("paymentDate").value.trim();
 
     const result = await api("sendEmail",{
       to:recipient,
       customerName:customerName(c),
       customerRowNumber:rowNumber,
 
+      // Backend should load this saved template by its ID.
+      templateId:templateId(t),
       templateName:t.name,
-      subject:t.subject,
-      htmlBody:rawBody,
 
-      variables:variables,
-
-      paymentAmount:variables.paymentAmount,
-      paymentDate:variables.paymentDate,
-      dueAmount:variables.dueAmount,
+      // Only send user-entered overrides.
+      // Blank means use the original customer record.
+      paymentAmount:paymentOverride,
+      paymentDate:paymentDateOverride,
+      dueAmount:dueOverride,
 
       appendSignature:false
     });
@@ -1061,24 +1032,21 @@ async function sendSelectedEmail(){
     $("sendStatus").textContent =
       result.message || "Email sent successfully.";
 
-    toast("Email sent successfully.");
+    toast(result.message || "Email sent successfully.");
 
     $("paymentAmount").value = "";
     $("paymentDate").value = "";
+    $("dueAmount").value = "";
 
     updatePreview();
 
   }catch(error){
-    $("sendStatus").textContent =
-      "Failed: " + error.message;
-
+    $("sendStatus").textContent = "Failed: " + error.message;
     toast("Send failed: " + error.message);
 
   }finally{
     sending = false;
-
     btn.textContent = "✉ Send Email";
-
     updateSendButton();
   }
 }
@@ -1095,7 +1063,14 @@ $("customerSearch").addEventListener("input",()=>{
   },100);
 });
 
-$("customer").addEventListener("change",updateRecipient);
+$("customerResults").addEventListener("click",event=>{
+  const button = event.target.closest("[data-customer-key]");
+  if(!button) return;
+
+  selectCustomer(button.dataset.customerKey);
+});
+
+$("clearCustomer").addEventListener("click",clearCustomer);
 
 $("template").addEventListener("change",updatePreview);
 
@@ -1105,7 +1080,6 @@ $("template").addEventListener("change",updatePreview);
 });
 
 $("refresh").addEventListener("click",load);
-
 $("send").addEventListener("click",sendSelectedEmail);
 
 /* =====================================================
