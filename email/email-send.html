@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -127,11 +126,6 @@ body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:In
 <div class="toast" id="toast"></div>
 
 <script>
-/*
- * RS NETWORK EMAIL SYSTEM
- * Connected to the new Email Backend.
- * Customer database remains READ ONLY.
- */
 const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
 
 const $ = id => document.getElementById(id);
@@ -147,13 +141,7 @@ function toast(message){
   setTimeout(()=>t.classList.remove("show"),3000);
 }
 
-/*
- * New backend API:
- * POST { action, data }
- * Response: { success, message, data }
- *
- * No old oneOnlineAuth token is sent here.
- */
+/* New Email Backend API */
 async function api(action,data={}){
   const response=await fetch(API_URL,{
     method:"POST",
@@ -178,20 +166,28 @@ async function api(action,data={}){
   return result.data ?? {};
 }
 
+/* Response normalizer */
+function getArray(result,key){
+  if(Array.isArray(result)) return result;
+  if(Array.isArray(result?.[key])) return result[key];
+  if(Array.isArray(result?.data)) return result.data;
+  return [];
+}
+
 function customerName(c){
-  return c?.name || c?.customerName || "";
+  return c?.name || c?.customerName || c?.fullName || "";
 }
 
 function customerPhone(c){
-  return c?.phone || "";
+  return c?.phone || c?.mobile || "";
 }
 
 function customerEmail(c){
-  return c?.email || c?.gmail || c?.recipientEmail || "";
+  return c?.email || c?.gmail || c?.recipientEmail || c?.emailAddress || "";
 }
 
 function customerRow(c){
-  return c?._rowNumber ?? c?.rowNumber ?? c?.customerRowNumber ?? "";
+  return c?._rowNumber ?? c?.rowNumber ?? c?.customerRowNumber ?? c?.row ?? "";
 }
 
 function selectedCustomer(){
@@ -209,16 +205,17 @@ function normalizeStatus(value){
 }
 
 function templateActive(t){
+  if(t?.active===true) return true;
   const status=normalizeStatus(t?.status ?? t?.active);
-  return status==="active" || status==="true" || status==="on" || status==="1" || t?.active===true;
+  return status==="active" || status==="true" || status==="on" || status==="1";
 }
 
 function templateBody(t){
-  return String(t?.body ?? t?.html ?? t?.htmlBody ?? "");
+  return String(t?.body ?? t?.html ?? t?.htmlBody ?? t?.content ?? "");
 }
 
 function getSelectedTemplate(){
-  return templates.find(t=>String(t.id)===$("template").value);
+  return templates.find(t=>String(t.id ?? t.templateId)===$("template").value);
 }
 
 function settingIsEnabled(value){
@@ -250,7 +247,6 @@ function formatDate(value){
 function getPaymentAmount(c){
   const override=$("paymentAmount").value;
   if(override.trim()!=="") return formatAmount(parseAmount(override));
-
   const normalAmount=c?.paymentAmount ?? c?.lastPaymentAmount ?? c?.lastPaidAmount ?? c?.paidAmount ?? "";
   return normalAmount==="" ? "" : formatAmount(parseAmount(normalAmount));
 }
@@ -263,16 +259,10 @@ function getPaymentDate(c){
 
 function makeVariables(c){
   const billOverride=$("paymentAmount").value.trim();
-  const bill=parseAmount(
-    billOverride!=="" ? billOverride :
-    (c?.billAmount ?? c?.customerBill ?? c?.bill ?? 0)
-  );
+  const bill=parseAmount(billOverride!=="" ? billOverride : (c?.billAmount ?? c?.customerBill ?? c?.bill ?? 0));
 
   const dueOverride=$("dueAmount").value.trim();
-  const previousDue=parseAmount(
-    dueOverride!=="" ? dueOverride :
-    (c?.dueAmount ?? c?.previousDue ?? 0)
-  );
+  const previousDue=parseAmount(dueOverride!=="" ? dueOverride : (c?.dueAmount ?? c?.previousDue ?? c?.due ?? 0));
 
   const totalPayable=bill+previousDue;
 
@@ -301,30 +291,22 @@ function makeVariables(c){
 
 function replaceVars(source,variables){
   let output=String(source||"");
-
   Object.keys(variables||{}).forEach(key=>{
     const escapedKey=key.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
     const token=new RegExp("\\{\\{\\s*"+escapedKey+"\\s*\\}\\}","gi");
-    const value=variables[key]??"";
-    output=output.replace(token,()=>String(value));
+    output=output.replace(token,()=>String(variables[key]??""));
   });
-
   output=output.replace(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g,"");
   return output;
 }
 
-/* Customer dropdown */
 function renderCustomers(query=""){
   const old=$("customer").value;
   const q=String(query).toLowerCase().trim();
 
   const filtered=customers.filter(c=>[
-    customerName(c),
-    customerPhone(c),
-    customerEmail(c),
-    c.ipAddress,
-    c.ip,
-    c.area
+    customerName(c),customerPhone(c),customerEmail(c),
+    c.ipAddress,c.ip,c.area
   ].join(" ").toLowerCase().includes(q));
 
   $("customer").innerHTML='<option value="">Select customer</option>'+
@@ -336,11 +318,9 @@ function renderCustomers(query=""){
   if(filtered.some(c=>String(customerRow(c))===old)){
     $("customer").value=old;
   }
-
   updateRecipient();
 }
 
-/* Live customer search results */
 function renderSearchResults(query=""){
   const box=$("searchResults");
   const q=String(query).trim().toLowerCase();
@@ -352,12 +332,8 @@ function renderSearchResults(query=""){
   }
 
   const matches=customers.filter(c=>[
-    customerName(c),
-    customerPhone(c),
-    customerEmail(c),
-    c.ipAddress,
-    c.ip,
-    c.area
+    customerName(c),customerPhone(c),customerEmail(c),
+    c.ipAddress,c.ip,c.area
   ].join(" ").toLowerCase().includes(q)).slice(0,50);
 
   if(!matches.length){
@@ -369,22 +345,16 @@ function renderSearchResults(query=""){
   box.innerHTML=matches.map(c=>{
     const row=customerRow(c);
     const name=customerName(c)||"Unnamed";
-    const phone=customerPhone(c);
-    const email=customerEmail(c);
-    const info=[phone,email].filter(Boolean).join(" · ");
-
-    return `
-      <button type="button" class="search-result" data-row="${esc(row)}">
-        <span class="search-result-name">${esc(name)}</span>
-        <span class="search-result-info">${esc(info||"No phone or email")}</span>
-      </button>
-    `;
+    const info=[customerPhone(c),customerEmail(c)].filter(Boolean).join(" · ");
+    return `<button type="button" class="search-result" data-row="${esc(row)}">
+      <span class="search-result-name">${esc(name)}</span>
+      <span class="search-result-info">${esc(info||"No phone or email")}</span>
+    </button>`;
   }).join("");
 
   box.classList.add("show");
 }
 
-/* Select customer from search results */
 $("searchResults").addEventListener("click",event=>{
   const item=event.target.closest(".search-result");
   if(!item) return;
@@ -402,7 +372,6 @@ $("searchResults").addEventListener("click",event=>{
   $("sendStatus").textContent="Customer selected: "+customerName(customer);
 });
 
-/* Close suggestions when clicking outside */
 document.addEventListener("click",event=>{
   if(!event.target.closest(".top-search")){
     $("searchResults").classList.remove("show");
@@ -421,18 +390,15 @@ function updatePreview(){
   }
 
   const vars=makeVariables(c||{});
-  const finalSubject=replaceVars(t.subject,vars);
+  const finalSubject=replaceVars(t.subject||t.name||"",vars);
   const finalBody=replaceVars(templateBody(t),vars);
 
   $("subject").textContent=finalSubject;
   $("preview").srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;">'+finalBody+'</body></html>';
 
   $("send").disabled=!(
-    c &&
-    customerEmail(c) &&
-    templateActive(t) &&
-    emailSystemEnabled &&
-    templateBody(t).trim()
+    c && customerEmail(c) && templateActive(t) &&
+    emailSystemEnabled && templateBody(t).trim()
   );
 }
 
@@ -454,21 +420,22 @@ async function load(){
       api("getSettings")
     ]);
 
-    customers=Array.isArray(customerResult.customers)
-      ? customerResult.customers
-      : [];
+    customers=getArray(customerResult,"customers");
+    templates=getArray(templateResult,"templates");
 
-    templates=Array.isArray(templateResult.templates)
-      ? templateResult.templates.filter(templateActive)
-      : [];
+    /* Keep only active templates */
+    templates=templates.filter(templateActive);
 
-    const settings=settingsResult.settings || settingsResult || {};
-    emailSystemEnabled=settingIsEnabled(settings.systemEnabled);
+    const settings=settingsResult?.settings || settingsResult || {};
+    emailSystemEnabled=settingIsEnabled(
+      settings.systemEnabled ?? settings.system_enabled ?? settings.emailSystemEnabled
+    );
 
     $("template").innerHTML='<option value="">Select template</option>'+
-      templates.map(t=>
-        `<option value="${esc(t.id)}">${esc(t.name||"Untitled Template")}</option>`
-      ).join("");
+      templates.map(t=>{
+        const id=t.id ?? t.templateId ?? "";
+        return `<option value="${esc(id)}">${esc(t.name||t.templateName||"Untitled Template")}</option>`;
+      }).join("");
 
     renderCustomers($("customerSearch").value);
     renderSearchResults($("customerSearch").value);
@@ -480,9 +447,8 @@ async function load(){
     $("sendStatus").textContent=
       `${customers.length} customers and ${templates.length} active templates loaded.`;
 
-    if(!templates.length){
-      $("sendStatus").textContent+=" No active templates were returned by the Templates sheet.";
-    }
+    if(!customers.length) $("sendStatus").textContent+=" Customer API returned no customer records.";
+    if(!templates.length) $("sendStatus").textContent+=" Template API returned no active templates.";
 
     updatePreview();
 
@@ -495,7 +461,7 @@ async function load(){
   }
 }
 
-/* Live search */
+/* Search and controls */
 $("customerSearch").addEventListener("input",()=>{
   const query=$("customerSearch").value;
   renderCustomers(query);
@@ -512,7 +478,7 @@ $("template").addEventListener("change",updatePreview);
 
 $("refresh").onclick=load;
 
-/* Send email through the new Send.gs API */
+/* Send */
 $("send").onclick=async()=>{
   const c=selectedCustomer();
   const t=getSelectedTemplate();
@@ -528,20 +494,18 @@ $("send").onclick=async()=>{
   }
 
   const recipient=customerEmail(c);
-
   if(!recipient){
     toast("Selected customer has no email address.");
     return;
   }
 
   const rawBody=templateBody(t);
-
   if(!rawBody.trim()){
     toast("Selected template has no HTML content. Open Template Studio and save it again.");
     return;
   }
 
-  if(!confirm(`Send "${t.name}" to ${recipient}?`)) return;
+  if(!confirm(`Send "${t.name||t.templateName}" to ${recipient}?`)) return;
 
   const btn=$("send");
   btn.disabled=true;
@@ -550,23 +514,21 @@ $("send").onclick=async()=>{
 
   try{
     const variables=makeVariables(c);
-    const finalSubject=replaceVars(t.subject,variables);
-    const finalBody=replaceVars(rawBody,variables);
 
     const result=await api("sendEmail",{
       recipient:recipient,
       email:recipient,
+      to:recipient,
 
       customerName:customerName(c),
       customerRowNumber:Number(customerRow(c)),
       rowNumber:Number(customerRow(c)),
 
-      templateId:t.id,
-      templateName:t.name,
+      templateId:t.id ?? t.templateId,
+      templateName:t.name || t.templateName,
 
-      subject:finalSubject,
-      htmlBody:finalBody,
-
+      subject:replaceVars(t.subject||"",variables),
+      htmlBody:replaceVars(rawBody,variables),
       variables:variables,
 
       paymentAmount:variables.paymentAmount,
@@ -575,13 +537,11 @@ $("send").onclick=async()=>{
       totalPayable:variables.totalPayable,
 
       sentBy:"Manual Send",
-      allowDuplicate:false
+      appendSignature:false
     });
 
-    $("sendStatus").textContent=
-      result.message || "Email sent successfully.";
-
-    toast("Email sent successfully.");
+    $("sendStatus").textContent=result.message || "Email request completed.";
+    toast(result.message || "Email request completed.");
 
     $("paymentAmount").value="";
     $("paymentDate").value="";
