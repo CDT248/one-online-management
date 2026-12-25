@@ -28,32 +28,56 @@ body{
   padding:24px;
   background:var(--bg);
   color:var(--text);
-  font-family:Inter,Arial;
+  font-family:Inter,Arial,sans-serif;
 }
 
-.wrap{
-  max-width:1250px;
-  margin:auto;
-}
+button,input,select{font-family:inherit}
+
+.wrap{max-width:1250px;margin:auto}
 
 .top{
   display:flex;
   justify-content:space-between;
   align-items:center;
-  gap:14px;
+  gap:16px;
   flex-wrap:wrap;
   margin-bottom:20px;
 }
 
-.top h1{
-  font-size:25px;
-  margin:0;
+.top h1{font-size:25px;margin:0}
+.top p{font-size:12px;color:var(--muted);margin:6px 0 0}
+
+.top-search{
+  width:340px;
+  max-width:100%;
+  position:relative;
 }
 
-.top p{
+.top-search label,
+.field label{
+  font-size:11px;
+  font-weight:800;
+  display:block;
+  margin-bottom:7px;
+}
+
+.top-search input,
+.field input,
+.field select{
+  width:100%;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--panel2);
+  color:var(--text);
   font-size:12px;
-  color:var(--muted);
-  margin:6px 0 0;
+  outline:none;
+}
+
+.top-search input:focus,
+.field input:focus,
+.field select:focus{
+  border-color:var(--primary);
 }
 
 .grid{
@@ -71,10 +95,7 @@ body{
   min-width:0;
 }
 
-.card h2{
-  font-size:15px;
-  margin:0 0 5px;
-}
+.card h2{font-size:15px;margin:0 0 5px}
 
 .sub{
   font-size:11px;
@@ -82,34 +103,36 @@ body{
   margin:0 0 17px;
 }
 
+.notice{
+  padding:12px 14px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  border-radius:10px;
+  color:var(--text);
+  font-size:11px;
+  line-height:1.6;
+  margin-bottom:15px;
+}
+
+.notice.connected{
+  border-color:#176b50;
+  background:var(--soft);
+}
+
+.notice.error{
+  border-color:#783b45;
+  background:#351b28;
+}
+
 .field{
   display:flex;
   flex-direction:column;
   gap:7px;
   margin-bottom:14px;
+  min-width:0;
 }
 
-.field label{
-  font-size:11px;
-  font-weight:800;
-}
-
-.field input,
-.field select{
-  width:100%;
-  padding:12px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:var(--panel2);
-  color:var(--text);
-  font:12px Inter;
-  outline:none;
-}
-
-.field input:focus,
-.field select:focus{
-  border-color:var(--primary);
-}
+.field label{margin:0}
 
 .row{
   display:grid;
@@ -117,15 +140,267 @@ body{
   gap:12px;
 }
 
+/* Customer custom dropdown */
+
+.customer-picker{
+  position:relative;
+  width:100%;
+}
+
+.customer-picker-button{
+  width:100%;
+  min-height:48px;
+  padding:11px 13px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--panel2);
+  color:var(--text);
+  font-size:12px;
+  text-align:left;
+  cursor:pointer;
+}
+
+.customer-picker-button:hover,
+.customer-picker.open .customer-picker-button{
+  border-color:var(--primary);
+}
+
+.picker-selected{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+
+.picker-avatar{
+  width:30px;
+  height:30px;
+  flex-shrink:0;
+  display:grid;
+  place-items:center;
+  border-radius:8px;
+  background:var(--soft);
+  color:var(--primary);
+  font-size:12px;
+  font-weight:800;
+}
+
+.picker-selected-text{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+
+.picker-selected-name{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-weight:700;
+}
+
+.picker-selected-info{
+  color:var(--muted);
+  font-size:10px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.picker-arrow{
+  color:var(--muted);
+  font-size:17px;
+  transition:transform .2s;
+}
+
+.customer-picker.open .picker-arrow{
+  transform:rotate(180deg);
+}
+
+.customer-picker-menu{
+  display:none;
+  position:absolute;
+  top:calc(100% + 7px);
+  left:0;
+  right:0;
+  z-index:1001;
+  padding:10px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 15px 35px rgba(0,0,0,.4);
+}
+
+.customer-picker.open .customer-picker-menu{display:block}
+
+.picker-search-wrap{position:relative;margin-bottom:9px}
+
+.picker-search-wrap input{
+  width:100%;
+  padding:11px 12px 11px 35px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  outline:none;
+  background:var(--panel2);
+  color:var(--text);
+  font-size:12px;
+}
+
+.picker-search-wrap input:focus{border-color:var(--primary)}
+
+.picker-search-icon{
+  position:absolute;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--muted);
+  font-size:14px;
+  pointer-events:none;
+}
+
+.picker-count{
+  padding:3px 5px 8px;
+  color:var(--muted);
+  font-size:10px;
+}
+
+#customerPickerOptions{
+  max-height:260px;
+  overflow-y:auto;
+}
+
+.customer-option{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px;
+  margin-bottom:4px;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+
+.customer-option:hover{
+  background:var(--panel2);
+  border-color:var(--border);
+}
+
+.customer-option.selected{
+  background:var(--soft);
+  border-color:var(--primary);
+}
+
+.customer-option-avatar{
+  width:34px;
+  height:34px;
+  flex-shrink:0;
+  display:grid;
+  place-items:center;
+  border-radius:9px;
+  background:var(--panel2);
+  color:var(--primary);
+  font-size:12px;
+  font-weight:800;
+}
+
+.customer-option-details{
+  min-width:0;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+
+.customer-option-name{
+  font-size:11px;
+  font-weight:700;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.customer-option-info{
+  font-size:10px;
+  color:var(--muted);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.customer-option-check{
+  color:var(--primary);
+  font-size:14px;
+}
+
+.customer-option-empty{
+  padding:18px 10px;
+  color:var(--muted);
+  font-size:11px;
+  text-align:center;
+}
+
+/* Header live search results */
+
+.search-results{
+  display:none;
+  position:absolute;
+  top:100%;
+  left:0;
+  right:0;
+  margin-top:6px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 12px 30px rgba(0,0,0,.35);
+  max-height:300px;
+  overflow-y:auto;
+  z-index:1002;
+}
+
+.search-results.show{display:block}
+
+.search-result{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  width:100%;
+  padding:11px 13px;
+  border:0;
+  border-bottom:1px solid var(--border);
+  background:transparent;
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+
+.search-result:hover{background:var(--panel2)}
+.search-result-name{font-size:12px;font-weight:700}
+.search-result-info{font-size:10px;color:var(--muted)}
+.search-empty{padding:13px;font-size:11px;color:var(--muted)}
+
+/* Buttons */
+
 .btn{
   border:1px solid var(--border);
   border-radius:9px;
   padding:11px 15px;
   background:var(--panel2);
   color:var(--text);
-  font:800 11px Inter;
+  font-size:11px;
+  font-weight:800;
   cursor:pointer;
+  transition:.2s;
 }
+
+.btn:hover{border-color:var(--primary)}
 
 .btn.primary{
   background:var(--primary);
@@ -133,21 +408,28 @@ body{
   border-color:var(--primary);
 }
 
+.btn.primary:hover{filter:brightness(1.08)}
+
 .btn:disabled{
   opacity:.5;
   cursor:not-allowed;
 }
 
-.notice{
-  padding:12px 14px;
-  border:1px solid color-mix(in srgb,var(--primary) 30%,var(--border));
-  background:var(--soft);
-  border-radius:10px;
-  color:var(--text);
-  font-size:11px;
-  line-height:1.6;
-  margin-bottom:15px;
+.actions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-top:15px;
 }
+
+.status{
+  font-size:10px;
+  color:var(--muted);
+  margin-top:10px;
+  line-height:1.6;
+}
+
+/* Preview */
 
 .preview{
   border:1px solid var(--border);
@@ -170,6 +452,7 @@ body{
   color:#172033;
   font-size:12px;
   font-weight:800;
+  overflow-wrap:anywhere;
 }
 
 .preview iframe{
@@ -180,157 +463,43 @@ body{
   background:#fff;
 }
 
-.actions{
-  display:flex;
-  gap:9px;
-  flex-wrap:wrap;
-  margin-top:15px;
-}
-
-.status{
-  font-size:10px;
-  color:var(--muted);
-  margin-top:10px;
-  line-height:1.5;
-}
+/* Toast */
 
 .toast{
   position:fixed;
   right:20px;
   bottom:20px;
+  max-width:calc(100% - 40px);
   background:#172033;
   color:#fff;
   padding:12px 16px;
+  border:1px solid var(--border);
   border-radius:9px;
   font-size:12px;
   opacity:0;
+  transform:translateY(8px);
   transition:.2s;
-  z-index:99;
+  z-index:2000;
+  pointer-events:none;
 }
 
 .toast.show{
   opacity:1;
-}
-
-/* Customer Search */
-.top-search{
-  width:340px;
-  max-width:100%;
-  position:relative;
-}
-
-.top-search label{
-  font-size:11px;
-  font-weight:800;
-  display:block;
-  margin-bottom:7px;
-}
-
-.top-search input{
-  width:100%;
-  padding:12px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:var(--panel2);
-  color:var(--text);
-  font:12px Inter;
-  outline:none;
-}
-
-.top-search input:focus{
-  border-color:var(--primary);
-}
-
-/* Search Results */
-.search-results{
-  display:none;
-  position:absolute;
-  top:100%;
-  left:0;
-  right:0;
-  margin-top:6px;
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:10px;
-  box-shadow:0 12px 30px rgba(0,0,0,.35);
-  max-height:300px;
-  overflow-y:auto;
-  z-index:1000;
-}
-
-.search-results.show{
-  display:block;
-}
-
-.search-result{
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  width:100%;
-  padding:11px 13px;
-  border:0;
-  border-bottom:1px solid var(--border);
-  background:transparent;
-  color:var(--text);
-  text-align:left;
-  cursor:pointer;
-  font-family:Inter,Arial;
-}
-
-.search-result:last-child{
-  border-bottom:0;
-}
-
-.search-result:hover{
-  background:var(--panel2);
-}
-
-.search-result-name{
-  font-size:12px;
-  font-weight:700;
-}
-
-.search-result-info{
-  font-size:10px;
-  color:var(--muted);
-}
-
-.search-empty{
-  padding:13px;
-  font-size:11px;
-  color:var(--muted);
+  transform:translateY(0);
 }
 
 @media(max-width:850px){
-  .grid{
-    grid-template-columns:1fr;
-  }
+  .grid{grid-template-columns:1fr}
 }
 
 @media(max-width:550px){
-  body{
-    padding:13px;
-  }
-
-  .row{
-    grid-template-columns:1fr;
-  }
-
-  .card{
-    padding:15px;
-  }
-
-  .top h1{
-    font-size:21px;
-  }
-
-  .top-search{
-    width:100%;
-  }
-
-  .preview iframe{
-    height:450px;
-  }
+  body{padding:13px}
+  .row{grid-template-columns:1fr}
+  .card{padding:15px}
+  .top h1{font-size:21px}
+  .top-search{width:100%}
+  .preview iframe{height:450px}
+  .actions .btn{flex:1}
 }
 </style>
 </head>
@@ -340,7 +509,6 @@ body{
 <div class="wrap">
 
   <header class="top">
-
     <div>
       <h1>Send Email</h1>
       <p>Send a selected email template to a customer from the Customers database.</p>
@@ -348,17 +516,14 @@ body{
 
     <div class="top-search">
       <label for="customerSearch">SEARCH CUSTOMER</label>
-
       <input
         id="customerSearch"
         type="search"
         autocomplete="off"
-        placeholder="Search by customer name, phone or email"
+        placeholder="Search name, phone or email..."
       >
-
       <div class="search-results" id="searchResults"></div>
     </div>
-
   </header>
 
   <div class="notice" id="connection">
@@ -367,17 +532,54 @@ body{
 
   <div class="grid">
 
-    <!-- Compose Email -->
     <section class="card">
-
       <h2>Compose Email</h2>
       <p class="sub">Select a customer and a saved template.</p>
 
       <div class="field">
-        <label for="customer">CUSTOMER</label>
+        <label>CUSTOMER</label>
 
-        <select id="customer">
-          <option value="">Loading customers...</option>
+        <div class="customer-picker" id="customerPicker">
+
+          <button
+            type="button"
+            id="customerPickerButton"
+            class="customer-picker-button"
+            aria-expanded="false"
+          >
+            <span class="picker-selected">
+              <span class="picker-avatar" id="pickerAvatar">C</span>
+              <span class="picker-selected-text">
+                <span class="picker-selected-name" id="customerPickerName">Select customer</span>
+                <span class="picker-selected-info" id="customerPickerInfo">Choose a customer</span>
+              </span>
+            </span>
+            <span class="picker-arrow">⌄</span>
+          </button>
+
+          <div class="customer-picker-menu">
+
+            <div class="picker-search-wrap">
+              <span class="picker-search-icon">⌕</span>
+              <input
+                type="search"
+                id="customerPickerSearch"
+                placeholder="Search customer..."
+                autocomplete="off"
+              >
+            </div>
+
+            <div class="picker-count" id="pickerCount">0 customers</div>
+
+            <div id="customerPickerOptions">
+              <div class="customer-option-empty">Loading customers...</div>
+            </div>
+
+          </div>
+        </div>
+
+        <select id="customer" hidden>
+          <option value="">Select customer</option>
         </select>
       </div>
 
@@ -385,7 +587,6 @@ body{
 
         <div class="field">
           <label for="recipient">RECIPIENT EMAIL</label>
-
           <input
             id="recipient"
             type="email"
@@ -396,7 +597,6 @@ body{
 
         <div class="field">
           <label for="template">EMAIL TEMPLATE</label>
-
           <select id="template">
             <option value="">Loading templates...</option>
           </select>
@@ -408,7 +608,6 @@ body{
 
         <div class="field">
           <label for="paymentAmount">PAYMENT AMOUNT (OPTIONAL)</label>
-
           <input
             id="paymentAmount"
             type="number"
@@ -420,7 +619,6 @@ body{
 
         <div class="field">
           <label for="paymentDate">PAYMENT DATE (OPTIONAL)</label>
-
           <input
             id="paymentDate"
             type="date"
@@ -431,7 +629,6 @@ body{
 
       <div class="field">
         <label for="dueAmount">DUE AMOUNT OVERRIDE (OPTIONAL)</label>
-
         <input
           id="dueAmount"
           type="number"
@@ -442,56 +639,31 @@ body{
       </div>
 
       <div class="actions">
-
-        <button class="btn" id="refresh" type="button">
-          ↻ Refresh Data
-        </button>
-
-        <button class="btn primary" id="send" type="button" disabled>
-          ✉ Send Email
-        </button>
-
+        <button class="btn" id="refresh" type="button">↻ Refresh Data</button>
+        <button class="btn primary" id="send" type="button" disabled>✉ Send Email</button>
       </div>
 
       <div class="status" id="sendStatus">
         Choose a customer and template to preview the email.
       </div>
-
     </section>
 
-    <!-- Email Preview -->
     <section class="card">
-
       <h2>Email Preview</h2>
       <p class="sub">Preview uses the selected customer and saved template.</p>
 
       <div class="preview">
-
-        <div class="preview-head">
-          MESSAGE PREVIEW
-        </div>
-
-        <div class="preview-subject" id="subject">
-          Select a template
-        </div>
-
-        <iframe
-          id="preview"
-          sandbox
-          title="Email preview"
-        ></iframe>
-
+        <div class="preview-head">MESSAGE PREVIEW</div>
+        <div class="preview-subject" id="subject">Select a template</div>
+        <iframe id="preview" sandbox title="Email preview"></iframe>
       </div>
-
     </section>
 
   </div>
-
 </div>
 
 <div class="toast" id="toast"></div>
 
-<!-- External JavaScript -->
 <script src="email-send.js" defer></script>
 
 </body>
