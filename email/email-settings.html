@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -298,8 +297,9 @@ input[readonly]{opacity:.7}
   </div>
 
   <div class="notice">
-    Sender Gmail is controlled by the Google account authorized for Gmail sending in Apps Script.
-    The current backend does not expose a sender Gmail address API.
+    Sender Gmail is automatically detected from the Google account executing the Apps Script Web App.
+    <br>
+    This address is read-only and cannot be changed from this page.
   </div>
 </section>
 
@@ -795,6 +795,7 @@ async function loadInitialData(){
 
 /* =========================================================
    INITIALIZE
+   Load settings first, then backend status.
 ========================================================= */
 
 async function initialize(){
@@ -806,10 +807,8 @@ async function initialize(){
     try{
       await loadInitialData();
 
-      setConnection(
-        true,
-        "Email Backend connected · Settings loaded"
-      );
+      // Automatically detect sender Gmail and database status.
+      await refreshStatus(false);
 
     }catch(error){
       setConnection(false,error.message);
@@ -876,10 +875,9 @@ async function saveSettings(){
   try{
     const payload=collectSettings();
 
-    // Setting.gs reads request.data.
     await api("saveSettings",payload);
 
-    // Verify by reading persisted settings from Sheet.
+    // Verify persisted settings from Google Sheets.
     const saved=await api("getSettings");
 
     if(!saved || typeof saved!=="object"){
@@ -910,18 +908,23 @@ async function saveSettings(){
 
 /* =========================================================
    STATUS
+   Reads sender Gmail from Setting.gs status response.
 ========================================================= */
 
-async function refreshStatus(){
+async function refreshStatus(showMessage=true){
+
   const button=document.getElementById("refreshStatusBtn");
 
-  button.disabled=true;
+  if(button)button.disabled=true;
 
   try{
-    // Connect.gs GET defaults to action=status.
+
     const response=await fetch(
       EMAIL_API_URL+"?action=status",
-      {method:"GET",redirect:"follow"}
+      {
+        method:"GET",
+        redirect:"follow"
+      }
     );
 
     if(!response.ok){
@@ -940,31 +943,115 @@ async function refreshStatus(){
 
     const status=result.data || {};
 
+    /* -----------------------------------------
+       SENDER GMAIL
+    ----------------------------------------- */
+
+    const sender=status.sender || {};
+
+    const senderEmail=
+      status.senderGmail ||
+      status.senderEmail ||
+      sender.email ||
+      sender.senderGmail ||
+      sender.senderEmail ||
+      "";
+
+    const senderInput=document.getElementById("senderEmail");
+
+    if(senderInput){
+      senderInput.value=
+        senderEmail || "Gmail unavailable";
+    }
+
+    /* -----------------------------------------
+       EMAIL DATABASE
+    ----------------------------------------- */
+
+    const emailDb=status.emailDatabase || {};
+
     document.getElementById("emailDbStatus").value=
-      "Connected";
+      emailDb.connected===true
+        ?"Connected"
+        :"Not Connected";
+
+    /* -----------------------------------------
+       CUSTOMER DATABASE
+    ----------------------------------------- */
+
+    const customerDb=status.customerDatabase || {};
 
     document.getElementById("customerDbStatus").value=
-      "Connection not separately verified";
+      customerDb.connected===true
+        ?"Connected (READ ONLY)"
+        :"Not Connected";
+
+    /* -----------------------------------------
+       GMAIL QUOTA
+    ----------------------------------------- */
 
     document.getElementById("gmailQuota").value=
-      "Not provided by backend";
+      status.gmailQuota!==undefined &&
+      status.gmailQuota!==null
+        ?String(status.gmailQuota)
+        :"Not provided by backend";
+
+    /* -----------------------------------------
+       BACKEND VERSION
+    ----------------------------------------- */
 
     document.getElementById("backendVersion").value=
-      result.version || "1.1";
+      status.version ||
+      result.version ||
+      "Unknown";
+
+    /* -----------------------------------------
+       CONNECTION SUMMARY
+    ----------------------------------------- */
+
+    const allConnected=
+      emailDb.connected===true &&
+      customerDb.connected===true;
 
     setConnection(
-      true,
-      "Email Backend connected · Status refreshed"
+      allConnected,
+      allConnected
+        ?"Email Backend connected · Gmail: "+(
+            senderEmail || "Unavailable"
+          )
+        :"Database connection needs attention."
     );
 
-    showToast("Backend status refreshed.");
+    if(showMessage){
+      showToast(
+        senderEmail
+          ?"Status refreshed. Sender Gmail: "+senderEmail
+          :"Status refreshed, but sender Gmail is unavailable.",
+        !senderEmail
+      );
+    }
 
   }catch(error){
+
     setConnection(false,error.message);
-    showToast(error.message,true);
+
+    if(showMessage){
+      showToast(error.message,true);
+    }
+
+    const senderInput=document.getElementById("senderEmail");
+
+    if(senderInput && (
+      !senderInput.value ||
+      senderInput.value==="Checking..."
+    )){
+      senderInput.value="Unable to detect Gmail";
+    }
 
   }finally{
-    button.disabled=false;
+
+    if(button)button.disabled=false;
+
   }
 }
 
@@ -977,7 +1064,7 @@ document.getElementById("saveBtn")
   .addEventListener("click",saveSettings);
 
 document.getElementById("refreshStatusBtn")
-  .addEventListener("click",refreshStatus);
+  .addEventListener("click",()=>refreshStatus(true));
 
 
 /* =========================================================
