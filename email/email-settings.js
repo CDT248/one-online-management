@@ -1,13 +1,11 @@
 "use strict";
 
-
 /* =========================================================
    EMAIL APPS SCRIPT WEB APP URL
 ========================================================= */
 
-const EMAIL_API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec"; // নতুন Email Backend Deploy হলে Web App URL এখানে বসবে.
+const EMAIL_API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
 const EMAIL_JS_VERSION = "1";
-
 
 const fields = [
   "emailSystemEnabled",
@@ -40,18 +38,18 @@ let loadingPromise = null;
    TOAST
 ========================================================= */
 
-function showToast(message,error=false){
-  const el=document.getElementById("toast");
+function showToast(message, error = false) {
+  const el = document.getElementById("toast");
 
-  el.textContent=message;
-  el.className="toast"+(error?" error":"");
-  el.style.display="block";
+  el.textContent = message;
+  el.className = "toast" + (error ? " error" : "");
+  el.style.display = "block";
 
   clearTimeout(window.__toastTimer);
 
-  window.__toastTimer=setTimeout(()=>{
-    el.style.display="none";
-  },3500);
+  window.__toastTimer = setTimeout(() => {
+    el.style.display = "none";
+  }, 3500);
 }
 
 
@@ -59,35 +57,11 @@ function showToast(message,error=false){
    CONNECTION STATUS
 ========================================================= */
 
-function setConnection(ok,message){
-  document.getElementById("connectionDot").className=
-    "dot "+(ok?"ok":"bad");
+function setConnection(ok, message) {
+  document.getElementById("connectionDot").className =
+    "dot " + (ok ? "ok" : "bad");
 
-  document.getElementById("connectionText").textContent=message;
-}
-
-
-/* =========================================================
-   PORTAL AUTHENTICATION
-========================================================= */
-
-async function getPortalAccessToken(){
-  try{
-    if(
-      window.parent &&
-      window.parent!==window &&
-      window.parent.oneOnlineAuth &&
-      typeof window.parent.oneOnlineAuth.getAccessToken==="function"
-    ){
-      const token=await window.parent.oneOnlineAuth.getAccessToken();
-
-      if(token)return token;
-    }
-  }catch(error){}
-
-  throw new Error(
-    "Portal login session পাওয়া যাচ্ছে না। Portal থেকে পেজটি খুলুন।"
-  );
+  document.getElementById("connectionText").textContent = message;
 }
 
 
@@ -95,52 +69,66 @@ async function getPortalAccessToken(){
    API REQUEST
 ========================================================= */
 
-async function api(action,data={},sessionToken=null){
-  if(!EMAIL_API_URL){
-    throw new Error("নতুন Email Backend এখনো Deploy করা হয়নি। Backend Deploy হলে API URL যুক্ত করতে হবে।");
+async function api(action, data = {}) {
+  if (!EMAIL_API_URL) {
+    throw new Error("Email Backend API URL সেট করা হয়নি।");
   }
-  const accessToken=sessionToken || await getPortalAccessToken();
 
-  const response=await fetch(EMAIL_API_URL,{
-    method:"POST",
-    redirect:"follow",
-    headers:{
-      "Content-Type":"text/plain;charset=utf-8"
+  const response = await fetch(EMAIL_API_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
     },
-    body:JSON.stringify({
-      action:action,
-      data:data,
-      accessToken:accessToken
+    body: JSON.stringify({
+      action: action,
+      data: data
     })
   });
 
-  if(!response.ok){
-    throw new Error("Backend HTTP error: "+response.status);
+  if (!response.ok) {
+    throw new Error("Backend HTTP error: " + response.status);
   }
 
   let result;
 
-  try{
-    result=await response.json();
-  }catch(parseError){
+  try {
+    result = await response.json();
+  } catch (parseError) {
     throw new Error(
-      "Backend থেকে JSON response পাওয়া যায়নি। Apps Script Web App deployment এবং URL পরীক্ষা করুন।"
+      "Backend থেকে JSON response পাওয়া যায়নি। Apps Script deployment এবং URL পরীক্ষা করুন।"
     );
   }
 
-  if(!result || typeof result!=="object"){
+  if (!result || typeof result !== "object") {
     throw new Error("Backend response format সঠিক নয়।");
   }
 
-  if(!result.success){
-    throw new Error(
-      result.error ||
-      result.message ||
-      "Backend request failed."
-    );
+  // Current Apps Script response: {ok:true, data:...}
+  if (result.ok === true) {
+    const payload = result.data ?? {};
+
+    if (action === "getSettings") {
+      return { settings: payload };
+    }
+
+    if (action === "getStatus" || action === "refreshStatus") {
+      return { status: payload };
+    }
+
+    return payload;
   }
 
-  return result;
+  // Backward compatibility with {success:true} responses.
+  if (result.success === true) {
+    return result;
+  }
+
+  throw new Error(
+    result.error ||
+    result.message ||
+    "Backend request failed."
+  );
 }
 
 
@@ -148,35 +136,35 @@ async function api(action,data={},sessionToken=null){
    SEND TIME NORMALIZER
 ========================================================= */
 
-function normalizeTimeValue(value){
-  if(value===null || value===undefined || value===""){
+function normalizeTimeValue(value) {
+  if (value === null || value === undefined || value === "") {
     return "";
   }
 
-  const text=String(value).trim();
+  const text = String(value).trim();
 
   // Standard HH:mm or HH:mm:ss
-  let match=text.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  let match = text.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
 
-  if(match){
-    const hour=Number(match[1]);
-    const minute=Number(match[2]);
+  if (match) {
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
 
-    if(
-      hour<0 || hour>23 ||
-      minute<0 || minute>59
-    ){
+    if (
+      hour < 0 || hour > 23 ||
+      minute < 0 || minute > 59
+    ) {
       return "";
     }
 
-    return String(hour).padStart(2,"0")+":"+match[2];
+    return String(hour).padStart(2, "0") + ":" + match[2];
   }
 
   // ISO date/time response: take its time portion.
-  match=text.match(/T(\d{2}):(\d{2})/);
+  match = text.match(/T(\d{2}):(\d{2})/);
 
-  if(match){
-    return match[1]+":"+match[2];
+  if (match) {
+    return match[1] + ":" + match[2];
   }
 
   return "";
@@ -187,38 +175,38 @@ function normalizeTimeValue(value){
    INPUT VALUE HELPERS
 ========================================================= */
 
-function setValue(id,value){
-  const el=document.getElementById(id);
-  if(!el)return;
+function setValue(id, value) {
+  const el = document.getElementById(id);
+  if (!el) return;
 
-  if(el.type==="checkbox"){
-    const normalized=String(value).trim().toLowerCase();
+  if (el.type === "checkbox") {
+    const normalized = String(value).trim().toLowerCase();
 
-    el.checked=
-      value===true ||
-      value===1 ||
-      normalized==="on" ||
-      normalized==="true" ||
-      normalized==="yes" ||
-      normalized==="1" ||
-      normalized==="enabled" ||
-      normalized==="active";
+    el.checked =
+      value === true ||
+      value === 1 ||
+      normalized === "on" ||
+      normalized === "true" ||
+      normalized === "yes" ||
+      normalized === "1" ||
+      normalized === "enabled" ||
+      normalized === "active";
 
-  }else if(id==="sendTime"){
-    el.value=normalizeTimeValue(value);
+  } else if (id === "sendTime") {
+    el.value = normalizeTimeValue(value);
 
-  }else{
-    el.value=value==null?"":String(value);
+  } else {
+    el.value = value == null ? "" : String(value);
   }
 }
 
 
-function getValue(id){
-  const el=document.getElementById(id);
-  if(!el)return "";
+function getValue(id) {
+  const el = document.getElementById(id);
+  if (!el) return "";
 
-  if(el.type==="checkbox"){
-    return el.checked?"ON":"OFF";
+  if (el.type === "checkbox") {
+    return el.checked ? "ON" : "OFF";
   }
 
   return el.value;
@@ -229,14 +217,14 @@ function getValue(id){
    MAP SETTINGS FROM BACKEND
 ========================================================= */
 
-function mapSettings(settings){
-  const pick=(...keys)=>{
-    for(const key of keys){
-      if(
-        Object.prototype.hasOwnProperty.call(settings,key) &&
-        settings[key]!==undefined &&
-        settings[key]!==null
-      ){
+function mapSettings(settings) {
+  const pick = (...keys) => {
+    for (const key of keys) {
+      if (
+        Object.prototype.hasOwnProperty.call(settings, key) &&
+        settings[key] !== undefined &&
+        settings[key] !== null
+      ) {
         return settings[key];
       }
     }
@@ -244,48 +232,48 @@ function mapSettings(settings){
     return "";
   };
 
-  const map={
-    emailSystemEnabled:pick("systemEnabled","emailSystemEnabled"),
+  const map = {
+    emailSystemEnabled: pick("systemEnabled", "emailSystemEnabled"),
 
-    senderName:pick("senderName"),
-    replyTo:pick("replyTo"),
-    signature:pick("signature"),
-    adminNote:pick("adminNote"),
+    senderName: pick("senderName"),
+    replyTo: pick("replyTo"),
+    signature: pick("signature"),
+    adminNote: pick("adminNote"),
 
-    autoInvoice:pick("autoInvoice","invoiceEnabled"),
-    autoWelcome:pick("autoWelcome","newLineEnabled"),
+    autoInvoice: pick("autoInvoice", "invoiceEnabled"),
+    autoWelcome: pick("autoWelcome", "newLineEnabled"),
 
-    autoDue:pick(
+    autoDue: pick(
       "autoDueReminder",
       "autoDue",
       "dueReminderEnabled"
     ),
 
-    autoPayment:pick(
+    autoPayment: pick(
       "autoPaymentConfirmation",
       "autoPayment",
       "paymentConfirmationEnabled"
     ),
 
-    sendTime:normalizeTimeValue(pick("sendTime")),
+    sendTime: normalizeTimeValue(pick("sendTime")),
 
-    beforeDays:pick("beforeDays"),
-    afterDays:pick("afterDays"),
-    scheduleMode:pick("scheduleMode"),
+    beforeDays: pick("beforeDays"),
+    afterDays: pick("afterDays"),
+    scheduleMode: pick("scheduleMode"),
 
-    dailyLimit:pick("dailyEmailLimit","dailyLimit"),
-    sendDelay:pick("sendDelay"),
-    retryCount:pick("retryCount"),
-    duplicateRule:pick("duplicateRule"),
+    dailyLimit: pick("dailyEmailLimit", "dailyLimit"),
+    sendDelay: pick("sendDelay"),
+    retryCount: pick("retryCount"),
+    duplicateRule: pick("duplicateRule"),
 
-    adminEmail:pick("notificationEmail","adminEmail"),
-    reportMode:pick("reportMode"),
-    failedAlert:pick("failedAlert"),
-    quotaAlert:pick("quotaAlert")
+    adminEmail: pick("notificationEmail", "adminEmail"),
+    reportMode: pick("reportMode"),
+    failedAlert: pick("failedAlert"),
+    quotaAlert: pick("quotaAlert")
   };
 
-  Object.keys(map).forEach(id=>{
-    setValue(id,map[id]);
+  Object.keys(map).forEach(id => {
+    setValue(id, map[id]);
   });
 }
 
@@ -294,33 +282,33 @@ function mapSettings(settings){
    COLLECT SETTINGS FOR SAVING
 ========================================================= */
 
-function collectSettings(){
-  const data={};
+function collectSettings() {
+  const data = {};
 
-  const keyMap={
-    emailSystemEnabled:"systemEnabled",
-    autoDue:"autoDueReminder",
-    autoPayment:"autoPaymentConfirmation",
-    autoWelcome:"autoWelcome",
-    dailyLimit:"dailyEmailLimit",
-    adminEmail:"notificationEmail"
+  const keyMap = {
+    emailSystemEnabled: "systemEnabled",
+    autoDue: "autoDueReminder",
+    autoPayment: "autoPaymentConfirmation",
+    autoWelcome: "autoWelcome",
+    dailyLimit: "dailyEmailLimit",
+    adminEmail: "notificationEmail"
   };
 
-  fields.forEach(id=>{
-    let value=getValue(id);
+  fields.forEach(id => {
+    let value = getValue(id);
 
     // Always save HTML time input as HH:mm string.
-    if(id==="sendTime"){
-      value=normalizeTimeValue(value);
+    if (id === "sendTime") {
+      value = normalizeTimeValue(value);
     }
 
-    data[keyMap[id] || id]=value;
+    data[keyMap[id] || id] = value;
   });
 
-  data.invoiceTemplate=getValue("invoiceTemplate");
-  data.welcomeTemplate=getValue("welcomeTemplate");
-  data.dueTemplate=getValue("dueTemplate");
-  data.paymentTemplate=getValue("paymentTemplate");
+  data.invoiceTemplate = getValue("invoiceTemplate");
+  data.welcomeTemplate = getValue("welcomeTemplate");
+  data.dueTemplate = getValue("dueTemplate");
+  data.paymentTemplate = getValue("paymentTemplate");
 
   return data;
 }
@@ -330,47 +318,47 @@ function collectSettings(){
    TEMPLATE DROPDOWNS
 ========================================================= */
 
-function renderTemplates(templates){
-  const selectors=[
+function renderTemplates(templates) {
+  const selectors = [
     "invoiceTemplate",
     "welcomeTemplate",
     "dueTemplate",
     "paymentTemplate"
   ];
 
-  selectors.forEach(id=>{
-    const select=document.getElementById(id);
-    const selectedValue=select.value;
+  selectors.forEach(id => {
+    const select = document.getElementById(id);
+    const selectedValue = select.value;
 
-    select.innerHTML=
+    select.innerHTML =
       '<option value="">Select Template</option>';
 
-    templates.forEach(template=>{
-      const status=String(
+    templates.forEach(template => {
+      const status = String(
         template.status || "active"
       ).toLowerCase();
 
-      if(
-        status!=="active" &&
-        status!=="true" &&
-        status!=="on"
-      ){
+      if (
+        status !== "active" &&
+        status !== "true" &&
+        status !== "on"
+      ) {
         return;
       }
 
-      const option=document.createElement("option");
+      const option = document.createElement("option");
 
-      option.value=template.id;
+      option.value = template.id;
 
-      option.textContent=
-        (template.name || "Untitled")+
-        " ("+(template.type || "custom")+")";
+      option.textContent =
+        (template.name || "Untitled") +
+        " (" + (template.type || "custom") + ")";
 
       select.appendChild(option);
     });
 
-    if(selectedValue){
-      select.value=selectedValue;
+    if (selectedValue) {
+      select.value = selectedValue;
     }
   });
 }
@@ -380,11 +368,11 @@ function renderTemplates(templates){
    RESTORE TEMPLATE SELECTIONS
 ========================================================= */
 
-function applyTemplateSelections(settings){
-  setValue("invoiceTemplate",settings.invoiceTemplate);
-  setValue("welcomeTemplate",settings.welcomeTemplate);
-  setValue("dueTemplate",settings.dueTemplate);
-  setValue("paymentTemplate",settings.paymentTemplate);
+function applyTemplateSelections(settings) {
+  setValue("invoiceTemplate", settings.invoiceTemplate);
+  setValue("welcomeTemplate", settings.welcomeTemplate);
+  setValue("dueTemplate", settings.dueTemplate);
+  setValue("paymentTemplate", settings.paymentTemplate);
 }
 
 
@@ -392,24 +380,24 @@ function applyTemplateSelections(settings){
    BACKEND STATUS
 ========================================================= */
 
-function applyStatus(status){
-  document.getElementById("emailDbStatus").value=
+function applyStatus(status) {
+  document.getElementById("emailDbStatus").value =
     status.emailDatabaseConnected
-      ?"Connected"
-      :"Disconnected";
+      ? "Connected"
+      : "Disconnected";
 
-  document.getElementById("customerDbStatus").value=
+  document.getElementById("customerDbStatus").value =
     status.customerDatabaseConnected
-      ?"Connected · Read Only"
-      :"Disconnected";
+      ? "Connected · Read Only"
+      : "Disconnected";
 
-  document.getElementById("gmailQuota").value=
+  document.getElementById("gmailQuota").value =
     status.gmailQuotaRemaining ?? "Unavailable";
 
-  document.getElementById("backendVersion").value=
+  document.getElementById("backendVersion").value =
     status.version || "Unknown";
 
-  document.getElementById("senderEmail").value=
+  document.getElementById("senderEmail").value =
     status.senderEmail || "Gmail address unavailable";
 }
 
@@ -418,23 +406,23 @@ function applyStatus(status){
    LOAD INITIAL DATA
 ========================================================= */
 
-async function loadInitialData(token){
-  const result=await api("getInitialData",{},token);
+async function loadInitialData() {
+  const result = await api("getInitialData");
 
-  const settings=result.settings || {};
+  const settings = result.settings || {};
 
-  const templates=Array.isArray(result.templates)
-    ?result.templates
-    :[];
+  const templates = Array.isArray(result.templates)
+    ? result.templates
+    : [];
 
-  const status=result.status || {};
+  const status = result.status || {};
 
   renderTemplates(templates);
   mapSettings(settings);
   applyTemplateSelections(settings);
   applyStatus(status);
 
-  document.getElementById("lastSaved").textContent=
+  document.getElementById("lastSaved").textContent =
     "Settings loaded";
 }
 
@@ -443,28 +431,26 @@ async function loadInitialData(token){
    INITIAL PAGE LOAD
 ========================================================= */
 
-async function initialize(){
-  if(loadingPromise)return loadingPromise;
+async function initialize() {
+  if (loadingPromise) return loadingPromise;
 
-  loadingPromise=(async()=>{
-    setConnection(false,"Loading Email Settings...");
+  loadingPromise = (async () => {
+    setConnection(false, "Loading Email Settings...");
 
-    try{
-      const token=await getPortalAccessToken();
-
-      await loadInitialData(token);
+    try {
+      await loadInitialData();
 
       setConnection(
         true,
         "Email Backend connected · All data loaded"
       );
 
-    }catch(error){
-      setConnection(false,error.message);
-      showToast(error.message,true);
+    } catch (error) {
+      setConnection(false, error.message);
+      showToast(error.message, true);
 
-    }finally{
-      loadingPromise=null;
+    } finally {
+      loadingPromise = null;
     }
   })();
 
@@ -476,30 +462,30 @@ async function initialize(){
    SAVE SETTINGS
 ========================================================= */
 
-async function saveSettings(){
-  const buttons=[
+async function saveSettings() {
+  const buttons = [
     document.getElementById("saveBtn"),
     document.getElementById("saveBottomBtn")
   ];
 
-  buttons.forEach(button=>button.disabled=true);
+  buttons.forEach(button => button.disabled = true);
 
-  try{
-    const payload=collectSettings();
+  try {
+    const payload = collectSettings();
 
     // Save all settings to the Email Settings Google Sheet.
-    await api("saveSettings",payload);
+    await api("saveSettings", payload);
 
     // Read back persisted values to verify Save Time/settings.
-    const verify=await api("getSettings",{});
+    const verify = await api("getSettings", {});
 
-    if(verify.settings){
+    if (verify.settings) {
       mapSettings(verify.settings);
       applyTemplateSelections(verify.settings);
     }
 
-    document.getElementById("lastSaved").textContent=
-      "Saved: "+new Date().toLocaleTimeString();
+    document.getElementById("lastSaved").textContent =
+      "Saved: " + new Date().toLocaleTimeString();
 
     setConnection(
       true,
@@ -508,12 +494,12 @@ async function saveSettings(){
 
     showToast("Settings saved and verified in Google Sheets.");
 
-  }catch(error){
-    showToast(error.message,true);
-    setConnection(false,error.message);
+  } catch (error) {
+    showToast(error.message, true);
+    setConnection(false, error.message);
 
-  }finally{
-    buttons.forEach(button=>button.disabled=false);
+  } finally {
+    buttons.forEach(button => button.disabled = false);
   }
 }
 
@@ -522,17 +508,15 @@ async function saveSettings(){
    REFRESH BACKEND STATUS
 ========================================================= */
 
-async function refreshStatus(){
-  const button=document.getElementById("refreshStatusBtn");
+async function refreshStatus() {
+  const button = document.getElementById("refreshStatusBtn");
 
-  button.disabled=true;
+  button.disabled = true;
 
-  try{
-    const token=await getPortalAccessToken();
+  try {
+    const result = await api("getStatus");
 
-    const result=await api("getStatus",{},token);
-
-    const status=result.status || result;
+    const status = result.status || result;
 
     applyStatus(status);
 
@@ -543,16 +527,16 @@ async function refreshStatus(){
 
     showToast("Backend status refreshed.");
 
-  }catch(error){
+  } catch (error) {
     setConnection(
       false,
       error.message || "Backend status refresh failed."
     );
 
-    showToast(error.message,true);
+    showToast(error.message, true);
 
-  }finally{
-    button.disabled=false;
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -562,16 +546,16 @@ async function refreshStatus(){
 ========================================================= */
 
 document.getElementById("saveBtn")
-  .addEventListener("click",saveSettings);
+  .addEventListener("click", saveSettings);
 
 document.getElementById("saveBottomBtn")
-  .addEventListener("click",saveSettings);
+  .addEventListener("click", saveSettings);
 
 document.getElementById("reloadBtn")
-  .addEventListener("click",initialize);
+  .addEventListener("click", initialize);
 
 document.getElementById("refreshStatusBtn")
-  .addEventListener("click",refreshStatus);
+  .addEventListener("click", refreshStatus);
 
 
 /* =========================================================
@@ -579,37 +563,43 @@ document.getElementById("refreshStatusBtn")
 ========================================================= */
 
 document.getElementById("themeBtn")
-.addEventListener("click",()=>{
-  document.body.classList.toggle("light");
+  .addEventListener("click", () => {
+    document.body.classList.toggle("light");
 
-  try{
-    localStorage.setItem(
-      "one_online_email_theme",
-      document.body.classList.contains("light")
-        ?"light"
-        :"dark"
-    );
-  }catch(error){}
-});
+    try {
+      localStorage.setItem(
+        "one_online_email_theme",
+        document.body.classList.contains("light")
+          ? "light"
+          : "dark"
+      );
+    } catch (error) {}
+  });
 
 
 /* Restore saved theme */
-try{
-  if(
-    localStorage.getItem("one_online_email_theme")==="light"
-  ){
+try {
+  if (
+    localStorage.getItem("one_online_email_theme") === "light"
+  ) {
     document.body.classList.add("light");
   }
-}catch(error){}
+} catch (error) {}
 
 
 /* =========================================================
    VERSION DISPLAY
 ========================================================= */
+
 const versionEl = document.getElementById("jsVersion");
-if (versionEl) versionEl.textContent = "JS VERSION: V" + EMAIL_JS_VERSION;
+
+if (versionEl) {
+  versionEl.textContent = "JS VERSION: V" + EMAIL_JS_VERSION;
+}
+
 
 /* =========================================================
    START
 ========================================================= */
+
 initialize();
