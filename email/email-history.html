@@ -2,144 +2,420 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ONE ONLINE | Email History</title>
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,sans-serif;background:#f4f6fa;color:#172033;padding:22px}
-    .container{max-width:1500px;margin:auto}
-    .header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}
-    .header h1{font-size:25px;font-weight:750}
-    .header p{font-size:13px;color:#718096;margin-top:6px}
-    button{border:0;cursor:pointer;font-weight:600;border-radius:8px;padding:10px 15px}
-    .refresh{background:#172033;color:#fff}
-    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
-    .stat{background:#fff;border:1px solid #e7ebf2;border-radius:12px;padding:18px}
-    .stat span{display:block;color:#718096;font-size:13px;margin-bottom:10px}
-    .stat strong{font-size:25px}
-    .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-    .filters input,.filters select{height:42px;padding:0 12px;border:1px solid #dce2eb;border-radius:8px;background:#fff;color:#172033;outline:none}
-    .filters input{flex:1;min-width:220px}
-    .filters select{min-width:145px}
-    .table-card{background:#fff;border:1px solid #e7ebf2;border-radius:12px;overflow:hidden}
-    .table-wrap{width:100%;overflow-x:auto}
-    table{width:100%;min-width:1150px;border-collapse:collapse}
-    thead{background:#f7f9fc}
-    th{font-size:12px;color:#667085;text-align:left;padding:15px 13px;white-space:nowrap;border-bottom:1px solid #e7ebf2}
-    td{padding:15px 13px;border-bottom:1px solid #edf0f5;font-size:13px;vertical-align:middle}
-    tbody tr:hover{background:#fafbfe}
-    tbody tr:last-child td{border-bottom:0}
-    .ip{font-family:monospace;font-weight:700;color:#3949ab;white-space:nowrap}
-    .customer{font-weight:700;color:#172033;white-space:nowrap}
-    .subject{min-width:180px;font-weight:600}
-    .email{white-space:nowrap;color:#475467}
-    .status{display:inline-block;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:750}
-    .sent{background:#e7f8ef;color:#16834b}
-    .failed{background:#fff0ef;color:#d04438}
-    .pending{background:#fff6df;color:#a66a00}
-    .error{color:#d04438;max-width:220px;overflow-wrap:anywhere}
-    .muted{color:#98a2b3}
-    .delete{background:#fff0ef;color:#d04438;padding:8px 12px}
-    .delete:hover{background:#ffe0dd}
-    .empty,.loading{padding:45px 15px;text-align:center;color:#8490a3}
-    .footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px}
-    .pagination{display:flex;align-items:center;gap:8px}
-    .pagination button{background:#eef1f6;color:#344054}
-    .pagination button:disabled{opacity:.4;cursor:not-allowed}
-    .connection{font-size:12px;color:#8490a3}
-    .toast{position:fixed;right:20px;bottom:20px;padding:13px 18px;border-radius:9px;background:#172033;color:white;display:none;z-index:99;max-width:90vw}
-    @media(max-width:700px){
-      body{padding:13px}
-      .header h1{font-size:21px}
-      .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-      .stat{padding:14px}
-      .stat strong{font-size:22px}
-      .filters input{min-width:100%;flex:auto}
-      .filters select{flex:1}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONE ONLINE | Email History</title>
+
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1120;
+  --surface:#111a2b;
+  --surface2:#172337;
+  --text:#e8edf7;
+  --muted:#8e9bb0;
+  --border:#26344a;
+  --input:#101a2b;
+  --hover:#18263c;
+  --green-bg:#103b2b;
+  --green:#55d99a;
+  --red-bg:#421f27;
+  --red:#ff8585;
+  --yellow-bg:#42351b;
+  --yellow:#f6ca67;
+  --blue:#91a5ff;
+  --shadow:0 8px 24px rgba(0,0,0,.16);
+}
+
+:root[data-theme="light"],
+body[data-theme="light"],
+body.light-mode,
+body.light{
+  color-scheme:light;
+  --bg:#f4f6fa;
+  --surface:#ffffff;
+  --surface2:#f7f9fc;
+  --text:#172033;
+  --muted:#718096;
+  --border:#e2e8f0;
+  --input:#ffffff;
+  --hover:#f5f7fb;
+  --green-bg:#e7f8ef;
+  --green:#16834b;
+  --red-bg:#fff0ef;
+  --red:#d04438;
+  --yellow-bg:#fff6df;
+  --yellow:#a66a00;
+  --blue:#3949ab;
+  --shadow:0 5px 18px rgba(30,50,80,.05);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  padding:22px;
+  transition:background .2s,color .2s;
+}
+
+.container{max-width:1500px;margin:auto}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
+}
+
+.header h1{font-size:25px;font-weight:750}
+.header p{font-size:13px;color:var(--muted);margin-top:6px}
+
+button{
+  border:0;
+  cursor:pointer;
+  font-weight:600;
+  border-radius:8px;
+  padding:10px 15px;
+}
+
+button:disabled{opacity:.4;cursor:not-allowed}
+
+.refresh{background:#4059c9;color:#fff}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin-bottom:20px;
+}
+
+.stat{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:18px;
+  box-shadow:var(--shadow);
+}
+
+.stat span{
+  display:block;
+  color:var(--muted);
+  font-size:13px;
+  margin-bottom:10px;
+}
+
+.stat strong{font-size:25px}
+
+.filters{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+
+.filters input,
+.filters select{
+  height:42px;
+  padding:0 12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--input);
+  color:var(--text);
+  outline:none;
+}
+
+.filters input{flex:1;min-width:220px}
+.filters select{min-width:145px}
+
+.filters input:focus,
+.filters select:focus{
+  border-color:#637af0;
+}
+
+.table-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:var(--shadow);
+}
+
+.table-wrap{width:100%;overflow-x:auto}
+
+table{
+  width:100%;
+  min-width:1150px;
+  border-collapse:collapse;
+}
+
+thead{background:var(--surface2)}
+
+th{
+  font-size:12px;
+  color:var(--muted);
+  text-align:left;
+  padding:15px 13px;
+  white-space:nowrap;
+  border-bottom:1px solid var(--border);
+}
+
+td{
+  padding:15px 13px;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+  vertical-align:middle;
+}
+
+tbody tr:hover{background:var(--hover)}
+tbody tr:last-child td{border-bottom:0}
+
+.ip{
+  font-family:monospace;
+  font-weight:700;
+  color:var(--blue);
+  white-space:nowrap;
+}
+
+.customer{
+  font-weight:700;
+  color:var(--text);
+  white-space:nowrap;
+}
+
+.subject{min-width:180px;font-weight:600}
+.email{white-space:nowrap;color:var(--muted)}
+
+.status{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:20px;
+  font-size:11px;
+  font-weight:750;
+}
+
+.sent{background:var(--green-bg);color:var(--green)}
+.failed{background:var(--red-bg);color:var(--red)}
+.pending{background:var(--yellow-bg);color:var(--yellow)}
+
+.error{
+  color:var(--red);
+  max-width:220px;
+  overflow-wrap:anywhere;
+}
+
+.muted{color:var(--muted)}
+
+.delete{
+  background:var(--red-bg);
+  color:var(--red);
+  padding:8px 12px;
+}
+
+.delete:hover{filter:brightness(1.1)}
+
+.empty,.loading{
+  padding:45px 15px;
+  text-align:center;
+  color:var(--muted);
+}
+
+.footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  padding:15px;
+}
+
+.pagination{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.pagination button{
+  background:var(--surface2);
+  color:var(--text);
+  border:1px solid var(--border);
+}
+
+.connection{font-size:12px;color:var(--muted)}
+
+.toast{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  padding:13px 18px;
+  border-radius:9px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  color:var(--text);
+  display:none;
+  z-index:99;
+  max-width:90vw;
+  box-shadow:var(--shadow);
+}
+
+@media(max-width:700px){
+  body{padding:13px}
+  .header h1{font-size:21px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .stat{padding:14px}
+  .stat strong{font-size:22px}
+  .filters input{min-width:100%;flex:auto}
+  .filters select{flex:1}
+}
+</style>
+
+<script>
+/* Portal theme detection */
+(function(){
+  function applyPortalTheme(){
+    const parentTheme =
+      window.parent &&
+      window.parent !== window &&
+      window.parent.document.documentElement.getAttribute("data-theme");
+
+    const parentBodyTheme =
+      window.parent &&
+      window.parent !== window &&
+      window.parent.document.body.getAttribute("data-theme");
+
+    const parentClass =
+      window.parent &&
+      window.parent !== window &&
+      window.parent.document.body.className;
+
+    const theme =
+      parentTheme ||
+      parentBodyTheme ||
+      (String(parentClass).includes("light") ? "light" : "dark");
+
+    if(theme === "light"){
+      document.documentElement.setAttribute("data-theme","light");
+      document.body.setAttribute("data-theme","light");
+    }else{
+      document.documentElement.setAttribute("data-theme","dark");
+      document.body.setAttribute("data-theme","dark");
     }
-  </style>
-  <script src="email-history.js" defer></script>
+  }
+
+  try{
+    applyPortalTheme();
+
+    if(window.parent && window.parent !== window){
+      const observer = new MutationObserver(applyPortalTheme);
+
+      observer.observe(window.parent.document.documentElement,{
+        attributes:true,
+        attributeFilter:["data-theme","class"]
+      });
+
+      observer.observe(window.parent.document.body,{
+        attributes:true,
+        attributeFilter:["data-theme","class"]
+      });
+    }
+  }catch(error){
+    document.documentElement.setAttribute("data-theme","dark");
+  }
+})();
+</script>
+
+<script src="email-history.js" defer></script>
 </head>
+
 <body>
-  <main class="container">
-    <header class="header">
-      <div>
-        <h1>Email History</h1>
-        <p>ONE ONLINE — Email sending records</p>
-      </div>
-      <button class="refresh" id="refreshBtn">↻ Refresh</button>
-    </header>
+<main class="container">
 
-    <section class="stats">
-      <div class="stat">
-        <span>Total Emails</span>
-        <strong id="totalCount">0</strong>
-      </div>
-      <div class="stat">
-        <span>Sent</span>
-        <strong id="sentCount">0</strong>
-      </div>
-      <div class="stat">
-        <span>Failed</span>
-        <strong id="failedCount">0</strong>
-      </div>
-      <div class="stat">
-        <span>Pending</span>
-        <strong id="pendingCount">0</strong>
-      </div>
-    </section>
+  <header class="header">
+    <div>
+      <h1>Email History</h1>
+      <p>ONE ONLINE — Email sending records</p>
+    </div>
+    <button class="refresh" id="refreshBtn">↻ Refresh</button>
+  </header>
 
-    <section class="filters">
-      <input id="searchInput" type="search" placeholder="Search IP, customer, subject, email...">
+  <section class="stats">
+    <div class="stat">
+      <span>Total Emails</span>
+      <strong id="totalCount">0</strong>
+    </div>
+    <div class="stat">
+      <span>Sent</span>
+      <strong id="sentCount">0</strong>
+    </div>
+    <div class="stat">
+      <span>Failed</span>
+      <strong id="failedCount">0</strong>
+    </div>
+    <div class="stat">
+      <span>Pending</span>
+      <strong id="pendingCount">0</strong>
+    </div>
+  </section>
 
-      <select id="statusFilter">
-        <option value="all">All Status</option>
-        <option value="sent">Sent</option>
-        <option value="failed">Failed</option>
-        <option value="pending">Pending</option>
-      </select>
+  <section class="filters">
+    <input id="searchInput" type="search"
+      placeholder="Search IP, customer, subject, email...">
 
-      <select id="dateFilter">
-        <option value="all">All Dates</option>
-        <option value="today">Today</option>
-        <option value="7">Last 7 Days</option>
-        <option value="30">Last 30 Days</option>
-      </select>
-    </section>
+    <select id="statusFilter">
+      <option value="all">All Status</option>
+      <option value="sent">Sent</option>
+      <option value="failed">Failed</option>
+      <option value="pending">Pending</option>
+    </select>
 
-    <section class="table-card">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date &amp; Time</th>
-              <th>Customer IP</th>
-              <th>Customer</th>
-              <th>Subject</th>
-              <th>Receiver Email</th>
-              <th>Status</th>
-              <th>Error Message</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody">
-            <tr><td colspan="8" class="loading">Loading email history...</td></tr>
-          </tbody>
-        </table>
+    <select id="dateFilter">
+      <option value="all">All Dates</option>
+      <option value="today">Today</option>
+      <option value="7">Last 7 Days</option>
+      <option value="30">Last 30 Days</option>
+    </select>
+  </section>
+
+  <section class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date &amp; Time</th>
+            <th>Customer IP</th>
+            <th>Customer</th>
+            <th>Subject</th>
+            <th>Receiver Email</th>
+            <th>Status</th>
+            <th>Error Message</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="historyBody">
+          <tr>
+            <td colspan="8" class="loading">Loading email history...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      <div class="connection" id="connectionStatus">Connecting...</div>
+
+      <div class="pagination">
+        <span id="pageInfo">Page 1</span>
+        <button id="prevBtn" disabled>Previous</button>
+        <button id="nextBtn" disabled>Next</button>
       </div>
+    </div>
+  </section>
 
-      <div class="footer">
-        <div class="connection" id="connectionStatus">Connecting...</div>
-        <div class="pagination">
-          <span id="pageInfo">Page 1</span>
-          <button id="prevBtn" disabled>Previous</button>
-          <button id="nextBtn" disabled>Next</button>
-        </div>
-      </div>
-    </section>
-  </main>
+</main>
 
-  <div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div>
 </body>
 </html>
