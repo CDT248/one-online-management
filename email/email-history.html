@@ -9,83 +9,155 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#0b1120;
-  --surface:#111a2b;
-  --surface2:#172337;
+  --bg:#0b1220;
+  --card:#121c2e;
+  --card2:#17243a;
+  --table-head:#17243a;
+  --table-row:#111b2d;
   --text:#e8edf7;
-  --muted:#8e9bb0;
-  --border:#26344a;
-  --input:#101a2b;
-  --hover:#18263c;
-  --green-bg:#103b2b;
-  --green:#55d99a;
-  --red-bg:#421f27;
-  --red:#ff8585;
-  --yellow-bg:#42351b;
-  --yellow:#f6ca67;
-  --blue:#91a5ff;
-  --shadow:0 8px 24px rgba(0,0,0,.16);
+  --muted:#9aa9c0;
+  --border:#29374e;
+  --blue:#5597ff;
+  --green:#29d99a;
+  --red:#ff777e;
+  --yellow:#f5c66b;
+  --input:#17243a;
+  --hover:#1a2941;
+  --badge-blue:#203b60;
+  --shadow:0 5px 18px rgba(0,0,0,.12);
 }
 
-:root[data-theme="light"],
-body[data-theme="light"],
-body.light-mode,
-body.light{
+:root[data-theme="light"]{
   color-scheme:light;
-  --bg:#f4f6fa;
-  --surface:#ffffff;
-  --surface2:#f7f9fc;
+  --bg:#f3f6fc;
+  --card:#ffffff;
+  --card2:#f7f9fd;
+  --table-head:#f0f4fa;
+  --table-row:#ffffff;
   --text:#172033;
   --muted:#718096;
-  --border:#e2e8f0;
+  --border:#e0e7f0;
+  --blue:#3478e5;
+  --green:#168b5b;
+  --red:#d94b55;
+  --yellow:#b77b12;
   --input:#ffffff;
-  --hover:#f5f7fb;
-  --green-bg:#e7f8ef;
-  --green:#16834b;
-  --red-bg:#fff0ef;
-  --red:#d04438;
-  --yellow-bg:#fff6df;
-  --yellow:#a66a00;
-  --blue:#3949ab;
+  --hover:#f3f7fc;
+  --badge-blue:#e3edff;
   --shadow:0 5px 18px rgba(30,50,80,.05);
 }
 
-*{box-sizing:border-box;margin:0;padding:0}
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
 
 body{
-  font-family:Arial,sans-serif;
+  font-family:Arial,Helvetica,sans-serif;
   background:var(--bg);
   color:var(--text);
-  padding:22px;
+  padding:30px;
+  min-height:100vh;
   transition:background .2s,color .2s;
 }
 
-.container{max-width:1500px;margin:auto}
+.container{
+  max-width:1600px;
+  margin:0 auto;
+}
 
+/* HEADER */
 .header{
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:15px;
   flex-wrap:wrap;
-  margin-bottom:22px;
+  margin-bottom:24px;
 }
 
-.header h1{font-size:25px;font-weight:750}
-.header p{font-size:13px;color:var(--muted);margin-top:6px}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
 
+.brand-logo{
+  width:44px;
+  height:44px;
+  border-radius:12px;
+  background:linear-gradient(135deg,#398dff,#1760d6);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:white;
+  font-size:23px;
+  font-weight:800;
+  box-shadow:0 4px 12px rgba(36,112,230,.22);
+}
+
+.brand h1{
+  font-size:23px;
+  font-weight:750;
+  color:var(--text);
+  letter-spacing:-.4px;
+}
+
+.brand p{
+  font-size:13px;
+  color:var(--muted);
+  margin-top:5px;
+}
+
+.header-actions{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.connection{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 13px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  font-size:12px;
+  color:var(--muted);
+  background:var(--card);
+}
+
+.connection-dot{
+  width:8px;
+  height:8px;
+  background:var(--green);
+  border-radius:50%;
+}
+
+/* BUTTONS */
 button{
   border:0;
   cursor:pointer;
-  font-weight:600;
-  border-radius:8px;
-  padding:10px 15px;
+  font-family:inherit;
+  font-weight:650;
+  transition:.2s;
 }
 
-button:disabled{opacity:.4;cursor:not-allowed}
+.refresh{
+  background:#3985f4;
+  color:#fff;
+  padding:11px 17px;
+  border-radius:9px;
+  font-size:13px;
+}
 
-.refresh{background:#4059c9;color:#fff}
+.refresh:hover{
+  background:#2673e5;
+  transform:translateY(-1px);
+}
 
+/* STAT CARDS */
 .stats{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -94,70 +166,120 @@ button:disabled{opacity:.4;cursor:not-allowed}
 }
 
 .stat{
-  background:var(--surface);
+  background:var(--card);
   border:1px solid var(--border);
   border-radius:12px;
   padding:18px;
+  min-height:94px;
   box-shadow:var(--shadow);
 }
 
-.stat span{
-  display:block;
+.stat-label{
   color:var(--muted);
-  font-size:13px;
+  font-size:12px;
   margin-bottom:10px;
 }
 
-.stat strong{font-size:25px}
-
-.filters{
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
+.stat-value{
+  font-size:26px;
+  font-weight:750;
 }
 
-.filters input,
-.filters select{
-  height:42px;
-  padding:0 12px;
+.stat.total .stat-value{color:var(--blue)}
+.stat.sent-stat .stat-value{color:var(--green)}
+.stat.failed-stat .stat-value{color:var(--red)}
+.stat.pending-stat .stat-value{color:var(--yellow)}
+
+/* HISTORY PANEL */
+.history-panel{
+  background:var(--card);
   border:1px solid var(--border);
-  border-radius:8px;
-  background:var(--input);
-  color:var(--text);
-  outline:none;
-}
-
-.filters input{flex:1;min-width:220px}
-.filters select{min-width:145px}
-
-.filters input:focus,
-.filters select:focus{
-  border-color:#637af0;
-}
-
-.table-card{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:12px;
+  border-radius:13px;
   overflow:hidden;
   box-shadow:var(--shadow);
 }
 
-.table-wrap{width:100%;overflow-x:auto}
+/* FILTERS */
+.filter-bar{
+  display:flex;
+  gap:10px;
+  padding:16px;
+  align-items:center;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--border);
+}
+
+.search-box{
+  flex:1;
+  min-width:220px;
+}
+
+.search-box input,
+.filter-select{
+  width:100%;
+  height:41px;
+  border:1px solid var(--border);
+  background:var(--input);
+  color:var(--text);
+  border-radius:9px;
+  padding:0 12px;
+  font-size:13px;
+  outline:none;
+}
+
+.search-box input::placeholder{
+  color:var(--muted);
+}
+
+.search-box input:focus,
+.filter-select:focus{
+  border-color:var(--blue);
+}
+
+.filter-select{
+  width:145px;
+  cursor:pointer;
+}
+
+.clear-btn{
+  height:41px;
+  padding:0 15px;
+  border-radius:9px;
+  background:var(--card2);
+  color:var(--text);
+  border:1px solid var(--border);
+  font-size:12px;
+}
+
+.clear-btn:hover{
+  background:var(--hover);
+}
+
+/* TABLE */
+.table-wrap{
+  width:100%;
+  overflow-x:auto;
+  scrollbar-color:#8390a2 var(--card2);
+  scrollbar-width:thin;
+}
 
 table{
   width:100%;
   min-width:1150px;
   border-collapse:collapse;
+  text-align:left;
 }
 
-thead{background:var(--surface2)}
+thead{
+  background:var(--table-head);
+}
 
 th{
-  font-size:12px;
   color:var(--muted);
-  text-align:left;
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.45px;
+  text-transform:uppercase;
   padding:15px 13px;
   white-space:nowrap;
   border-bottom:1px solid var(--border);
@@ -165,71 +287,129 @@ th{
 
 td{
   padding:15px 13px;
-  border-bottom:1px solid var(--border);
   font-size:13px;
-  vertical-align:middle;
-}
-
-tbody tr:hover{background:var(--hover)}
-tbody tr:last-child td{border-bottom:0}
-
-.ip{
-  font-family:monospace;
-  font-weight:700;
-  color:var(--blue);
-  white-space:nowrap;
-}
-
-.customer{
-  font-weight:700;
   color:var(--text);
+  border-bottom:1px solid var(--border);
+  vertical-align:middle;
+  background:var(--table-row);
+}
+
+tbody tr:hover td{
+  background:var(--hover);
+}
+
+tbody tr:last-child td{
+  border-bottom:0;
+}
+
+.date-cell{
+  white-space:nowrap;
+  color:var(--text);
+  font-weight:500;
+}
+
+.ip-badge{
+  display:inline-block;
+  padding:5px 8px;
+  border-radius:7px;
+  background:var(--badge-blue);
+  color:var(--blue);
+  font-family:monospace;
+  font-size:11px;
+  font-weight:700;
   white-space:nowrap;
 }
 
-.subject{min-width:180px;font-weight:600}
-.email{white-space:nowrap;color:var(--muted)}
+.customer-name{
+  font-weight:700;
+  white-space:nowrap;
+}
 
-.status{
+.subject-cell{
+  min-width:180px;
+  font-weight:600;
+}
+
+.email-cell{
+  white-space:nowrap;
+  color:var(--blue);
+  font-size:12px;
+}
+
+.status-badge{
   display:inline-block;
-  padding:6px 10px;
+  padding:5px 10px;
   border-radius:20px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.3px;
+}
+
+.status-badge.sent{
+  background:rgba(41,217,154,.14);
+  color:var(--green);
+}
+
+.status-badge.failed{
+  background:rgba(255,119,126,.14);
+  color:var(--red);
+}
+
+.status-badge.pending{
+  background:rgba(245,198,107,.14);
+  color:var(--yellow);
+}
+
+.error-cell{
+  color:var(--red);
+  max-width:230px;
+  overflow-wrap:anywhere;
+}
+
+.no-error{
+  color:var(--muted);
+}
+
+.delete-btn{
+  padding:8px 12px;
+  border-radius:7px;
+  background:rgba(255,90,90,.15);
+  color:var(--red);
   font-size:11px;
   font-weight:750;
 }
 
-.sent{background:var(--green-bg);color:var(--green)}
-.failed{background:var(--red-bg);color:var(--red)}
-.pending{background:var(--yellow-bg);color:var(--yellow)}
-
-.error{
-  color:var(--red);
-  max-width:220px;
-  overflow-wrap:anywhere;
+.delete-btn:hover{
+  background:rgba(255,90,90,.25);
 }
 
-.muted{color:var(--muted)}
-
-.delete{
-  background:var(--red-bg);
-  color:var(--red);
-  padding:8px 12px;
+.delete-btn:disabled{
+  opacity:.4;
+  cursor:not-allowed;
 }
 
-.delete:hover{filter:brightness(1.1)}
-
-.empty,.loading{
-  padding:45px 15px;
+/* EMPTY / LOADING */
+.empty,
+.loading{
   text-align:center;
+  padding:45px 15px;
   color:var(--muted);
 }
 
-.footer{
+/* FOOTER */
+.table-footer{
   display:flex;
-  align-items:center;
   justify-content:space-between;
-  gap:12px;
+  align-items:center;
   flex-wrap:wrap;
-  padding:15px;
+  gap:12px;
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+}
+
+.record-info{
+  font-size:12px;
+  color:var(--muted);
 }
 
 .pagination{
@@ -238,92 +418,118 @@ tbody tr:last-child td{border-bottom:0}
   gap:8px;
 }
 
-.pagination button{
-  background:var(--surface2);
-  color:var(--text);
-  border:1px solid var(--border);
+.pagination span{
+  font-size:12px;
+  color:var(--muted);
+  margin-right:5px;
 }
 
-.connection{font-size:12px;color:var(--muted)}
+.pagination button{
+  padding:8px 12px;
+  border-radius:7px;
+  background:var(--card2);
+  color:var(--text);
+  border:1px solid var(--border);
+  font-size:11px;
+}
 
+.pagination button:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+/* TOAST */
 .toast{
   position:fixed;
   right:20px;
   bottom:20px;
-  padding:13px 18px;
-  border-radius:9px;
-  background:var(--surface2);
+  z-index:999;
+  background:var(--card2);
   border:1px solid var(--border);
   color:var(--text);
-  display:none;
-  z-index:99;
-  max-width:90vw;
+  padding:13px 18px;
+  border-radius:9px;
+  font-size:13px;
   box-shadow:var(--shadow);
+  display:none;
+  max-width:90vw;
 }
 
-@media(max-width:700px){
-  body{padding:13px}
-  .header h1{font-size:21px}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .stat{padding:14px}
-  .stat strong{font-size:22px}
-  .filters input{min-width:100%;flex:auto}
-  .filters select{flex:1}
+/* RESPONSIVE */
+@media(max-width:850px){
+  body{padding:18px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:600px){
+  body{padding:12px}
+  .brand h1{font-size:20px}
+  .brand-logo{width:40px;height:40px}
+  .header-actions{width:100%;justify-content:flex-end}
+  .stats{gap:9px}
+  .stat{padding:14px;min-height:85px}
+  .stat-value{font-size:23px}
+  .filter-bar{padding:12px}
+  .search-box{min-width:100%}
+  .filter-select{flex:1;width:auto}
+  .clear-btn{flex:1}
+  .table-footer{align-items:flex-start}
 }
 </style>
 
+<!-- PORTAL THEME SYNC -->
 <script>
-/* Portal theme detection */
 (function(){
-  function applyPortalTheme(){
-    const parentTheme =
-      window.parent &&
-      window.parent !== window &&
-      window.parent.document.documentElement.getAttribute("data-theme");
+  function detectTheme(){
+    try{
+      const parent = window.parent;
+      if(parent && parent !== window){
+        const root = parent.document.documentElement;
+        const body = parent.document.body;
 
-    const parentBodyTheme =
-      window.parent &&
-      window.parent !== window &&
-      window.parent.document.body.getAttribute("data-theme");
+        const rootTheme = root.getAttribute("data-theme");
+        const bodyTheme = body.getAttribute("data-theme");
 
-    const parentClass =
-      window.parent &&
-      window.parent !== window &&
-      window.parent.document.body.className;
+        const classes = (
+          root.className + " " + body.className
+        ).toLowerCase();
 
-    const theme =
-      parentTheme ||
-      parentBodyTheme ||
-      (String(parentClass).includes("light") ? "light" : "dark");
+        if(rootTheme === "light" || bodyTheme === "light" ||
+           classes.includes("light")){
+          return "light";
+        }
 
-    if(theme === "light"){
-      document.documentElement.setAttribute("data-theme","light");
-      document.body.setAttribute("data-theme","light");
-    }else{
-      document.documentElement.setAttribute("data-theme","dark");
-      document.body.setAttribute("data-theme","dark");
-    }
+        if(rootTheme === "dark" || bodyTheme === "dark" ||
+           classes.includes("dark")){
+          return "dark";
+        }
+      }
+    }catch(e){}
+
+    return document.documentElement.getAttribute("data-theme") || "dark";
   }
 
-  try{
-    applyPortalTheme();
+  function updateTheme(){
+    document.documentElement.setAttribute("data-theme",detectTheme());
+  }
 
+  updateTheme();
+
+  try{
     if(window.parent && window.parent !== window){
-      const observer = new MutationObserver(applyPortalTheme);
+      const observer = new MutationObserver(updateTheme);
 
       observer.observe(window.parent.document.documentElement,{
         attributes:true,
-        attributeFilter:["data-theme","class"]
+        attributeFilter:["class","data-theme"]
       });
 
       observer.observe(window.parent.document.body,{
         attributes:true,
-        attributeFilter:["data-theme","class"]
+        attributeFilter:["class","data-theme"]
       });
     }
-  }catch(error){
-    document.documentElement.setAttribute("data-theme","dark");
-  }
+  }catch(e){}
 })();
 </script>
 
@@ -334,52 +540,73 @@ tbody tr:last-child td{border-bottom:0}
 <main class="container">
 
   <header class="header">
-    <div>
-      <h1>Email History</h1>
-      <p>ONE ONLINE — Email sending records</p>
+    <div class="brand">
+      <div class="brand-logo">O</div>
+      <div>
+        <h1>Email History</h1>
+        <p>ONE ONLINE Email Management System</p>
+      </div>
     </div>
-    <button class="refresh" id="refreshBtn">↻ Refresh</button>
+
+    <div class="header-actions">
+      <div class="connection">
+        <span class="connection-dot"></span>
+        <span id="connectionStatus">Connected</span>
+      </div>
+      <button class="refresh" id="refreshBtn">↻ Refresh</button>
+    </div>
   </header>
 
   <section class="stats">
-    <div class="stat">
-      <span>Total Emails</span>
-      <strong id="totalCount">0</strong>
+    <div class="stat total">
+      <div class="stat-label">Total Emails</div>
+      <div class="stat-value" id="totalCount">0</div>
     </div>
-    <div class="stat">
-      <span>Sent</span>
-      <strong id="sentCount">0</strong>
+
+    <div class="stat sent-stat">
+      <div class="stat-label">Successfully Sent</div>
+      <div class="stat-value" id="sentCount">0</div>
     </div>
-    <div class="stat">
-      <span>Failed</span>
-      <strong id="failedCount">0</strong>
+
+    <div class="stat failed-stat">
+      <div class="stat-label">Failed Emails</div>
+      <div class="stat-value" id="failedCount">0</div>
     </div>
-    <div class="stat">
-      <span>Pending</span>
-      <strong id="pendingCount">0</strong>
+
+    <div class="stat pending-stat">
+      <div class="stat-label">Pending Emails</div>
+      <div class="stat-value" id="pendingCount">0</div>
     </div>
   </section>
 
-  <section class="filters">
-    <input id="searchInput" type="search"
-      placeholder="Search IP, customer, subject, email...">
+  <section class="history-panel">
 
-    <select id="statusFilter">
-      <option value="all">All Status</option>
-      <option value="sent">Sent</option>
-      <option value="failed">Failed</option>
-      <option value="pending">Pending</option>
-    </select>
+    <div class="filter-bar">
+      <div class="search-box">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Search customer, IP, subject, receiver email..."
+        >
+      </div>
 
-    <select id="dateFilter">
-      <option value="all">All Dates</option>
-      <option value="today">Today</option>
-      <option value="7">Last 7 Days</option>
-      <option value="30">Last 30 Days</option>
-    </select>
-  </section>
+      <select class="filter-select" id="statusFilter">
+        <option value="all">All Status</option>
+        <option value="sent">Sent</option>
+        <option value="failed">Failed</option>
+        <option value="pending">Pending</option>
+      </select>
 
-  <section class="table-card">
+      <select class="filter-select" id="dateFilter">
+        <option value="all">All Dates</option>
+        <option value="today">Today</option>
+        <option value="7">Last 7 Days</option>
+        <option value="30">Last 30 Days</option>
+      </select>
+
+      <button class="clear-btn" id="clearFiltersBtn">Clear Filters</button>
+    </div>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -403,8 +630,10 @@ tbody tr:last-child td{border-bottom:0}
       </table>
     </div>
 
-    <div class="footer">
-      <div class="connection" id="connectionStatus">Connecting...</div>
+    <div class="table-footer">
+      <div class="record-info" id="recordInfo">
+        Showing 0-0 of 0 records
+      </div>
 
       <div class="pagination">
         <span id="pageInfo">Page 1</span>
@@ -412,10 +641,27 @@ tbody tr:last-child td{border-bottom:0}
         <button id="nextBtn" disabled>Next</button>
       </div>
     </div>
-  </section>
 
+  </section>
 </main>
 
 <div class="toast" id="toast"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  const clearBtn=document.getElementById("clearFiltersBtn");
+
+  clearBtn.addEventListener("click",function(){
+    document.getElementById("searchInput").value="";
+    document.getElementById("statusFilter").value="all";
+    document.getElementById("dateFilter").value="all";
+
+    document.getElementById("searchInput").dispatchEvent(
+      new Event("input",{bubbles:true})
+    );
+  });
+});
+</script>
+
 </body>
 </html>
