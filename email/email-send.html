@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONE ONLINE | Send Email</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#2563eb;
+  --primary-dark:#1d4ed8;
+  --bg:#f5f7fb;
+  --surface:#ffffff;
+  --text:#172033;
+  --muted:#718096;
+  --border:#e5eaf2;
+  --success:#15803d;
+  --danger:#dc2626;
+  --shadow:0 8px 28px rgba(25,45,85,.055);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif;font-size:14px;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.page{max-width:1450px;margin:auto;padding:28px}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:16px;margin-bottom:25px;flex-wrap:wrap
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{
+  width:46px;height:46px;border-radius:14px;background:#eaf1ff;
+  color:var(--primary);display:grid;place-items:center;font-size:23px
+}
+.brand h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.5px}
+.brand p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.connection{
+  display:flex;align-items:center;gap:8px;padding:9px 13px;
+  border:1px solid var(--border);background:#fff;border-radius:30px;
+  color:var(--muted);font-size:12px;font-weight:600
+}
+.dot{width:8px;height:8px;border-radius:50%;background:#9ca3af}
+.dot.online{background:#16a34a;box-shadow:0 0 0 4px #dcfce7}
+.layout{
+  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);
+  gap:22px;align-items:start
+}
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:18px;box-shadow:var(--shadow);overflow:visible
+}
+.card-head{
+  padding:21px 23px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.card-head h2{margin:0;font-size:16px;font-weight:750}
+.card-head p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.card-body{padding:23px}
+.section-label{
+  font-size:11px;font-weight:800;color:#8490a5;
+  text-transform:uppercase;letter-spacing:.8px;margin:0 0 13px
+}
+.field{margin-bottom:20px;min-width:0}
+.field label{
+  display:block;font-weight:650;font-size:12px;margin-bottom:8px;color:#39465c
+}
+.input,.select,.textarea{
+  width:100%;border:1px solid var(--border);border-radius:10px;
+  padding:12px 13px;background:#fff;color:var(--text);outline:none;
+  transition:.18s;min-height:43px
+}
+.input:focus,.select:focus,.textarea:focus{
+  border-color:#8db2ff;box-shadow:0 0 0 3px #eaf1ff
+}
+.input::placeholder,.textarea::placeholder{color:#a0aabc}
+.textarea{resize:vertical;min-height:75px}
+.field-hint{font-size:11px;color:var(--muted);margin-top:6px}
+.search-wrap{position:relative}
+.search-icon{
+  position:absolute;left:13px;top:50%;transform:translateY(-50%);
+  color:#8995a8;font-size:17px;pointer-events:none
+}
+.search-input{padding-left:39px}
+.customer-picker{position:relative}
+.customer-trigger{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:11px 13px;border:1px solid var(--border);
+  background:#fff;border-radius:12px;text-align:left;min-height:66px
+}
+.customer-trigger:hover,.customer-trigger.open{border-color:#91b5ff}
+.customer-main{display:flex;align-items:center;gap:11px;min-width:0}
+.avatar{
+  width:40px;height:40px;flex:0 0 40px;border-radius:12px;
+  display:grid;place-items:center;background:#eaf1ff;color:var(--primary);
+  font-weight:800;font-size:14px
+}
+.customer-info{min-width:0}
+.customer-name{
+  font-size:13px;font-weight:750;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis
+}
+.customer-meta{
+  color:var(--muted);font-size:11px;margin-top:5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.chevron{color:#8995a8;font-size:17px}
+.customer-menu{
+  display:none;position:absolute;z-index:20;top:calc(100% + 7px);
+  left:0;right:0;background:#fff;border:1px solid var(--border);
+  border-radius:13px;box-shadow:0 16px 40px rgba(20,40,80,.14);
+  padding:10px;max-height:330px;overflow:hidden
+}
+.customer-menu.show{display:block}
+.menu-search{margin-bottom:8px}
+.customer-list{max-height:255px;overflow:auto}
+.customer-option{
+  width:100%;display:flex;align-items:center;gap:10px;
+  border:0;background:#fff;text-align:left;padding:10px;
+  border-radius:9px
+}
+.customer-option:hover,.customer-option.selected{background:#f0f5ff}
+.customer-option .avatar{width:35px;height:35px;flex-basis:35px}
+.empty-results{padding:22px 10px;text-align:center;color:var(--muted);font-size:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.divider{height:1px;background:var(--border);margin:22px 0}
+.recipient-box{
+  padding:12px 13px;border-radius:10px;background:#f7f9fc;
+  border:1px solid var(--border);color:#46546b;min-height:43px;
+  overflow-wrap:anywhere
+}
+.action-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{
+  border:0;border-radius:10px;padding:12px 17px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:.18s;min-height:43px
+}
+.btn-primary{background:var(--primary);color:white;flex:1}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn-light{background:#f0f4fa;color:#42516a}
+.btn-light:hover{background:#e7edf6}
+.preview-card{position:sticky;top:18px;overflow:hidden}
+.preview-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 18px;border-bottom:1px solid var(--border)
+}
+.preview-toolbar strong{font-size:13px}
+.preview-toolbar span{font-size:11px;color:var(--muted)}
+.preview-subject{
+  padding:16px 19px;border-bottom:1px solid var(--border);
+  background:#fbfcfe
+}
+.preview-subject small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.preview-subject div{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.preview-frame-wrap{padding:13px;background:#f4f6fa}
+#preview{
+  display:block;width:100%;height:590px;border:1px solid var(--border);
+  border-radius:9px;background:#fff
+}
+.preview-empty{
+  height:590px;display:grid;place-items:center;text-align:center;
+  color:var(--muted);background:#fff;border:1px dashed var(--border);
+  border-radius:9px;padding:25px
+}
+.preview-empty .symbol{font-size:35px;margin-bottom:10px}
+.status-line{
+  font-size:12px;color:var(--muted);margin-top:12px;min-height:17px
+}
+.toast{
+  position:fixed;right:22px;bottom:22px;z-index:100;
+  background:#172033;color:#fff;padding:13px 17px;border-radius:11px;
+  box-shadow:0 10px 30px #17203330;max-width:min(420px,calc(100% - 32px));
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s
+}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{background:#991b1b}
+.toast.success{background:#166534}
+.loading-text{color:var(--muted);font-size:12px;padding:15px 8px;text-align:center}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .preview-card{position:static}
+}
+@media(max-width:600px){
+  .page{padding:15px}
+  .brand h1{font-size:18px}
+  .card-head,.card-body{padding:17px}
+  .grid-2{grid-template-columns:1fr;gap:0}
+  #preview,.preview-empty{height:480px}
+  .topbar{align-items:flex-start}
+}
+</style>
+</head>
+
+<body>
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">✉</div>
+      <div>
+        <h1>ONE ONLINE</h1>
+        <p>Email Management · Send Email</p>
+      </div>
+    </div>
+    <div class="connection">
+      <span class="dot" id="connectionDot"></span>
+      <span id="connectionText">Connecting...</span>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Compose Email</h2>
+          <p>Select a customer, choose a template and send.</p>
+        </div>
+        <span style="font-size:22px">📨</span>
+      </div>
+
+      <div class="card-body">
+
+        <p class="section-label">01 · Customer Information</p>
+
+        <div class="field">
+          <label for="customerSearch">Search Customer</label>
+          <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input class="input search-input" id="customerSearch"
+              type="search" placeholder="Search name, phone, email, IP or area...">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Select Customer</label>
+          <div class="customer-picker" id="customerPicker">
+            <button type="button" class="customer-trigger" id="customerTrigger">
+              <div class="customer-main">
+                <div class="avatar">?</div>
+                <div class="customer-info">
+                  <div class="customer-name">Choose a customer</div>
+                  <div class="customer-meta">Search and select a customer</div>
+                </div>
+              </div>
+              <span class="chevron">⌄</span>
+            </button>
+
+            <div class="customer-menu" id="customerMenu">
+              <input class="input menu-search" id="customerMenuSearch"
+                type="search" placeholder="Find customer...">
+              <div class="customer-list" id="customerList">
+                <div class="loading-text">Loading customers...</div>
+              </div>
+            </div>
+          </div>
+          <select id="customer" hidden>
+            <option value="">Select customer</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Recipient Email</label>
+          <div class="recipient-box" id="recipient">Select a customer first</div>
+          <div class="field-hint">Recipient is taken from the selected customer's Customer Gmail.</div>
+        </div>
+
+        <div class="divider"></div>
+        <p class="section-label">02 · Email Template</p>
+
+        <div class="field">
+          <label for="template">Choose Active Template</label>
+          <select class="select" id="template">
+            <option value="">Loading templates...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="subject">Email Subject</label>
+          <input class="input" id="subject" type="text" placeholder="Template subject">
+        </div>
+
+        <div class="divider"></div>
+        <p class="section-label">03 · Optional Value Override</p>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="paymentAmount">Payment / Bill Amount</label>
+            <input class="input" id="paymentAmount" type="number" min="0"
+              step="0.01" placeholder="Keep customer sheet value">
+            <div class="field-hint">Blank means use the customer sheet value.</div>
+          </div>
+          <div class="field">
+            <label for="dueAmount">Due Amount</label>
+            <input class="input" id="dueAmount" type="number" min="0"
+              step="0.01" placeholder="Keep customer sheet value">
+            <div class="field-hint">Blank means use the customer sheet value.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="paymentDate">Payment Date</label>
+          <input class="input" id="paymentDate" type="date">
+        </div>
+
+        <div class="divider"></div>
+        <div class="action-row">
+          <button class="btn btn-light" id="refresh" type="button">↻ Refresh Data</button>
+          <button class="btn btn-primary" id="send" type="button" disabled>
+            <span>➤</span> Send Email
+          </button>
+        </div>
+        <div class="status-line" id="sendStatus"></div>
+      </div>
+    </section>
+
+    <section class="card preview-card">
+      <div class="preview-toolbar">
+        <strong>Email Preview</strong>
+        <span>Live preview</span>
+      </div>
+      <div class="preview-subject">
+        <small>SUBJECT</small>
+        <div id="previewSubject">Your email subject will appear here</div>
+      </div>
+      <div class="preview-frame-wrap" id="previewWrap">
+        <div class="preview-empty" id="previewEmpty">
+          <div>
+            <div class="symbol">✉️</div>
+            <strong>No preview available</strong>
+            <p>Select a customer and an active template to preview your email.</p>
+          </div>
+        </div>
+        <iframe id="preview" title="Email preview" hidden></iframe>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="email-send.js"></script>
+</body>
+</html>
