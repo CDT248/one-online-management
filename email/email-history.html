@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email History | ONE ONLINE</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0b1220;
+  --panel:#111c2e;
+  --panel2:#172338;
+  --text:#e5edf8;
+  --muted:#94a3b8;
+  --border:#26364d;
+  --primary:#10b981;
+  --soft:#123b32;
+  --danger:#f87171;
+  --warning:#fbbf24;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:24px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
+
+button,input,select{font-family:inherit}
+
+.wrap{
+  max-width:1400px;
+  margin:auto;
+}
+
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:22px;
+}
+
+.top h1{
+  font-size:25px;
+  margin:0;
+}
+
+.top p{
+  font-size:12px;
+  color:var(--muted);
+  margin:6px 0 0;
+}
+
+.top-actions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+}
+
+.btn{
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:11px 15px;
+  background:var(--panel2);
+  color:var(--text);
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.btn:hover{border-color:var(--primary)}
+
+.btn:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.btn.primary{
+  background:var(--primary);
+  color:#fff;
+  border-color:var(--primary);
+}
+
+.btn.danger{
+  color:var(--danger);
+  border-color:#783b45;
+}
+
+.btn.danger:hover{
+  background:#351b28;
+}
+
+.notice{
+  padding:12px 14px;
+  border:1px solid var(--border);
+  background:var(--panel);
+  border-radius:10px;
+  color:var(--text);
+  font-size:11px;
+  line-height:1.6;
+  margin-bottom:17px;
+}
+
+.notice.connected{
+  border-color:#176b50;
+  background:var(--soft);
+}
+
+.notice.error{
+  border-color:#783b45;
+  background:#351b28;
+}
+
+/* Statistics */
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:13px;
+  margin-bottom:18px;
+}
+
+.stat-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:17px;
+  min-width:0;
+}
+
+.stat-label{
+  color:var(--muted);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.5px;
+}
+
+.stat-value{
+  font-size:25px;
+  font-weight:800;
+  margin-top:9px;
+}
+
+.stat-note{
+  color:var(--muted);
+  font-size:10px;
+  margin-top:5px;
+}
+
+.stat-card.success .stat-value{color:var(--primary)}
+.stat-card.failed .stat-value{color:var(--danger)}
+.stat-card.total .stat-value{color:var(--text)}
+.stat-card.today .stat-value{color:#60a5fa}
+
+/* Main card */
+
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px;
+  min-width:0;
+}
+
+.card-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:17px;
+}
+
+.card-head h2{
+  font-size:15px;
+  margin:0;
+}
+
+.card-head p{
+  font-size:11px;
+  color:var(--muted);
+  margin:5px 0 0;
+}
+
+/* Filters */
+
+.filters{
+  display:grid;
+  grid-template-columns:minmax(180px,1.5fr) minmax(130px,.8fr) minmax(130px,.8fr) auto;
+  gap:10px;
+  margin-bottom:16px;
+  align-items:end;
+}
+
+.field{
+  min-width:0;
+}
+
+.field label{
+  display:block;
+  font-size:10px;
+  font-weight:800;
+  margin-bottom:7px;
+}
+
+.field input,
+.field select{
+  width:100%;
+  min-width:0;
+  padding:11px 12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--panel2);
+  color:var(--text);
+  font-size:11px;
+  outline:none;
+}
+
+.field input:focus,
+.field select:focus{
+  border-color:var(--primary);
+}
+
+/* Table */
+
+.table-wrap{
+  width:100%;
+  overflow-x:auto;
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+
+table{
+  width:100%;
+  min-width:950px;
+  border-collapse:collapse;
+  text-align:left;
+}
+
+thead{
+  background:var(--panel2);
+}
+
+th{
+  padding:13px 12px;
+  color:var(--muted);
+  font-size:10px;
+  font-weight:800;
+  white-space:nowrap;
+}
+
+td{
+  padding:13px 12px;
+  border-top:1px solid var(--border);
+  font-size:11px;
+  vertical-align:middle;
+}
+
+tbody tr:hover{
+  background:rgba(255,255,255,.025);
+}
+
+.customer-name{
+  font-weight:700;
+  color:var(--text);
+}
+
+.secondary{
+  color:var(--muted);
+  font-size:10px;
+  margin-top:5px;
+  overflow-wrap:anywhere;
+}
+
+.subject-text{
+  max-width:220px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-weight:600;
+}
+
+.status-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 9px;
+  border-radius:20px;
+  font-size:9px;
+  font-weight:800;
+  white-space:nowrap;
+}
+
+.status-badge::before{
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:currentColor;
+}
+
+.status-badge.sent{
+  color:var(--primary);
+  background:var(--soft);
+}
+
+.status-badge.failed{
+  color:var(--danger);
+  background:#351b28;
+}
+
+.status-badge.pending{
+  color:var(--warning);
+  background:#382d16;
+}
+
+.status-badge.unknown{
+  color:var(--muted);
+  background:var(--panel2);
+}
+
+.error-text{
+  max-width:220px;
+  color:var(--danger);
+  font-size:10px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+
+.delete-btn{
+  border:1px solid #783b45;
+  border-radius:7px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--danger);
+  font-size:10px;
+  font-weight:800;
+  cursor:pointer;
+}
+
+.delete-btn:hover{
+  background:#351b28;
+}
+
+.empty-state{
+  padding:45px 15px;
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.empty-state strong{
+  display:block;
+  color:var(--text);
+  font-size:13px;
+  margin-bottom:7px;
+}
+
+/* Footer */
+
+.table-footer{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:15px;
+}
+
+.result-count{
+  font-size:10px;
+  color:var(--muted);
+}
+
+.pagination{
+  display:flex;
+  gap:7px;
+}
+
+.page-btn{
+  min-width:32px;
+  height:32px;
+  padding:0 9px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:var(--panel2);
+  color:var(--text);
+  font-size:10px;
+  cursor:pointer;
+}
+
+.page-btn.active{
+  background:var(--primary);
+  border-color:var(--primary);
+  color:#fff;
+}
+
+.page-btn:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+/* Toast */
+
+.toast{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  max-width:calc(100% - 40px);
+  background:#172033;
+  color:#fff;
+  padding:12px 16px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  font-size:12px;
+  opacity:0;
+  transform:translateY(8px);
+  transition:.2s;
+  z-index:2000;
+  pointer-events:none;
+}
+
+.toast.show{
+  opacity:1;
+  transform:translateY(0);
+}
+
+/* Responsive */
+
+@media(max-width:900px){
+  .stats{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+
+  .filters{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+@media(max-width:550px){
+  body{padding:13px}
+
+  .top h1{font-size:21px}
+
+  .card{padding:14px}
+
+  .stats{gap:9px}
+
+  .stat-card{padding:13px}
+
+  .stat-value{font-size:21px}
+
+  .filters{grid-template-columns:1fr}
+
+  .top-actions{width:100%}
+
+  .top-actions .btn{flex:1}
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <header class="top">
+    <div>
+      <h1>Email History</h1>
+      <p>Monitor sent emails, failed deliveries and email activity.</p>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn primary" id="refresh" type="button">
+        ↻ Refresh History
+      </button>
+    </div>
+  </header>
+
+  <!-- Connection -->
+  <div class="notice" id="connection">
+    Connecting to ONE ONLINE Email Backend...
+  </div>
+
+  <!-- Statistics -->
+  <section class="stats">
+
+    <div class="stat-card total">
+      <div class="stat-label">TOTAL EMAILS</div>
+      <div class="stat-value" id="totalCount">0</div>
+      <div class="stat-note">All recorded emails</div>
+    </div>
+
+    <div class="stat-card success">
+      <div class="stat-label">SENT SUCCESSFULLY</div>
+      <div class="stat-value" id="sentCount">0</div>
+      <div class="stat-note">Successfully sent emails</div>
+    </div>
+
+    <div class="stat-card failed">
+      <div class="stat-label">FAILED EMAILS</div>
+      <div class="stat-value" id="failedCount">0</div>
+      <div class="stat-note">Emails with sending errors</div>
+    </div>
+
+    <div class="stat-card today">
+      <div class="stat-label">TODAY'S EMAILS</div>
+      <div class="stat-value" id="todayCount">0</div>
+      <div class="stat-note">Emails recorded today</div>
+    </div>
+
+  </section>
+
+  <!-- History -->
+  <section class="card">
+
+    <div class="card-head">
+      <div>
+        <h2>Email Activity</h2>
+        <p>View and manage your email sending records.</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+
+      <div class="field">
+        <label for="historySearch">SEARCH HISTORY</label>
+        <input
+          type="search"
+          id="historySearch"
+          placeholder="Customer, email or subject..."
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="field">
+        <label for="statusFilter">STATUS</label>
+        <select id="statusFilter">
+          <option value="">All Status</option>
+          <option value="sent">Sent</option>
+          <option value="failed">Failed</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="dateFilter">DATE</label>
+        <input type="date" id="dateFilter">
+      </div>
+
+      <button class="btn" id="clearFilters" type="button">
+        Clear Filters
+      </button>
+
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+
+      <table>
+        <thead>
+          <tr>
+            <th>DATE & TIME</th>
+            <th>CUSTOMER</th>
+            <th>RECIPIENT</th>
+            <th>SUBJECT</th>
+            <th>STATUS</th>
+            <th>ERROR MESSAGE</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+
+        <tbody id="historyTableBody">
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <strong>Loading email history...</strong>
+                Please wait while records are loading.
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="table-footer">
+
+      <div class="result-count" id="resultCount">
+        Showing 0 records
+      </div>
+
+      <div class="pagination" id="pagination">
+        <button class="page-btn" type="button" disabled>‹</button>
+        <button class="page-btn active" type="button">1</button>
+        <button class="page-btn" type="button" disabled>›</button>
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="email-history.js" defer></script>
+
+</body>
+</html>
