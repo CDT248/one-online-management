@@ -1,292 +1,397 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Email Template | ONE ONLINE</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONE ONLINE | Email Template Studio</title>
 
 <style>
-:root{
-  --bg:#f3f6fa;--panel:#fff;--panel2:#f7f9fc;
-  --text:#172033;--muted:#718096;--line:#e2e8f0;
-  --primary:#087f5b;--soft:#e8f6f0;--input:#fff;
-  --shadow:0 8px 25px rgba(15,23,42,.05);
-}
-body.dark{
-  --bg:#0b1220;--panel:#111c2e;--panel2:#172338;
-  --text:#e5edf8;--muted:#94a3b8;--line:#26364d;
-  --primary:#10b981;--soft:#123b32;--input:#0d1728;
+:root {
+  --bg:#f4f7fb;
+  --surface:rgba(255,255,255,.82);
+  --white:#fff;
+  --text:#172033;
+  --muted:#748096;
+  --line:#e5eaf2;
+  --primary:#6558e8;
+  --primary2:#8b5cf6;
+  --green:#0e9f6e;
+  --red:#e5484d;
+  --shadow:0 12px 35px rgba(35,45,80,.07);
 }
 *{box-sizing:border-box}
-body{margin:0;padding:22px;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;transition:.2s}
+body{
+  margin:0;
+  padding:22px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-.wrap{max-width:1450px;margin:auto}
-.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
-.top h1{font-size:25px;margin:0}
-.top p{font-size:12px;color:var(--muted);margin:6px 0 0}
-.top-actions{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);border-radius:9px;padding:10px 14px;background:var(--panel2);color:var(--text);font-size:11px;font-weight:800}
-.btn:hover{filter:brightness(1.08)}
-.btn.primary{background:var(--primary);border-color:var(--primary);color:white}
-.btn.danger{color:#dc4444}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-#undoBtn,#redoBtn{min-width:82px;transition:.2s}
-#undoBtn:not(:disabled):hover,#redoBtn:not(:disabled):hover{background:var(--soft);border-color:var(--primary);color:var(--primary);transform:translateY(-1px)}
-.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.nav a{padding:10px 14px;text-decoration:none;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:800}
-.nav a.active{background:var(--primary);color:white;border-color:var(--primary)}
-.notice{padding:12px 15px;border:1px solid color-mix(in srgb,var(--primary) 30%,var(--line));background:var(--soft);border-radius:11px;margin-bottom:18px;font-size:11px;color:var(--text);line-height:1.7}
-.notice b{color:var(--primary)}
-.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:var(--shadow);min-width:0}
-.card h2{font-size:14px;margin:0 0 5px}
-.sub,.hint{font-size:10px;color:var(--muted);line-height:1.6}
-.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.item{width:100%;text-align:left;padding:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;cursor:pointer}
-.item.active{border-color:var(--primary);background:var(--soft)}
-.item b{display:block;font-size:11px}
-.item small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
-label{font-size:11px;font-weight:800}
-input,textarea,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--text);font-size:12px;outline:none}
-input:focus,textarea:focus,select:focus{border-color:var(--primary)}
-textarea{resize:vertical;line-height:1.5}
-.editor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:15px}
-.tag{padding:7px 10px;border-radius:30px;background:var(--soft);color:var(--primary);font-size:9px;font-weight:850}
-.editor-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.editor-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);gap:15px;align-items:start}
-.toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;align-items:center}
-.toolbar button{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font-size:10px;font-weight:800}
+.app{max-width:1600px;margin:auto}
+.header{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:15px;margin-bottom:22px;flex-wrap:wrap
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{
+  width:45px;height:45px;border-radius:14px;
+  display:grid;place-items:center;color:white;font-size:22px;
+  background:linear-gradient(135deg,var(--primary),var(--primary2));
+  box-shadow:0 7px 18px #6558e844
+}
+.brand h1{font-size:21px;margin:0;font-weight:800;letter-spacing:.3px}
+.brand p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.header-status{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;border:1px solid var(--line);
+  background:var(--surface);border-radius:12px;
+  color:var(--muted);font-size:12px
+}
+.dot{width:8px;height:8px;border-radius:50%;background:#f59e0b}
+.dot.online{background:#10b981}
+.layout{
+  display:grid;grid-template-columns:300px minmax(0,1fr);
+  gap:20px;align-items:start
+}
+.panel{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:18px;box-shadow:var(--shadow);
+  backdrop-filter:blur(14px)
+}
+.sidebar{padding:18px;min-height:650px}
+.panel-heading{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;margin-bottom:16px
+}
+.panel-heading h2{font-size:15px;margin:0}
+.count{
+  font-size:11px;color:var(--primary);
+  background:#efedff;padding:5px 9px;border-radius:20px
+}
+.btn{
+  border:0;border-radius:10px;padding:10px 14px;
+  font-size:12px;font-weight:700;transition:.2s
+}
+.btn-primary{
+  color:white;background:linear-gradient(135deg,var(--primary),var(--primary2));
+  box-shadow:0 5px 13px #6558e833
+}
+.btn-primary:hover{transform:translateY(-1px)}
+.btn-soft{background:#f0efff;color:var(--primary)}
+.btn-outline{background:white;color:var(--text);border:1px solid var(--line)}
+.btn-danger{background:#fff0f0;color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.add-btn{width:100%;margin-bottom:15px}
+.search{
+  width:100%;padding:11px 12px;border:1px solid var(--line);
+  border-radius:10px;outline:none;background:white;color:var(--text);
+  margin-bottom:14px;font-size:12px
+}
+.search:focus,input:focus,textarea:focus,select:focus{
+  border-color:var(--primary)!important;
+  box-shadow:0 0 0 3px #6558e818;outline:none
+}
+.template-list{display:flex;flex-direction:column;gap:9px}
+.template-item{
+  padding:13px;border:1px solid var(--line);border-radius:12px;
+  background:#fff;cursor:pointer;transition:.2s
+}
+.template-item:hover{border-color:#c5bfff}
+.template-item.active{
+  border-color:var(--primary);background:#f5f3ff;
+  box-shadow:0 4px 14px #6558e812
+}
+.template-item strong{font-size:12px;display:block;margin-bottom:6px}
+.template-item small{font-size:10px;color:var(--muted)}
+.template-empty{
+  padding:25px 10px;text-align:center;color:var(--muted);
+  font-size:12px;line-height:1.7
+}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.editor-panel{padding:20px}
+.section-title{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin-bottom:17px;flex-wrap:wrap
+}
+.section-title h2{font-size:15px;margin:0}
+.section-title p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.form-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:17px
+}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;font-weight:700;color:#596579}
+.field input,.field select,.field textarea{
+  width:100%;border:1px solid var(--line);border-radius:9px;
+  padding:11px 12px;background:white;color:var(--text);font-size:12px
+}
+.field textarea{min-height:90px;resize:vertical}
+.toolbar{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  padding:11px;background:#f8f9fc;border:1px solid var(--line);
+  border-radius:12px 12px 0 0
+}
+.toolbar select,.toolbar input{
+  border:1px solid var(--line);background:white;
+  border-radius:7px;padding:7px;font-size:11px;color:var(--text)
+}
+.toolbar button{
+  border:1px solid var(--line);background:white;color:#465168;
+  border-radius:7px;padding:7px 10px;font-size:11px;font-weight:700
+}
 .toolbar button:hover{border-color:var(--primary);color:var(--primary)}
-.toolbar button.active{background:var(--soft);border-color:var(--primary);color:var(--primary)}
-.toolbar input[type=color]{width:34px;height:31px;padding:2px;border:1px solid var(--line);border-radius:6px}
-.toolbar select{width:auto;min-width:90px;padding:7px;font-size:10px}
-.toolbar .tool-label{font-size:9px;color:var(--muted);font-weight:800}
-.canvas-wrap{background:#e8edf3;border:1px solid var(--line);border-radius:11px;padding:15px;min-height:480px;overflow:auto}
-.canvas{background:white;color:#263445;width:100%;max-width:650px;min-height:450px;margin:auto;padding:20px;border-radius:5px;outline:none;font-family:Arial,sans-serif;box-shadow:0 3px 14px rgba(0,0,0,.08)}
-.canvas [data-block]{position:relative;cursor:grab;outline:1px dashed transparent;outline-offset:3px}
-.canvas [data-block]:hover{outline-color:#10b981}
-.canvas [data-block].selected{outline:2px solid #10b981;outline-offset:4px}
-.canvas [data-block].dragging{opacity:.4}
-.canvas [data-block].drop-target{border-top:4px solid #10b981}
-.canvas p{line-height:1.6}
-.canvas img{max-width:100%;height:auto}
-.canvas a{cursor:pointer}
-.previewbox{background:#e8edf3;border-radius:10px;padding:12px;min-height:480px}
-.previewbar{display:flex;justify-content:space-between;gap:8px;margin-bottom:9px;color:#526176;font-size:10px;font-weight:800}
-.previewbox iframe{width:100%;height:500px;border:0;background:white;border-radius:6px}
-.tokens{background:var(--panel2);border:1px solid var(--line);padding:12px;border-radius:9px;color:var(--muted);font-size:10px;line-height:2;margin-top:14px}
-.token{display:inline-block;background:var(--soft);color:var(--primary);padding:3px 6px;border-radius:4px;font-family:monospace;margin:2px;cursor:pointer}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
-.modebar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.modebar button.active{background:var(--primary);color:white;border-color:var(--primary)}
-.source-area{width:100%;min-height:500px;font-family:Consolas,monospace;font-size:11px}
-.hidden{display:none!important}
-.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
-.toast.show{opacity:1}
-.empty{font-size:11px;color:var(--muted);padding:12px}
-.selection-help{padding:10px 12px;border-radius:8px;background:var(--soft);color:var(--text);font-size:10px;line-height:1.7;margin-bottom:10px}
-@media(max-width:1050px){.layout{grid-template-columns:1fr}.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:850px){.editor-layout{grid-template-columns:1fr}}
-@media(max-width:600px){
- body{padding:12px}.top h1{font-size:21px}
- .editor-fields{grid-template-columns:1fr}
- .list{grid-template-columns:1fr 1fr}
- .card{padding:13px}.canvas-wrap{padding:7px}
- .canvas{padding:13px}.previewbox{padding:7px}
- .previewbox iframe{height:430px}
- .top-actions{width:100%}
- .top-actions .btn{flex:1}
+.editor-tabs{
+  display:flex;gap:7px;margin:15px 0 10px;flex-wrap:wrap
+}
+.tab{
+  border:1px solid var(--line);background:white;color:var(--muted);
+  border-radius:8px;padding:8px 13px;font-size:11px;font-weight:700
+}
+.tab.active{background:#efedff;color:var(--primary);border-color:#d9d4ff}
+.editor-area{
+  border:1px solid var(--line);border-radius:0 0 12px 12px;
+  overflow:hidden;background:white
+}
+.visual-editor{
+  min-height:390px;padding:22px;outline:none;
+  color:#252c3a;font-size:14px;line-height:1.65
+}
+.visual-editor:empty:before{content:"Start designing your email template...";color:#a0a8b8}
+.source-editor{
+  width:100%;min-height:390px;padding:18px;border:0;
+  outline:none;resize:vertical;background:#151a27;color:#d6e1ff;
+  font:12px/1.6 Consolas,monospace;display:none
+}
+.preview-frame{
+  width:100%;height:520px;border:1px solid var(--line);
+  border-radius:12px;background:white
+}
+.preview-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin:20px 0 12px;flex-wrap:wrap
+}
+.preview-heading h3{font-size:13px;margin:0}
+.placeholder-wrap{
+  display:flex;flex-wrap:wrap;gap:7px;margin-top:10px
+}
+.placeholder{
+  border:1px solid #dedaff;background:#f6f4ff;color:#5c50d9;
+  border-radius:7px;padding:7px 9px;font-size:10px;font-weight:700;
+  cursor:pointer
+}
+.placeholder:hover{background:#eae7ff}
+.footer-actions{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-top:18px
+}
+.action-group{display:flex;gap:8px;flex-wrap:wrap}
+.message{
+  display:none;padding:11px 13px;border-radius:9px;
+  margin-bottom:14px;font-size:12px;line-height:1.5
+}
+.message.show{display:block}
+.message.error{background:#fff0f0;color:#b4232a}
+.message.success{background:#eafaf3;color:#087a50}
+.message.info{background:#f0efff;color:#5145bd}
+.loading{opacity:.6;pointer-events:none}
+@media(max-width:900px){
+  body{padding:13px}
+  .layout{grid-template-columns:1fr}
+  .sidebar{min-height:auto}
+  .template-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  body{padding:9px}
+  .brand h1{font-size:17px}
+  .editor-panel,.sidebar{padding:13px}
+  .form-grid{grid-template-columns:1fr}
+  .field.full{grid-column:auto}
+  .template-list{grid-template-columns:1fr}
+  .toolbar{gap:5px}
+  .toolbar button{padding:7px}
+  .footer-actions{align-items:stretch}
+  .action-group{width:100%}
+  .action-group .btn{flex:1}
 }
 </style>
 </head>
 
 <body>
-<div class="wrap">
+<div class="app">
 
-<header class="top">
-  <div>
-    <h1>Email Template Studio</h1>
-    <p>Create, design, edit and preview ONE ONLINE customer emails.</p>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">✉</div>
+      <div>
+        <h1>ONE ONLINE</h1>
+        <p>Email Template Studio</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="dot" id="connectionDot"></span>
+      <span id="connectionText">Connecting to backend...</span>
+    </div>
+  </header>
+
+  <div id="messageBox" class="message"></div>
+
+  <div class="layout">
+
+    <aside class="panel sidebar">
+      <div class="panel-heading">
+        <h2>My Templates</h2>
+        <span class="count" id="templateCount">0 Templates</span>
+      </div>
+
+      <button class="btn btn-primary add-btn" id="addTemplateBtn">
+        + Create New Template
+      </button>
+
+      <input class="search" id="templateSearch"
+             type="search" placeholder="Search templates...">
+
+      <div class="template-list" id="templateList">
+        <div class="template-empty">Loading templates...</div>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <section class="panel editor-panel">
+        <div class="section-title">
+          <div>
+            <h2>Template Editor</h2>
+            <p>Create and customize your email design.</p>
+          </div>
+          <span class="count" id="editorStatus">Ready</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="templateName">Template Name</label>
+            <input id="templateName" type="text"
+                   placeholder="Example: Welcome Email">
+          </div>
+
+          <div class="field">
+            <label for="templateType">Email Type</label>
+            <select id="templateType">
+              <option value="custom">Custom</option>
+              <option value="welcome">Welcome</option>
+              <option value="bill">Bill</option>
+              <option value="payment">Payment</option>
+              <option value="due">Due</option>
+            </select>
+          </div>
+
+          <div class="field full">
+            <label for="templateSubject">Email Subject</label>
+            <input id="templateSubject" type="text"
+                   placeholder="Enter email subject">
+          </div>
+        </div>
+
+        <div class="editor-tabs">
+          <button class="tab active" id="visualTab">Visual Editor</button>
+          <button class="tab" id="sourceTab">HTML Source</button>
+        </div>
+
+        <div class="toolbar" id="visualToolbar">
+          <select id="fontSize" aria-label="Font size">
+            <option value="2">Small</option>
+            <option value="3" selected>Normal</option>
+            <option value="4">Large</option>
+            <option value="5">Extra Large</option>
+          </select>
+
+          <button type="button" data-command="bold"><b>B</b></button>
+          <button type="button" data-command="italic"><i>I</i></button>
+          <button type="button" data-command="underline"><u>U</u></button>
+          <button type="button" data-command="insertUnorderedList">• List</button>
+          <button type="button" data-command="justifyLeft">Left</button>
+          <button type="button" data-command="justifyCenter">Center</button>
+          <button type="button" data-command="justifyRight">Right</button>
+          <button type="button" id="linkBtn">Link</button>
+          <button type="button" id="clearFormatBtn">Clear Format</button>
+        </div>
+
+        <div class="editor-area">
+          <div class="visual-editor" id="visualEditor"
+               contenteditable="true" spellcheck="true">
+            <h2>Welcome to ONE ONLINE</h2>
+            <p>Hello {{customerName}},</p>
+            <p>Thank you for choosing our internet service.</p>
+            <p>We are happy to have you with us.</p>
+            <p>Regards,<br>ONE ONLINE Support Team</p>
+          </div>
+
+          <textarea class="source-editor" id="sourceEditor"
+                    spellcheck="false"
+                    placeholder="Write your email HTML here..."></textarea>
+        </div>
+
+        <div class="preview-heading">
+          <h3>Customer Placeholders</h3>
+          <span style="font-size:10px;color:#748096">
+            Click to insert into your template
+          </span>
+        </div>
+
+        <div class="placeholder-wrap" id="placeholderList">
+          <button class="placeholder" data-placeholder="{{customerName}}">Customer Name</button>
+          <button class="placeholder" data-placeholder="{{phone}}">Phone</button>
+          <button class="placeholder" data-placeholder="{{email}}">Email</button>
+          <button class="placeholder" data-placeholder="{{ipAddress}}">IP Address</button>
+          <button class="placeholder" data-placeholder="{{area}}">Area</button>
+          <button class="placeholder" data-placeholder="{{address}}">Address</button>
+          <button class="placeholder" data-placeholder="{{packageName}}">Package</button>
+          <button class="placeholder" data-placeholder="{{billAmount}}">Bill Amount</button>
+          <button class="placeholder" data-placeholder="{{billingDate}}">Billing Date</button>
+          <button class="placeholder" data-placeholder="{{dueDate}}">Due Date</button>
+          <button class="placeholder" data-placeholder="{{dueAmount}}">Due Amount</button>
+          <button class="placeholder" data-placeholder="{{paymentAmount}}">Payment Amount</button>
+          <button class="placeholder" data-placeholder="{{paymentDate}}">Payment Date</button>
+          <button class="placeholder" data-placeholder="{{transactionId}}">Transaction ID</button>
+          <button class="placeholder" data-placeholder="{{serviceArea}}">Service Area</button>
+          <button class="placeholder" data-placeholder="{{paymentMethod}}">Payment Method</button>
+          <button class="placeholder" data-placeholder="{{totalPayable}}">Total Payable</button>
+        </div>
+
+        <div class="footer-actions">
+          <div class="action-group">
+            <button class="btn btn-outline" id="undoBtn">↶ Undo</button>
+            <button class="btn btn-outline" id="redoBtn">↷ Redo</button>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-soft" id="previewBtn">Preview</button>
+            <button class="btn btn-primary" id="saveTemplateBtn">Save Template</button>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="panel editor-panel">
+        <div class="section-title">
+          <div>
+            <h2>Email Preview</h2>
+            <p>Preview your email design before saving.</p>
+          </div>
+          <button class="btn btn-outline" id="refreshPreviewBtn">
+            Refresh Preview
+          </button>
+        </div>
+
+        <iframe class="preview-frame" id="previewFrame"
+                title="Email template preview"
+                sandbox=""></iframe>
+      </section>
+
+    </main>
   </div>
-  <div class="top-actions">
-    <button class="btn" id="themeBtn">◐ Theme</button>
-    <button class="btn" id="undoBtn" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
-    <button class="btn" id="redoBtn" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
-    <button class="btn primary" id="saveTop">✓ Save Template</button>
-  </div>
-</header>
-
-<nav class="nav">
-  <a href="email-settings.html">Email Settings</a>
-  <a href="email-send.html">Send Email</a>
-  <a class="active" href="email-template.html">Email Template</a>
-  <a href="email-history.html">Email History</a>
-</nav>
-
-<div class="notice" id="connectionNotice">
-  <b>GOOGLE SHEETS BACKEND:</b> Templates Google Sheets-এ Save হবে এবং সব Admin-এর জন্য একই থাকবে।
-  <span id="connectionStatus">Backend connection checking...</span>
 </div>
-
-<div class="layout">
-
-<aside class="card">
-  <h2>Available Templates</h2>
-  <p class="sub">Select a template to edit or create a new one.</p>
-  <button class="btn primary" id="createBtn" style="width:100%;margin-top:12px">＋ Add Template</button>
-  <div class="list" id="templateList"></div>
-
-  <div class="tokens">
-    <b>Customer Data Placeholders</b>
-    <p>Click a placeholder to insert it at your selected text position.</p>
-    <span class="token" data-token="{{customerName}}">{{customerName}}</span>
-    <span class="token" data-token="{{phone}}">{{phone}}</span>
-    <span class="token" data-token="{{email}}">{{email}}</span>
-    <span class="token" data-token="{{ipAddress}}">{{ipAddress}}</span>
-    <span class="token" data-token="{{packageName}}">{{packageName}}</span>
-    <span class="token" data-token="{{billAmount}}">{{billAmount}}</span>
-    <span class="token" data-token="{{billingDate}}">{{billingDate}}</span>
-    <span class="token" data-token="{{dueDate}}">{{dueDate}}</span>
-    <span class="token" data-token="{{companyName}}">{{companyName}}</span>
-    <span class="token" data-token="{{paymentAmount}}">{{paymentAmount}}</span>
-    <span class="token" data-token="{{paymentDate}}">{{paymentDate}}</span>
-    <span class="token" data-token="{{transactionId}}">{{transactionId}}</span>
-    <span class="token" data-token="{{connectionDate}}">{{connectionDate}}</span>
-    <span class="token" data-token="{{serviceArea}}">{{serviceArea}}</span>
-    <span class="token" data-token="{{area}}">{{area}}</span>
-    <span class="token" data-token="{{address}}">{{address}}</span>
-    <span class="token" data-token="{{dueAmount}}">{{dueAmount}}</span>
-    <span class="token" data-token="{{totalPayable}}">{{totalPayable}}</span>
-    <span class="token" data-token="{{paymentMethod}}">{{paymentMethod}}</span>
-  </div>
-</aside>
-
-<main class="card">
-
-  <div class="editor-head">
-    <div>
-      <h2 id="editorTitle">Due Reminder Template</h2>
-      <p class="sub">Select any text to change its design. Select a block to move or style its background.</p>
-    </div>
-    <span class="tag">VISUAL EMAIL EDITOR</span>
-  </div>
-
-  <div class="editor-fields">
-    <div class="field">
-      <label for="templateName">Template Name</label>
-      <input id="templateName" placeholder="Enter template name">
-    </div>
-    <div class="field">
-      <label for="templateSubject">Email Subject</label>
-      <input id="templateSubject" placeholder="Enter email subject">
-    </div>
-  </div>
-
-  <div class="modebar">
-    <button class="btn primary active" id="visualMode">Visual Editor</button>
-    <button class="btn" id="sourceMode">HTML Source</button>
-    <button class="btn" id="previewMode">Preview</button>
-  </div>
-
-  <div id="visualPanel">
-    <div class="selection-help">
-      <b>Text Design:</b> Mouse দিয়ে লেখার অংশ Select করুন। এরপর নিচের Text Color, Highlight, Font Size, Bold, Italic অথবা Underline ব্যবহার করুন।
-      <br>
-      <b>Block Design:</b> কোনো Block-এ ক্লিক করে Background Color ও Move Up/Down ব্যবহার করুন।
-      <br>
-      <b>Move:</b> Block ধরে Drag করে অন্য জায়গায় নিয়ে যান।
-    </div>
-
-    <div class="toolbar">
-      <button id="addHeading">＋ Heading</button>
-      <button id="addText">＋ Text</button>
-      <button id="addButton">＋ Button</button>
-      <button id="addDivider">＋ Divider</button>
-      <button id="addImage">＋ Image</button>
-      <button id="deleteBlock" class="danger">Delete Block</button>
-    </div>
-
-    <div class="toolbar">
-      <span class="tool-label">TEXT DESIGN</span>
-      <span class="tool-label">Text Color</span>
-      <input type="color" id="textColor" value="#263445" title="Selected Text Color">
-      <span class="tool-label">Highlight</span>
-      <input type="color" id="highlightColor" value="#fff2a8" title="Selected Text Highlight">
-      <span class="tool-label">Size</span>
-      <select id="fontSize" title="Selected Text Font Size">
-        <option value="10">10px</option>
-        <option value="12">12px</option>
-        <option value="14" selected>14px</option>
-        <option value="16">16px</option>
-        <option value="18">18px</option>
-        <option value="20">20px</option>
-        <option value="22">22px</option>
-        <option value="24">24px</option>
-        <option value="28">28px</option>
-        <option value="32">32px</option>
-        <option value="36">36px</option>
-      </select>
-      <button id="boldBtn" title="Bold"><b>B</b></button>
-      <button id="italicBtn" title="Italic"><i>I</i></button>
-      <button id="underlineBtn" title="Underline"><u>U</u></button>
-      <button id="clearFormat">Clear Text Style</button>
-    </div>
-
-    <div class="toolbar">
-      <span class="tool-label">BLOCK DESIGN</span>
-      <span class="tool-label">Background</span>
-      <input type="color" id="bgColor" value="#ffffff" title="Selected Block Background">
-      <span class="tool-label">Alignment</span>
-      <select id="textAlign" title="Selected Text or Block Alignment">
-        <option value="left">Left</option>
-        <option value="center">Center</option>
-        <option value="right">Right</option>
-        <option value="justify">Justify</option>
-      </select>
-      <button id="moveUp">↑ Move Up</button>
-      <button id="moveDown">↓ Move Down</button>
-    </div>
-
-    <div class="canvas-wrap">
-      <div class="canvas" id="emailCanvas" contenteditable="true"></div>
-    </div>
-  </div>
-
-  <div id="sourcePanel" class="hidden">
-    <div class="field">
-      <label for="sourceHtml">HTML Email Source</label>
-      <textarea id="sourceHtml" class="source-area" spellcheck="false"></textarea>
-      <span class="hint">HTML পরিবর্তন করে Update Visual চাপলে Visual Editor-এ দেখা যাবে।</span>
-    </div>
-    <button class="btn primary" id="applySource">Update Visual Editor</button>
-  </div>
-
-  <div id="previewPanel" class="hidden">
-    <div class="previewbar">
-      <span>EMAIL PREVIEW</span>
-      <span>Sample Customer Data</span>
-    </div>
-    <div class="previewbox">
-      <iframe id="previewFrame" title="Email preview" sandbox=""></iframe>
-    </div>
-  </div>
-
-  <div class="actions">
-    <button class="btn primary" id="saveBtn">✓ Save Template</button>
-    <button class="btn" id="updatePreview">◉ Update Preview</button>
-    <button class="btn" id="resetBtn">↺ Reset Built-in</button>
-    <button class="btn danger" id="deleteBtn">✕ Delete Custom</button>
-    <button class="btn" id="exportBtn">⇩ Export HTML</button>
-  </div>
-
-</main>
-</div>
-</div>
-
-<div class="toast" id="toast"></div>
 
 <script src="email-template.js" defer></script>
 </body>
