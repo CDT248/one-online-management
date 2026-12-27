@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,11 +33,8 @@ button{cursor:pointer}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:white}
 .btn.danger{color:#dc4444}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-#undoBtn,#redoBtn{min-width:82px;transition:.2s}
-#undoBtn:not(:disabled):hover,#redoBtn:not(:disabled):hover{
-  background:var(--soft);border-color:var(--primary);
-  color:var(--primary);transform:translateY(-1px)
-}
+#undoBtn,#redoBtn{min-width:82px}
+#undoBtn:not(:disabled):hover,#redoBtn:not(:disabled):hover{background:var(--soft);border-color:var(--primary);color:var(--primary)}
 .nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .nav a{padding:10px 14px;text-decoration:none;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:800}
 .nav a.active{background:var(--primary);color:white;border-color:var(--primary)}
@@ -47,7 +45,7 @@ button{cursor:pointer}
 .card h2{font-size:14px;margin:0 0 5px}
 .sub,.hint{font-size:10px;color:var(--muted);line-height:1.6}
 .list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.item{width:100%;text-align:left;padding:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;cursor:pointer}
+.item{width:100%;text-align:left;padding:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px}
 .item.active{border-color:var(--primary);background:var(--soft)}
 .item b{display:block;font-size:11px}
 .item small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
@@ -63,7 +61,6 @@ textarea{resize:vertical;line-height:1.5}
 .toolbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;align-items:center}
 .toolbar button{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font-size:10px;font-weight:800}
 .toolbar button:hover{border-color:var(--primary);color:var(--primary)}
-.toolbar button.active{background:var(--soft);border-color:var(--primary);color:var(--primary)}
 .toolbar input[type=color]{width:34px;height:31px;padding:2px;border:1px solid var(--line);border-radius:6px}
 .toolbar select{width:auto;min-width:90px;padding:7px;font-size:10px}
 .toolbar .tool-label{font-size:9px;color:var(--muted);font-weight:800}
@@ -76,7 +73,6 @@ textarea{resize:vertical;line-height:1.5}
 .canvas [data-block].drop-target{border-top:4px solid #10b981}
 .canvas p{line-height:1.6}
 .canvas img{max-width:100%;height:auto}
-.canvas a{cursor:pointer}
 .previewbox{background:#e8edf3;border-radius:10px;padding:12px;min-height:480px}
 .previewbar{display:flex;justify-content:space-between;gap:8px;margin-bottom:9px;color:#526176;font-size:10px;font-weight:800}
 .previewbox iframe{width:100%;height:500px;border:0;background:white;border-radius:6px}
@@ -87,7 +83,7 @@ textarea{resize:vertical;line-height:1.5}
 .modebar button.active{background:var(--primary);color:white;border-color:var(--primary)}
 .source-area{width:100%;min-height:500px;font-family:Consolas,monospace;font-size:11px}
 .hidden{display:none!important}
-.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+.toast{position:fixed;right:20px;bottom:20px;background:#172033;color:#fff;padding:12px 16px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:min(420px,calc(100vw - 30px))}
 .toast.show{opacity:1}
 .empty{font-size:11px;color:var(--muted);padding:12px}
 .selection-help{padding:10px 12px;border-radius:8px;background:var(--soft);color:var(--text);font-size:10px;line-height:1.7;margin-bottom:10px}
@@ -100,8 +96,7 @@ textarea{resize:vertical;line-height:1.5}
  .card{padding:13px}.canvas-wrap{padding:7px}
  .canvas{padding:13px}.previewbox{padding:7px}
  .previewbox iframe{height:430px}
- .top-actions{width:100%}
- .top-actions .btn{flex:1}
+ .top-actions{width:100%}.top-actions .btn{flex:1}
 }
 </style>
 </head>
@@ -116,26 +111,26 @@ textarea{resize:vertical;line-height:1.5}
   </div>
   <div class="top-actions">
     <button class="btn" id="themeBtn">◐ Theme</button>
-    <button class="btn" id="undoBtn" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
-    <button class="btn" id="redoBtn" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+    <button class="btn" id="undoBtn" disabled>↶ Undo</button>
+    <button class="btn" id="redoBtn" disabled>↷ Redo</button>
     <button class="btn primary" id="saveTop">✓ Save Template</button>
   </div>
 </header>
 
 <nav class="nav">
-  <a href="email-setting.html">Email Settings</a>
+  <a href="email-settings.html">Email Settings</a>
   <a href="email-send.html">Send Email</a>
   <a class="active" href="email-template.html">Email Template</a>
   <a href="email-history.html">Email History</a>
 </nav>
 
 <div class="notice" id="connectionNotice">
-  <b>GOOGLE SHEETS BACKEND:</b> Templates Google Sheets-এ Save হবে এবং সব Admin-এর জন্য একই থাকবে।
+  <b>GOOGLE SHEETS BACKEND:</b>
+  Templates Google Sheets-এ Save হবে এবং সব Admin-এর জন্য একই থাকবে।
   <span id="connectionStatus">Backend connection checking...</span>
 </div>
 
 <div class="layout">
-
 <aside class="card">
   <h2>Available Templates</h2>
   <p class="sub">Select a template to edit or create a new one.</p>
@@ -163,15 +158,15 @@ textarea{resize:vertical;line-height:1.5}
     <span class="token" data-token="{{address}}">{{address}}</span>
     <span class="token" data-token="{{dueAmount}}">{{dueAmount}}</span>
     <span class="token" data-token="{{paymentMethod}}">{{paymentMethod}}</span>
+    <span class="token" data-token="{{totalPayable}}">{{totalPayable}}</span>
   </div>
 </aside>
 
 <main class="card">
-
   <div class="editor-head">
     <div>
-      <h2 id="editorTitle">Due Reminder Template</h2>
-      <p class="sub">Select any text to change its design. Select a block to move or style its background.</p>
+      <h2 id="editorTitle">Email Template</h2>
+      <p class="sub">Select text to style it. Select a block to change its background or position.</p>
     </div>
     <span class="tag">VISUAL EMAIL EDITOR</span>
   </div>
@@ -195,9 +190,9 @@ textarea{resize:vertical;line-height:1.5}
 
   <div id="visualPanel">
     <div class="selection-help">
-      <b>Text Design:</b> Mouse দিয়ে লেখার অংশ Select করুন। এরপর নিচের Text Color, Highlight, Font Size, Bold, Italic অথবা Underline ব্যবহার করুন।
+      <b>Text Design:</b> Mouse দিয়ে লেখা Select করে Text Color, Highlight, Font Size, Bold, Italic অথবা Underline ব্যবহার করুন।
       <br>
-      <b>Block Design:</b> কোনো Block-এ ক্লিক করে Background Color ও Move Up/Down ব্যবহার করুন।
+      <b>Block Design:</b> কোনো Block-এ ক্লিক করে Background Color ও Alignment পরিবর্তন করুন।
       <br>
       <b>Move:</b> Block ধরে Drag করে অন্য জায়গায় নিয়ে যান।
     </div>
@@ -214,11 +209,11 @@ textarea{resize:vertical;line-height:1.5}
     <div class="toolbar">
       <span class="tool-label">TEXT DESIGN</span>
       <span class="tool-label">Text Color</span>
-      <input type="color" id="textColor" value="#263445" title="Selected Text Color">
+      <input type="color" id="textColor" value="#263445">
       <span class="tool-label">Highlight</span>
-      <input type="color" id="highlightColor" value="#fff2a8" title="Selected Text Highlight">
+      <input type="color" id="highlightColor" value="#fff2a8">
       <span class="tool-label">Size</span>
-      <select id="fontSize" title="Selected Text Font Size">
+      <select id="fontSize">
         <option value="10">10px</option>
         <option value="12">12px</option>
         <option value="14" selected>14px</option>
@@ -231,18 +226,18 @@ textarea{resize:vertical;line-height:1.5}
         <option value="32">32px</option>
         <option value="36">36px</option>
       </select>
-      <button id="boldBtn" title="Bold"><b>B</b></button>
-      <button id="italicBtn" title="Italic"><i>I</i></button>
-      <button id="underlineBtn" title="Underline"><u>U</u></button>
+      <button id="boldBtn"><b>B</b></button>
+      <button id="italicBtn"><i>I</i></button>
+      <button id="underlineBtn"><u>U</u></button>
       <button id="clearFormat">Clear Text Style</button>
     </div>
 
     <div class="toolbar">
       <span class="tool-label">BLOCK DESIGN</span>
       <span class="tool-label">Background</span>
-      <input type="color" id="bgColor" value="#ffffff" title="Selected Block Background">
+      <input type="color" id="bgColor" value="#ffffff">
       <span class="tool-label">Alignment</span>
-      <select id="textAlign" title="Selected Text or Block Alignment">
+      <select id="textAlign">
         <option value="left">Left</option>
         <option value="center">Center</option>
         <option value="right">Right</option>
@@ -283,7 +278,6 @@ textarea{resize:vertical;line-height:1.5}
     <button class="btn danger" id="deleteBtn">✕ Delete Custom</button>
     <button class="btn" id="exportBtn">⇩ Export HTML</button>
   </div>
-
 </main>
 </div>
 </div>
@@ -294,51 +288,157 @@ textarea{resize:vertical;line-height:1.5}
 (function(){
 "use strict";
 
-const THEME_KEY="one_online_theme";
+/* ==========================================
+   ONE ONLINE EMAIL TEMPLATE STUDIO
+   Google Sheets Backend
+========================================== */
+
+const API_URL="https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_5_5_5_5/exec".replace("_5_5_5_5_5","ZcOx1Ud5Uf_5_5_5_5_5");
 
 /*
-  Set ONE_ONLINE_EMAIL_API_URL in the parent portal after deploying
-  the separate ONE ONLINE Email Apps Script Web App.
-  No old/third-party Apps Script URL is used here.
+  IMPORTANT:
+  নিচের URL-টি আপনার deployed Email Apps Script URL।
 */
-function getApiUrl(){
+const EMAIL_API_URL="https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_5_5_5_5/exec";
+
+const $=id=>document.getElementById(id);
+let templates={};
+let selected="";
+let selectedBlock=null;
+let dragBlock=null;
+let savedRange=null;
+let toastTimer=null;
+let isSaving=false;
+
+/* ==========================================
+   THEME SYNC WITH PARENT PORTAL
+========================================== */
+
+function readPortalTheme(){
   try{
-    return (window.parent && window.parent!==window &&
-      window.parent.ONE_ONLINE_EMAIL_API_URL) ||
-      window.ONE_ONLINE_EMAIL_API_URL || "";
-  }catch(error){
-    return window.ONE_ONLINE_EMAIL_API_URL || "";
-  }
+    const root=window.parent.document.documentElement;
+    const body=window.parent.document.body;
+    const value=root.getAttribute("data-theme")||
+      body.getAttribute("data-theme")||
+      (body.classList.contains("light")?"light":"")||
+      (body.classList.contains("dark")?"dark":"");
+    if(value)return value.toLowerCase().includes("light")?"light":"dark";
+  }catch(e){}
+  return document.body.classList.contains("dark")?"dark":"light";
 }
 
-async function getPortalAccessToken(){
-  try{
-    if(window.parent && window.parent!==window &&
-       window.parent.oneOnlineAuth &&
-       typeof window.parent.oneOnlineAuth.getAccessToken==="function"){
-      return await window.parent.oneOnlineAuth.getAccessToken();
-    }
-  }catch(error){}
-  throw new Error("Portal login session পাওয়া যাচ্ছে না। Portal থেকে Email Template পেজটি খুলুন।");
+function applyTheme(theme){
+  document.body.classList.toggle("dark",theme==="dark");
 }
+
+function syncTheme(){
+  applyTheme(readPortalTheme());
+}
+
+syncTheme();
+
+$("themeBtn").addEventListener("click",()=>{
+  const dark=!document.body.classList.contains("dark");
+  applyTheme(dark?"dark":"light");
+});
+
+window.addEventListener("message",event=>{
+  if(event.data&&event.data.type==="theme-change"){
+    const theme=String(event.data.theme||"").toLowerCase();
+    if(theme==="dark"||theme==="light")applyTheme(theme);
+  }
+});
+
+try{
+  const parentObserver=new MutationObserver(syncTheme);
+  parentObserver.observe(window.parent.document.documentElement,{
+    attributes:true,attributeFilter:["class","data-theme"]
+  });
+  parentObserver.observe(window.parent.document.body,{
+    attributes:true,attributeFilter:["class","data-theme"]
+  });
+}catch(e){}
+
+/* ==========================================
+   API
+========================================== */
 
 async function apiCall(action,data={}){
-  const API_URL=getApiUrl();
-  if(!API_URL) throw new Error("ONE ONLINE Email Backend URL এখনো configure করা হয়নি। আলাদা Email Apps Script Web App deploy করে Portal config-এ ONE_ONLINE_EMAIL_API_URL সেট করুন।");
-  const accessToken=await getPortalAccessToken();
-  const response=await fetch(API_URL,{
+  const response=await fetch(EMAIL_API_URL,{
     method:"POST",
     redirect:"follow",
     headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action,data,accessToken})
+    body:JSON.stringify({action,data})
   });
+
   let result;
-  try{result=await response.json()}
-  catch(e){throw new Error("Backend থেকে valid JSON response পাওয়া যায়নি। Web App deployment check করুন।")}
-  if(!result || result.success!==true){
-    throw new Error((result&&(result.message||result.error))||"Backend request failed.");
+  try{
+    result=await response.json();
+  }catch(e){
+    throw new Error("Backend থেকে valid JSON response পাওয়া যায়নি।");
   }
-  return result;
+
+  if(!result||result.ok!==true){
+    throw new Error(result?.error||result?.message||"Backend request failed.");
+  }
+
+  return result.data??result;
+}
+
+function getTemplateArray(result){
+  if(Array.isArray(result))return result;
+  if(Array.isArray(result.templates))return result.templates;
+  if(Array.isArray(result.data?.templates))return result.data.templates;
+  return [];
+}
+
+async function loadRemoteTemplates(){
+  const result=await apiCall("getTemplates",{});
+  const remote=getTemplateArray(result);
+  const synced={};
+
+  remote.forEach(item=>{
+    const id=String(item.id||item.templateId||"").trim();
+    if(!id)return;
+
+    const status=String(item.status||"active").toLowerCase();
+    if(["inactive","disabled","off","false","0"].includes(status))return;
+
+    synced[id]={
+      name:String(item.name||item.templateName||"Untitled Template"),
+      subject:String(item.subject||""),
+      html:String(item.html||item.body||""),
+      type:String(item.type||"custom")
+    };
+  });
+
+  templates=synced;
+
+  if(!Object.keys(templates).length){
+    await seedDefaultTemplates();
+    return;
+  }
+
+  if(!templates[selected])selected=Object.keys(templates)[0]||"";
+
+  renderList();
+
+  if(selected)selectTemplate(selected);
+  else showEmptyEditor();
+
+  $("connectionStatus").textContent=" Connected — templates synchronized with Google Sheets.";
+  $("connectionNotice").style.borderColor="#16a34a";
+}
+
+async function saveRemoteTemplate(id,template,status="active"){
+  return apiCall("saveTemplate",{
+    id:id,
+    name:template.name,
+    subject:template.subject||"",
+    body:template.html||"",
+    type:templateTypeFor(id),
+    status:status
+  });
 }
 
 function templateTypeFor(id){
@@ -349,98 +449,42 @@ function templateTypeFor(id){
   return "custom";
 }
 
-async function saveRemoteTemplate(id,template){
-  return apiCall("saveTemplate",{
-    id:id,name:template.name,subject:template.subject||"",
-    body:template.html||"",type:templateTypeFor(id),status:"active"
-  });
-}
-
-async function loadRemoteTemplates(){
-  const result=await apiCall("getTemplates",{});
-  let remote=Array.isArray(result.templates)?result.templates:[];
-
-  if(remote.length===0){
-    for(const id of Object.keys(defaults)){
-      await saveRemoteTemplate(id,defaults[id]);
-    }
-    remote=(await apiCall("getTemplates",{})).templates||[];
-  }
-
-  const synced={};
-  remote.forEach(item=>{
-    const id=String(item.id||item.templateId||"").trim();
-    if(!id)return;
-    const status=String(item.status||"active").toLowerCase();
-    if(["inactive","disabled","off","false","0"].includes(status))return;
-    synced[id]={
-      name:String(item.name||item.templateName||"Untitled Template"),
-      subject:String(item.subject||""),
-      html:String(item.html||item.body||""),
-      type:String(item.type||"custom")
-    };
-  });
-
-  templates=synced;
-  const ids=Object.keys(templates);
-  if(!templates[selected])selected=ids[0]||"";
-  persist();
-  renderList();
-
-  if(selected)selectTemplate(selected);
-  else{
-    $("editorTitle").textContent="No Templates Found";
-    $("templateName").value="";
-    $("templateSubject").value="";
-    $("emailCanvas").innerHTML="";
-    resetHistory();
-  }
-
-  $("connectionStatus").textContent=" Connected — templates are synchronized with Google Sheets.";
-  $("connectionNotice").style.borderColor="#16a34a";
-}
-
-async function initializeBackend(){
-  $("connectionStatus").textContent=" Connecting to ONE ONLINE Email Google Sheets...";
-  try{await loadRemoteTemplates()}
-  catch(error){
-    console.error(error);
-    $("connectionStatus").textContent=" Connection failed: "+error.message;
-    toast("Backend connection failed: "+error.message);
-  }
-}
-
-const $=id=>document.getElementById(id);
+/* ==========================================
+   TOAST / HELPERS
+========================================== */
 
 function toast(message){
   const el=$("toast");
   el.textContent=message;
   el.classList.add("show");
-  clearTimeout(window.__templateToast);
-  window.__templateToast=setTimeout(()=>el.classList.remove("show"),2500);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),3000);
 }
-
-// Template records are stored only in the Email Google Spreadsheet.
-function persist(){
-  // Intentionally no localStorage/database fallback.
-}
-
-function applyTheme(){
-  document.body.classList.toggle("dark",localStorage.getItem(THEME_KEY)==="dark");
-}
-applyTheme();
-
-$("themeBtn").addEventListener("click",()=>{
-  const dark=!document.body.classList.contains("dark");
-  document.body.classList.toggle("dark",dark);
-  localStorage.setItem(THEME_KEY,dark?"dark":"light");
-});
 
 function escapeHtml(value){
   return String(value??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[c]));
 }
+
+function clone(value){
+  return JSON.parse(JSON.stringify(value));
+}
+
+function showEmptyEditor(){
+  $("editorTitle").textContent="No Templates Found";
+  $("templateName").value="";
+  $("templateSubject").value="";
+  $("emailCanvas").innerHTML="";
+  $("resetBtn").disabled=true;
+  $("deleteBtn").disabled=true;
+  resetHistory();
+  renderList();
+}
+
+/* ==========================================
+   BUILT-IN TEMPLATE DESIGNS
+========================================== */
 
 const wifiIcon=`
 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle">
@@ -470,9 +514,9 @@ const footer=`
 
 const defaults={
 reminder:{
- name:"Due Reminder Template",
- subject:"Payment Reminder - {{customerName}}",
- html:`
+  name:"Due Reminder Template",
+  subject:"Payment Reminder - {{customerName}}",
+  html:`
 ${brandHeader("PAYMENT REMINDER","#b45309")}
 <div data-block draggable="true" style="padding:25px;color:#263445">
   <h2 style="color:#b45309">Dear {{customerName}},</h2>
@@ -496,37 +540,32 @@ ${brandHeader("PAYMENT REMINDER","#b45309")}
 ${footer}`
 },
 payment:{
- name:"Payment Confirmation Template",
- subject:"Payment Received Successfully - {{customerName}}",
- html:`
+  name:"Payment Confirmation Template",
+  subject:"Payment Received Successfully - {{customerName}}",
+  html:`
 ${brandHeader("PAYMENT CONFIRMATION")}
 <div data-block draggable="true" style="padding:25px 20px;color:#263445;text-align:center">
   <div style="font-size:34px;color:#087f5b;margin-bottom:8px">✓</div>
   <h2 style="margin:0 0 12px;color:#087f5b;font-size:22px">Payment Successful!</h2>
-  <p style="margin:0;font-size:13px;line-height:1.7">
-    Dear <b>{{customerName}}</b>,<br>
-    We have successfully received your payment.
-  </p>
+  <p style="margin:0;font-size:13px;line-height:1.7">Dear <b>{{customerName}}</b>,<br>We have successfully received your payment.</p>
 </div>
 <div data-block draggable="true" style="margin:0 15px 18px;padding:20px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;color:#263445">
-  <h3 style="margin:0 0 16px;color:#087f5b;font-size:16px">Customer Information</h3>
+  <h3 style="margin:0 0 16px;color:#087f5b;font-size:16px">Payment Information</h3>
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:13px;color:#263445">
     <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Customer Name</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">{{customerName}}</td></tr>
-    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Area / Zone</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{area}}</td></tr>
-    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Full Address</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{address}}</td></tr>
     <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Phone Number</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{phone}}</td></tr>
-    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Internet Package</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">{{packageName}}</td></tr>
-    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Monthly Customer Bill</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">৳ {{billAmount}}</td></tr>
-    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Next Billing Date</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{billingDate}}</td></tr>
-    <tr><td style="padding:9px 0">Previous Due</td><td align="right" style="padding:9px 0;font-weight:bold;color:#c47a12">৳ {{dueAmount}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Payment Amount</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">৳ {{paymentAmount}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Payment Date</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{paymentDate}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Transaction ID</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{transactionId}}</td></tr>
+    <tr><td style="padding:9px 0">Payment Method</td><td align="right" style="padding:9px 0">{{paymentMethod}}</td></tr>
   </table>
 </div>
 ${footer}`
 },
 newline:{
- name:"New Line Template",
- subject:"Your New Internet Connection is Active - {{customerName}}",
- html:`
+  name:"New Line Template",
+  subject:"Your New Internet Connection is Active - {{customerName}}",
+  html:`
 ${brandHeader("NEW CONNECTION ACTIVATED")}
 <div data-block draggable="true" style="padding:25px;color:#263445">
   <h2 style="color:#087f5b">Welcome to ONE ONLINE!</h2>
@@ -550,36 +589,72 @@ ${footer}`
 }
 };
 
-function clone(v){return JSON.parse(JSON.stringify(v))}
+async function seedDefaultTemplates(){
+  $("connectionStatus").textContent=" Setting up default templates...";
+  const entries=Object.entries(defaults);
+  for(const [id,template] of entries){
+    await saveRemoteTemplate(id,template,"active");
+  }
+  const result=await apiCall("getTemplates",{});
+  const remote=getTemplateArray(result);
+  templates={};
+  remote.forEach(item=>{
+    const id=String(item.id||item.templateId||"").trim();
+    const status=String(item.status||"active").toLowerCase();
+    if(!id||["inactive","disabled","off","false","0"].includes(status))return;
+    templates[id]={
+      name:String(item.name||item.templateName||"Untitled Template"),
+      subject:String(item.subject||""),
+      html:String(item.html||item.body||""),
+      type:String(item.type||"custom")
+    };
+  });
+  selected=Object.keys(templates)[0]||"";
+  renderList();
+  if(selected)selectTemplate(selected);
+  $("connectionStatus").textContent=" Default templates saved to Google Sheets.";
+}
 
-function loadTemplates(){return {}}
+async function initializeBackend(){
+  $("connectionStatus").textContent=" Connecting to ONE ONLINE Email Google Sheets...";
+  try{
+    await loadRemoteTemplates();
+  }catch(error){
+    console.error(error);
+    $("connectionStatus").textContent=" Connection failed: "+error.message;
+    toast("Backend connection failed: "+error.message);
+  }
+}
 
-let templates=loadTemplates();
-let selected=Object.keys(templates)[0]||"";
-let selectedBlock=null;
-let dragBlock=null;
-let savedRange=null;
-let lastSelectionBlock=null;
+/* ==========================================
+   TEMPLATE LIST / SELECT
+========================================== */
 
 function renderList(){
   const box=$("templateList");
   box.innerHTML="";
 
-  if(!Object.keys(templates).length){
+  const entries=Object.entries(templates);
+  if(!entries.length){
     box.innerHTML='<div class="empty">No templates are currently available.</div>';
     return;
   }
 
-  Object.entries(templates).forEach(([id,t])=>{
+  entries.forEach(([id,t])=>{
     const b=document.createElement("button");
     b.className="item"+(id===selected?" active":"");
 
     let type="Custom Email Template";
-    if(id==="reminder")type="Due Reminder";
-    if(id==="payment")type="Payment Confirmation";
-    if(id==="newline")type="New Line";
+    if(id==="reminder"||id.toUpperCase()==="TPL_DUE")type="Due Reminder";
+    if(id==="payment"||id.toUpperCase()==="TPL_PAYMENT")type="Payment Confirmation";
+    if(id==="newline"||id.toUpperCase()==="TPL_NEW")type="New Line";
 
-    b.innerHTML="<b>"+escapeHtml(t.name)+"</b><small>"+type+"</small>";
+    const name=document.createElement("b");
+    name.textContent=t.name;
+    const small=document.createElement("small");
+    small.textContent=type;
+    b.append(name,small);
+
     b.addEventListener("click",()=>{
       if(id!==selected&&hasUnsavedChanges()){
         if(!confirm("Your current edits may not be saved. Continue?"))return;
@@ -618,7 +693,7 @@ function hasUnsavedChanges(){
 }
 
 function isBuiltInTemplate(id){
-  return id in defaults||/^TPL_(DUE|PAYMENT|NEW|CUSTOM)$/i.test(String(id||""));
+  return id in defaults||/^TPL_(DUE|PAYMENT|NEW)$/i.test(String(id||""));
 }
 
 function selectTemplate(id){
@@ -644,10 +719,16 @@ function selectTemplate(id){
   resetHistory();
 }
 
+/* ==========================================
+   CREATE TEMPLATE
+========================================== */
+
 function createTemplate(){
+  if(hasUnsavedChanges()&&!confirm("Your current edits may not be saved. Create a new template?"))return;
+
   const name=prompt("Enter your new template name:");
   if(name===null)return;
-  if(!name.trim()){toast("Template name is required.");return}
+  if(!name.trim()){toast("Template name is required.");return;}
 
   const subject=prompt("Enter email subject:","Message from ONE ONLINE");
   if(subject===null)return;
@@ -655,7 +736,8 @@ function createTemplate(){
   const id="custom_"+Date.now();
 
   templates[id]={
-    name:name.trim(),subject:subject.trim(),
+    name:name.trim(),
+    subject:subject.trim(),
     html:`
 <div data-block draggable="true" style="background:#087f5b;color:white;padding:25px;text-align:center">
   <div style="display:flex;align-items:center;justify-content:center;gap:10px">
@@ -669,13 +751,17 @@ function createTemplate(){
   <h2>Dear {{customerName}},</h2>
   <p>Write your custom email message here...</p>
 </div>
-${footer}`
+${footer}`,
+    type:"custom"
   };
 
-  persist();
   selectTemplate(id);
-  toast("New template created. Edit and Save it.");
+  toast("New template created. Edit and Save it to Google Sheets.");
 }
+
+/* ==========================================
+   BLOCK SELECTION
+========================================== */
 
 function clearSelection(){
   $("emailCanvas").querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
@@ -705,6 +791,10 @@ $("emailCanvas").addEventListener("click",e=>{
   if(block&&$("emailCanvas").contains(block))selectBlock(block);
 });
 
+/* ==========================================
+   TEXT SELECTION / FORMATTING
+========================================== */
+
 function saveSelection(){
   const sel=window.getSelection();
   if(!sel||!sel.rangeCount)return;
@@ -712,9 +802,6 @@ function saveSelection(){
   if(!$("emailCanvas").contains(range.commonAncestorContainer))return;
 
   savedRange=range.cloneRange();
-  let node=range.commonAncestorContainer;
-  if(node.nodeType===3)node=node.parentElement;
-  lastSelectionBlock=node.closest("[data-block]");
 }
 
 function restoreSelection(){
@@ -753,7 +840,7 @@ function applyInlineStyle(property,value){
   const sel=window.getSelection();
   if(!sel||!sel.rangeCount)return;
   const range=sel.getRangeAt(0);
-  if(range.collapsed){toast("একটি লেখা Select করুন।");return}
+  if(range.collapsed){toast("একটি লেখা Select করুন।");return;}
 
   const span=document.createElement("span");
   span.style[property]=value;
@@ -818,19 +905,27 @@ $("clearFormat").addEventListener("click",()=>{
   scheduleHistory();
 });
 
+/* ==========================================
+   BLOCK STYLE
+========================================== */
+
 $("bgColor").addEventListener("input",e=>{
-  if(!selectedBlock){toast("আগে একটি Block Select করুন।");return}
+  if(!selectedBlock){toast("আগে একটি Block Select করুন।");return;}
   selectedBlock.style.backgroundColor=e.target.value;
   refreshPreview();
   scheduleHistory();
 });
 
 $("textAlign").addEventListener("change",e=>{
-  if(!selectedBlock){toast("আগে একটি Block Select করুন।");return}
+  if(!selectedBlock){toast("আগে একটি Block Select করুন।");return;}
   selectedBlock.style.textAlign=e.target.value;
   refreshPreview();
   scheduleHistory();
 });
+
+/* ==========================================
+   DRAG & DROP
+========================================== */
 
 function makeBlocksDraggable(){
   $("emailCanvas").querySelectorAll("[data-block]").forEach(block=>{
@@ -881,6 +976,10 @@ function finishDrag(){
   dragBlock=null;
 }
 
+/* ==========================================
+   ADD / DELETE / MOVE BLOCKS
+========================================== */
+
 function addBlock(html){
   const temp=document.createElement("div");
   temp.innerHTML=html.trim();
@@ -915,9 +1014,19 @@ $("addButton").addEventListener("click",()=>{
   const url=prompt("Button URL:","https://example.com");
   if(url===null)return;
 
+  let safeUrl;
+  try{
+    const parsed=new URL(url);
+    if(!["http:","https:","mailto:"].includes(parsed.protocol))throw new Error();
+    safeUrl=parsed.href;
+  }catch(e){
+    toast("Valid button URL দিন।");
+    return;
+  }
+
   addBlock(
     '<div data-block style="padding:18px;text-align:center">'+
-    '<a href="'+escapeHtml(url)+'" style="display:inline-block;background:#087f5b;color:white;text-decoration:none;padding:12px 22px;border-radius:7px;font-weight:bold">'+
+    '<a href="'+escapeHtml(safeUrl)+'" style="display:inline-block;background:#087f5b;color:white;text-decoration:none;padding:12px 22px;border-radius:7px;font-weight:bold">'+
     escapeHtml(text)+'</a></div>'
   );
 });
@@ -929,15 +1038,17 @@ $("addDivider").addEventListener("click",()=>{
 $("addImage").addEventListener("click",()=>{
   const url=prompt("Enter publicly accessible image URL:");
   if(!url)return;
-  addBlock(
-    '<div data-block style="padding:15px;text-align:center">'+
-    '<img src="'+escapeHtml(url)+'" alt="Email Image" style="max-width:100%;height:auto">'+
-    '</div>'
-  );
+  try{
+    const parsed=new URL(url);
+    if(!["http:","https:"].includes(parsed.protocol))throw new Error();
+    addBlock('<div data-block style="padding:15px;text-align:center"><img src="'+escapeHtml(parsed.href)+'" alt="Email Image" style="max-width:100%;height:auto"></div>');
+  }catch(e){
+    toast("Valid image URL দিন।");
+  }
 });
 
 $("deleteBlock").addEventListener("click",()=>{
-  if(!selectedBlock){toast("Select a block first.");return}
+  if(!selectedBlock){toast("Select a block first.");return;}
   if(!confirm("Delete the selected block?"))return;
   selectedBlock.remove();
   selectedBlock=null;
@@ -965,6 +1076,10 @@ $("moveDown").addEventListener("click",()=>{
     scheduleHistory();
   }
 });
+
+/* ==========================================
+   PLACEHOLDER INSERTION
+========================================== */
 
 document.querySelectorAll(".token").forEach(token=>{
   token.addEventListener("click",()=>{
@@ -1000,6 +1115,10 @@ document.querySelectorAll(".token").forEach(token=>{
   });
 });
 
+/* ==========================================
+   PREVIEW
+========================================== */
+
 function sample(html){
   const values={
     "{{customerName}}":"Demo Customer",
@@ -1019,7 +1138,8 @@ function sample(html){
     "{{area}}":"Chattogram",
     "{{address}}":"Demo Customer Address",
     "{{dueAmount}}":"500",
-    "{{paymentMethod}}":"Cash"
+    "{{paymentMethod}}":"Cash",
+    "{{totalPayable}}":"1300"
   };
 
   Object.entries(values).forEach(([key,value])=>{
@@ -1047,6 +1167,10 @@ function refreshPreview(){
   const html=getCanvasHtml();
   $("previewFrame").srcdoc=buildEmailDocument(sample(html));
 }
+
+/* ==========================================
+   EDITOR MODES
+========================================== */
 
 function setMode(mode){
   $("visualPanel").classList.toggle("hidden",mode!=="visual");
@@ -1080,6 +1204,10 @@ $("applySource").addEventListener("click",()=>{
   toast("HTML updated in Visual Editor.");
 });
 
+/* ==========================================
+   SAVE TEMPLATE
+========================================== */
+
 $("templateName").addEventListener("input",()=>{
   $("editorTitle").textContent=$("templateName").value||"Email Template";
   scheduleHistory();
@@ -1087,20 +1215,25 @@ $("templateName").addEventListener("input",()=>{
 $("templateSubject").addEventListener("input",scheduleHistory);
 
 async function saveCurrent(){
-  const name=$("templateName").value.trim();
-  if(!name){toast("Template name is required.");return}
+  if(isSaving)return;
 
-  if(!selected){
-    toast("Please select or create a template first.");
-    return;
-  }
+  const name=$("templateName").value.trim();
+  if(!name){toast("Template name is required.");return;}
+  if(!selected){toast("Please create or select a template first.");return;}
 
   const updated={
     name:name,
     subject:$("templateSubject").value.trim(),
-    html:getCanvasHtml()
+    html:getCanvasHtml(),
+    type:templateTypeFor(selected)
   };
 
+  if(!updated.html){
+    toast("Template content cannot be empty.");
+    return;
+  }
+
+  isSaving=true;
   const buttons=[$("saveBtn"),$("saveTop")];
   buttons.forEach(b=>{
     b.disabled=true;
@@ -1109,9 +1242,8 @@ async function saveCurrent(){
   });
 
   try{
-    await saveRemoteTemplate(selected,updated);
+    await saveRemoteTemplate(selected,updated,"active");
     templates[selected]=updated;
-    persist();
     $("editorTitle").textContent=name;
     renderList();
     refreshPreview();
@@ -1121,6 +1253,7 @@ async function saveCurrent(){
     console.error(error);
     toast("Save failed: "+error.message);
   }finally{
+    isSaving=false;
     buttons.forEach(b=>{
       b.disabled=false;
       b.textContent=b.dataset.oldText||"✓ Save Template";
@@ -1136,49 +1269,71 @@ $("updatePreview").addEventListener("click",()=>{
   setMode("preview");
 });
 
+/* ==========================================
+   RESET BUILT-IN TEMPLATE
+========================================== */
+
 $("resetBtn").addEventListener("click",async()=>{
   if(!(selected in defaults)){
-    toast("This template has no local starter design to reset.");
+    toast("This template has no starter design to reset.");
     return;
   }
 
   if(!confirm("Restore this template to its original design?"))return;
 
+  const buttons=[$("resetBtn")];
+  buttons.forEach(b=>b.disabled=true);
+
   try{
-    await saveRemoteTemplate(selected,defaults[selected]);
+    await saveRemoteTemplate(selected,defaults[selected],"active");
     templates[selected]=clone(defaults[selected]);
-    persist();
     selectTemplate(selected);
     toast("Template restored and saved to Google Sheets.");
-  }catch(error){toast("Reset failed: "+error.message)}
+  }catch(error){
+    toast("Reset failed: "+error.message);
+  }finally{
+    buttons.forEach(b=>b.disabled=false);
+  }
 });
 
+/* ==========================================
+   DELETE CUSTOM TEMPLATE
+   Uses saveTemplate status=inactive.
+   No separate deleteTemplate API required.
+========================================== */
+
 $("deleteBtn").addEventListener("click",async()=>{
-  if(isBuiltInTemplate(selected)){
+  if(!selected||isBuiltInTemplate(selected)){
     toast("Built-in templates cannot be deleted.");
     return;
   }
 
-  if(!confirm("Delete this custom template from Google Sheets?"))return;
+  if(!confirm("Deactivate this custom template in Google Sheets?"))return;
 
   const deletingId=selected;
+  const oldTemplate=templates[deletingId];
+
+  $("deleteBtn").disabled=true;
+
   try{
-    await apiCall("deleteTemplate",{id:deletingId});
+    await saveRemoteTemplate(deletingId,oldTemplate,"inactive");
     delete templates[deletingId];
-    persist();
+
     selected=Object.keys(templates)[0]||"";
     if(selected)selectTemplate(selected);
-    else{
-      $("editorTitle").textContent="No Templates Found";
-      $("templateName").value="";
-      $("templateSubject").value="";
-      $("emailCanvas").innerHTML="";
-      renderList();
-      resetHistory();
-    }
-    toast("Custom template deleted from Google Sheets.");
-  }catch(error){toast("Delete failed: "+error.message)}
+    else showEmptyEditor();
+
+    toast("Custom template deactivated.");
+  }catch(error){
+    toast("Delete failed: "+error.message);
+  }finally{
+    $("deleteBtn").disabled=!selected||isBuiltInTemplate(selected);
+  }
 });
+
+/* ==========================================
+   EXPORT HTML
+========================================== */
 
 $("exportBtn").addEventListener("click",()=>{
   const name=$("templateName").value.trim()||"email-template";
@@ -1191,15 +1346,15 @@ $("exportBtn").addEventListener("click",()=>{
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
   toast("HTML file exported.");
 });
 
 $("createBtn").addEventListener("click",createTemplate);
 
-/* =====================================
-   UNDO / REDO HISTORY SYSTEM
-===================================== */
+/* ==========================================
+   UNDO / REDO HISTORY
+========================================== */
 
 const undoStack=[];
 const redoStack=[];
@@ -1236,11 +1391,7 @@ function commitHistory(){
 
   if(lastHistoryState&&!sameHistoryState(lastHistoryState,current)){
     undoStack.push(lastHistoryState);
-
-    if(undoStack.length>MAX_HISTORY){
-      undoStack.shift();
-    }
-
+    if(undoStack.length>MAX_HISTORY)undoStack.shift();
     redoStack.length=0;
   }
 
@@ -1250,11 +1401,8 @@ function commitHistory(){
 
 function scheduleHistory(){
   if(restoringHistory)return;
-
   clearTimeout(historyTimer);
-  historyTimer=setTimeout(()=>{
-    commitHistory();
-  },350);
+  historyTimer=setTimeout(commitHistory,350);
 }
 
 function resetHistory(){
@@ -1277,14 +1425,10 @@ function restoreHistoryState(state){
 
   makeBlocksDraggable();
   clearSelection();
-
   savedRange=null;
-  lastSelectionBlock=null;
-
   $("editorTitle").textContent=state.name||"Email Template";
 
   lastHistoryState=getHistoryState();
-
   restoringHistory=false;
 
   refreshPreview();
@@ -1302,10 +1446,8 @@ function undoEdit(){
 
   const current=getHistoryState();
   const previous=undoStack.pop();
-
   redoStack.push(current);
   restoreHistoryState(previous);
-
   toast("Undo successful.");
 }
 
@@ -1320,17 +1462,14 @@ function redoEdit(){
 
   const current=getHistoryState();
   const next=redoStack.pop();
-
   undoStack.push(current);
   restoreHistoryState(next);
-
   toast("Redo successful.");
 }
 
 $("undoBtn").addEventListener("click",undoEdit);
 $("redoBtn").addEventListener("click",redoEdit);
 
-/* Watch editor changes, including formatting and block movement */
 const historyObserver=new MutationObserver(()=>{
   if(!restoringHistory)scheduleHistory();
 });
@@ -1343,10 +1482,8 @@ historyObserver.observe($("emailCanvas"),{
   attributeFilter:["style","href","src"]
 });
 
-/* Keyboard shortcuts */
 document.addEventListener("keydown",e=>{
   if(!(e.ctrlKey||e.metaKey))return;
-
   const key=e.key.toLowerCase();
 
   if(key==="z"){
@@ -1354,23 +1491,17 @@ document.addEventListener("keydown",e=>{
     if(e.shiftKey)redoEdit();
     else undoEdit();
   }
-
   if(key==="y"){
     e.preventDefault();
     redoEdit();
   }
 });
 
-/* Track template input changes */
-$("templateName").addEventListener("input",scheduleHistory);
-$("templateSubject").addEventListener("input",scheduleHistory);
+/* ==========================================
+   INITIAL LOAD
+========================================== */
 
-/* Initial history snapshot */
-resetHistory();
-
-/* INITIAL LOAD */
 renderList();
-if(selected)selectTemplate(selected);
 initializeBackend();
 
 })();
