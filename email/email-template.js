@@ -1,1773 +1,1066 @@
-(function () {
+(function(){
 "use strict";
 
-/* ==========================================
-   ONE ONLINE — EMAIL TEMPLATE STUDIO
-   File: email/email-template.js
-   Version: 1.0 FINAL
-========================================== */
+const THEME_KEY="one_online_theme";
 
-const THEME_KEY = "one_online_theme";
+/*
+  Set ONE_ONLINE_EMAIL_API_URL in the parent portal after deploying
+  the separate ONE ONLINE Email Apps Script Web App.
+  No old/third-party Apps Script URL is used here.
+*/
+function getApiUrl(){
+  try{
+    return (window.parent && window.parent!==window &&
+      window.parent.ONE_ONLINE_EMAIL_API_URL) ||
+      window.ONE_ONLINE_EMAIL_API_URL || "";
+  }catch(error){
+    return window.ONE_ONLINE_EMAIL_API_URL || "";
+  }
+}
 
-/* ==========================================
-   API CONFIGURATION
-========================================== */
-
-function getApiUrl() {
-    try {
-        return (
-            (window.parent &&
-             window.parent !== window &&
-             window.parent.ONE_ONLINE_EMAIL_API_URL) ||
-            window.ONE_ONLINE_EMAIL_API_URL ||
-            ""
-        );
-    } catch (error) {
-        return window.ONE_ONLINE_EMAIL_API_URL || "";
+async function getPortalAccessToken(){
+  try{
+    if(window.parent && window.parent!==window &&
+       window.parent.oneOnlineAuth &&
+       typeof window.parent.oneOnlineAuth.getAccessToken==="function"){
+      return await window.parent.oneOnlineAuth.getAccessToken();
     }
+  }catch(error){}
+  throw new Error("Portal login session পাওয়া যাচ্ছে না। Portal থেকে Email Template পেজটি খুলুন।");
 }
 
-/* ==========================================
-   PORTAL AUTHENTICATION
-========================================== */
-
-async function getPortalAccessToken() {
-    try {
-        if (
-            window.parent &&
-            window.parent !== window &&
-            window.parent.oneOnlineAuth &&
-            typeof window.parent.oneOnlineAuth.getAccessToken === "function"
-        ) {
-            return await window.parent.oneOnlineAuth.getAccessToken();
-        }
-    } catch (error) {}
-
-    throw new Error(
-        "Portal login session পাওয়া যাচ্ছে না। Portal থেকে Email Template পেজটি খুলুন।"
-    );
+async function apiCall(action,data={}){
+  const API_URL=getApiUrl();
+  if(!API_URL) throw new Error("ONE ONLINE Email Backend URL এখনো configure করা হয়নি। আলাদা Email Apps Script Web App deploy করে Portal config-এ ONE_ONLINE_EMAIL_API_URL সেট করুন।");
+  const accessToken=await getPortalAccessToken();
+  const response=await fetch(API_URL,{
+    method:"POST",
+    redirect:"follow",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({action,data,accessToken})
+  });
+  let result;
+  try{result=await response.json()}
+  catch(e){throw new Error("Backend থেকে valid JSON response পাওয়া যায়নি। Web App deployment check করুন।")}
+  if(!result || !(result.ok===true || result.success===true)){
+    throw new Error((result&&(result.error||result.message))||"Backend request failed.");
+  }
+  return result.data && typeof result.data==="object" ? result.data : result;
 }
 
-/* ==========================================
-   API REQUEST
-========================================== */
+function templateTypeFor(id){
+  const key=String(id||"").toUpperCase();
+  if(id==="reminder"||key==="TPL_DUE")return "due";
+  if(id==="payment"||key==="TPL_PAYMENT")return "payment";
+  if(id==="newline"||key==="TPL_NEW")return "welcome";
+  return "custom";
+}
 
-async function apiCall(action, data = {}) {
-    const API_URL = getApiUrl();
+async function saveRemoteTemplate(id,template){
+  return apiCall("saveTemplate",{
+    id:id,name:template.name,subject:template.subject||"",
+    body:template.html||"",type:templateTypeFor(id),status:"active"
+  });
+}
 
-    if (!API_URL) {
-        throw new Error(
-            "ONE ONLINE Email Backend URL configure করা হয়নি।"
-        );
+async function loadRemoteTemplates(){
+  const result=await apiCall("getTemplates",{});
+  let remote=Array.isArray(result.templates)?result.templates:[];
+
+  if(remote.length===0){
+    for(const id of Object.keys(defaults)){
+      await saveRemoteTemplate(id,defaults[id]);
     }
+    remote=(await apiCall("getTemplates",{})).templates||[];
+  }
 
-    const accessToken = await getPortalAccessToken();
+  const synced={};
+  remote.forEach(item=>{
+    const id=String(item.id||item.templateId||"").trim();
+    if(!id)return;
+    const status=String(item.status||"active").toLowerCase();
+    if(["inactive","disabled","off","false","0"].includes(status))return;
+    synced[id]={
+      name:String(item.name||item.templateName||"Untitled Template"),
+      subject:String(item.subject||""),
+      html:String(item.html||item.body||""),
+      type:String(item.type||"custom")
+    };
+  });
 
-    const response = await fetch(API_URL, {
-        method: "POST",
-        redirect: "follow",
-        headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify({
-            action: action,
-            data: data,
-            accessToken: accessToken
-        })
-    });
+  templates=synced;
+  const ids=Object.keys(templates);
+  if(!templates[selected])selected=ids[0]||"";
+  persist();
+  renderList();
 
-    let result;
+  if(selected)selectTemplate(selected);
+  else{
+    $("editorTitle").textContent="No Templates Found";
+    $("templateName").value="";
+    $("templateSubject").value="";
+    $("emailCanvas").innerHTML="";
+    resetHistory();
+  }
 
-    try {
-        result = await response.json();
-    } catch (error) {
-        throw new Error(
-            "Backend থেকে valid JSON response পাওয়া যায়নি।"
-        );
-    }
-
-    if (
-        !result ||
-        !(result.ok === true || result.success === true)
-    ) {
-        throw new Error(
-            (result && (result.error || result.message)) ||
-            "Backend request failed."
-        );
-    }
-
-    return (
-        result.data &&
-        typeof result.data === "object"
-    ) ? result.data : result;
+  $("connectionStatus").textContent=" Connected — templates are synchronized with Google Sheets.";
+  $("connectionNotice").style.borderColor="#16a34a";
 }
 
-/* ==========================================
-   ELEMENT HELPERS
-========================================== */
-
-const $ = (selector, parent = document) =>
-    parent.querySelector(selector);
-
-const $$ = (selector, parent = document) =>
-    [...parent.querySelectorAll(selector)];
-
-function showToast(message, type = "success") {
-    let toast = $("#toast");
-
-    if (!toast) {
-        toast = document.createElement("div");
-        toast.id = "toast";
-        toast.className = "toast";
-        document.body.appendChild(toast);
-    }
-
-    toast.textContent = message;
-    toast.className = "toast show " + type;
-
-    clearTimeout(toast._timer);
-
-    toast._timer = setTimeout(() => {
-        toast.classList.remove("show");
-    }, 3500);
+async function initializeBackend(){
+  $("connectionStatus").textContent=" Connecting to ONE ONLINE Email Google Sheets...";
+  try{await loadRemoteTemplates()}
+  catch(error){
+    console.error(error);
+    $("connectionStatus").textContent=" Connection failed: "+error.message;
+    toast("Backend connection failed: "+error.message);
+  }
 }
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
+const $=id=>document.getElementById(id);
+
+function toast(message){
+  const el=$("toast");
+  el.textContent=message;
+  el.classList.add("show");
+  clearTimeout(window.__templateToast);
+  window.__templateToast=setTimeout(()=>el.classList.remove("show"),2500);
 }
 
-function safeText(value) {
-    return String(value ?? "").trim();
+// Template records are stored only in the Email Google Spreadsheet.
+function persist(){
+  // Intentionally no localStorage/database fallback.
 }
 
-function setText(selector, value) {
-    const element = $(selector);
-    if (element) element.textContent = value ?? "";
+function applyTheme(){
+  document.body.classList.toggle("dark",localStorage.getItem(THEME_KEY)==="dark");
+}
+applyTheme();
+
+$("themeBtn").addEventListener("click",()=>{
+  const dark=!document.body.classList.contains("dark");
+  document.body.classList.toggle("dark",dark);
+  localStorage.setItem(THEME_KEY,dark?"dark":"light");
+});
+
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
-/* ==========================================
-   TEMPLATE PLACEHOLDERS
-========================================== */
+const wifiIcon=`
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle">
+<path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M5 12C9 8.5 15 8.5 19 12" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M8.5 15.5C10.5 13.8 13.5 13.8 15.5 15.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="12" cy="19" r="1.5" fill="#ffffff"/>
+</svg>`;
 
-const placeholderData = {
-    customerName: "Masum",
-    phone: "01700000000",
-    email: "customer@gmail.com",
-    ipAddress: "192.168.1.100",
-    area: "Chattogram",
-    address: "Customer Address",
-    packageName: "50 MBPS",
-    billAmount: "1000",
-    billingDate: "27 Dec 2026",
-    dueDate: "27 Dec 2026",
-    dueAmount: "300",
-    paymentAmount: "1000",
-    totalPayable: "1300",
-    paymentDate: "27 Dec 2026",
-    transactionId: "TXN123456",
-    serviceArea: "Chattogram",
-    paymentMethod: "Cash"
+const brandHeader=(subtitle,color="#087f5b")=>`
+<div data-block draggable="true" style="background:${color};color:#ffffff;padding:25px 15px;text-align:center">
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px">
+    ${wifiIcon}
+    <h2 style="margin:0;font-size:26px;letter-spacing:1.5px;color:#ffffff">ONE ONLINE</h2>
+  </div>
+  <p style="margin:9px 0 0;font-size:11px;letter-spacing:2px;color:#d9fff0">INTERNET SERVICE PROVIDER</p>
+  <p style="margin:12px 0 0;font-size:14px;font-weight:bold;letter-spacing:1px">${subtitle}</p>
+</div>`;
+
+const footer=`
+<div data-block draggable="true" style="padding:18px 15px;text-align:center;background:#f5faf7;border-top:1px solid #e1eee6;color:#667085">
+  <p style="margin:0 0 8px;font-size:12px;color:#087f5b;font-weight:bold">Thank you for choosing ONE ONLINE.</p>
+  <p style="margin:0 0 8px;font-size:11px;color:#84928b">Reliable Internet • Better Connection</p>
+  <p style="margin:0 0 10px;font-size:11px;color:#087f5b;font-weight:bold">ONE ONLINE Internet Service</p>
+  <p style="margin:0;font-size:11px;color:#667085">{{companyName}} | Customer Support</p>
+</div>`;
+
+const defaults={
+reminder:{
+ name:"Due Reminder Template",
+ subject:"Payment Reminder - {{customerName}}",
+ html:`
+${brandHeader("PAYMENT REMINDER","#b45309")}
+<div data-block draggable="true" style="padding:25px;color:#263445">
+  <h2 style="color:#b45309">Dear {{customerName}},</h2>
+  <p>This is a friendly reminder that your internet bill is still unpaid.</p>
+</div>
+<div data-block draggable="true" style="padding:20px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;color:#263445">
+  <h3 style="margin-top:0;color:#b45309">Customer Information</h3>
+  <p>Customer Name: <b>{{customerName}}</b></p>
+  <p>Area / Zone: {{area}}</p>
+  <p>Full Address: {{address}}</p>
+  <p>Phone Number: {{phone}}</p>
+  <p>Internet Package: {{packageName}}</p>
+  <p>Monthly Customer Bill: <b>৳ {{billAmount}}</b></p>
+  <p>Billing Date: {{billingDate}}</p>
+  <p>Previous Due: <b>৳ {{dueAmount}}</b></p>
+</div>
+<div data-block draggable="true" style="padding:22px;color:#263445">
+  <p>Please complete your payment as soon as possible to avoid service interruption.</p>
+  <p>If you have already paid, please ignore this reminder.</p>
+</div>
+${footer}`
+},
+payment:{
+ name:"Payment Confirmation Template",
+ subject:"Payment Received Successfully - {{customerName}}",
+ html:`
+${brandHeader("PAYMENT CONFIRMATION")}
+<div data-block draggable="true" style="padding:25px 20px;color:#263445;text-align:center">
+  <div style="font-size:34px;color:#087f5b;margin-bottom:8px">✓</div>
+  <h2 style="margin:0 0 12px;color:#087f5b;font-size:22px">Payment Successful!</h2>
+  <p style="margin:0;font-size:13px;line-height:1.7">
+    Dear <b>{{customerName}}</b>,<br>
+    We have successfully received your payment.
+  </p>
+</div>
+<div data-block draggable="true" style="margin:0 15px 18px;padding:20px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;color:#263445">
+  <h3 style="margin:0 0 16px;color:#087f5b;font-size:16px">Customer Information</h3>
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:13px;color:#263445">
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Customer Name</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">{{customerName}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Area / Zone</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{area}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Full Address</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{address}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Phone Number</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{phone}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Internet Package</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">{{packageName}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Monthly Customer Bill</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0;font-weight:bold">৳ {{billAmount}}</td></tr>
+    <tr><td style="padding:9px 0;border-bottom:1px solid #d5eee0">Next Billing Date</td><td align="right" style="padding:9px 0;border-bottom:1px solid #d5eee0">{{billingDate}}</td></tr>
+    <tr><td style="padding:9px 0">Previous Due</td><td align="right" style="padding:9px 0;font-weight:bold;color:#c47a12">৳ {{dueAmount}}</td></tr>
+  </table>
+</div>
+${footer}`
+},
+newline:{
+ name:"New Line Template",
+ subject:"Your New Internet Connection is Active - {{customerName}}",
+ html:`
+${brandHeader("NEW CONNECTION ACTIVATED")}
+<div data-block draggable="true" style="padding:25px;color:#263445">
+  <h2 style="color:#087f5b">Welcome to ONE ONLINE!</h2>
+  <p>Dear {{customerName}},</p>
+  <p>Your new internet connection has been successfully activated. Thank you for choosing ONE ONLINE.</p>
+</div>
+<div data-block draggable="true" style="padding:20px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;color:#263445">
+  <h3 style="margin-top:0;color:#087f5b">Connection Information</h3>
+  <p>Customer Name: <b>{{customerName}}</b></p>
+  <p>Contact Number: {{phone}}</p>
+  <p>IP Address: {{ipAddress}}</p>
+  <p>Internet Package: {{packageName}}</p>
+  <p>Connection Date: {{connectionDate}}</p>
+  <p>Service Area: {{serviceArea}}</p>
+</div>
+<div data-block draggable="true" style="padding:22px;color:#263445">
+  <p>We are happy to have you with us. If you need any support, please contact our team.</p>
+  <p>Regards,<br><b>ONE ONLINE Support Team</b></p>
+</div>
+${footer}`
+}
 };
 
-function replacePlaceholders(html, data = placeholderData) {
-    let output = String(html || "");
+function clone(v){return JSON.parse(JSON.stringify(v))}
 
-    Object.keys(data).forEach(key => {
-        const value = data[key] ?? "";
-        const regex = new RegExp(
-            "\\{\\{\\s*" + key + "\\s*\\}\\}",
-            "gi"
-        );
+function loadTemplates(){return {}}
 
-        output = output.replace(regex, String(value));
+let templates=loadTemplates();
+let selected=Object.keys(templates)[0]||"";
+let selectedBlock=null;
+let dragBlock=null;
+let savedRange=null;
+let lastSelectionBlock=null;
+
+function renderList(){
+  const box=$("templateList");
+  box.innerHTML="";
+
+  if(!Object.keys(templates).length){
+    box.innerHTML='<div class="empty">No templates are currently available.</div>';
+    return;
+  }
+
+  Object.entries(templates).forEach(([id,t])=>{
+    const b=document.createElement("button");
+    b.className="item"+(id===selected?" active":"");
+
+    let type="Custom Email Template";
+    if(id==="reminder")type="Due Reminder";
+    if(id==="payment")type="Payment Confirmation";
+    if(id==="newline")type="New Line";
+
+    b.innerHTML="<b>"+escapeHtml(t.name)+"</b><small>"+type+"</small>";
+    b.addEventListener("click",()=>{
+      if(id!==selected&&hasUnsavedChanges()){
+        if(!confirm("Your current edits may not be saved. Continue?"))return;
+      }
+      selectTemplate(id);
     });
-
-    return output;
+    box.appendChild(b);
+  });
 }
 
-/* ==========================================
-   DEFAULT TEMPLATES
-========================================== */
-
-const defaults = {
-    reminder: {
-        id: "reminder",
-        name: "Due Reminder",
-        subject: "Payment Reminder - {{customerName}}",
-        html: `
-            <div style="font-family:Arial,sans-serif;padding:25px;color:#222">
-                <h2 style="color:#2563eb">ONE ONLINE</h2>
-                <h3>Payment Reminder</h3>
-                <p>Dear {{customerName}},</p>
-                <p>Your internet bill payment is pending.</p>
-                <p><strong>Customer:</strong> {{customerName}}</p>
-                <p><strong>Package:</strong> {{packageName}}</p>
-                <p><strong>Bill Amount:</strong> ৳{{billAmount}}</p>
-                <p><strong>Due Amount:</strong> ৳{{dueAmount}}</p>
-                <h3>Total Payable: ৳{{totalPayable}}</h3>
-                <p>Please complete your payment.</p>
-                <p>Thank you,<br>ONE ONLINE Support Team</p>
-            </div>
-        `
-    },
-
-    payment: {
-        id: "payment",
-        name: "Payment Confirmation",
-        subject: "Payment Received - {{customerName}}",
-        html: `
-            <div style="font-family:Arial,sans-serif;padding:25px;color:#222">
-                <h2 style="color:#16a34a">ONE ONLINE</h2>
-                <h3>Payment Confirmation</h3>
-                <p>Dear {{customerName}},</p>
-                <p>We have successfully received your payment.</p>
-                <p><strong>Payment Amount:</strong> ৳{{paymentAmount}}</p>
-                <p><strong>Payment Date:</strong> {{paymentDate}}</p>
-                <p><strong>Transaction ID:</strong> {{transactionId}}</p>
-                <p><strong>Payment Method:</strong> {{paymentMethod}}</p>
-                <p>Thank you for choosing ONE ONLINE.</p>
-                <p>ONE ONLINE Support Team</p>
-            </div>
-        `
-    },
-
-    newline: {
-        id: "newline",
-        name: "Welcome Email",
-        subject: "Welcome to ONE ONLINE, {{customerName}}",
-        html: `
-            <div style="font-family:Arial,sans-serif;padding:25px;color:#222">
-                <h2 style="color:#2563eb">ONE ONLINE</h2>
-                <h3>Welcome!</h3>
-                <p>Dear {{customerName}},</p>
-                <p>Welcome to ONE ONLINE Internet Service.</p>
-                <p>Your connection information:</p>
-                <p><strong>Customer Name:</strong> {{customerName}}</p>
-                <p><strong>Phone:</strong> {{phone}}</p>
-                <p><strong>IP Address:</strong> {{ipAddress}}</p>
-                <p><strong>Package:</strong> {{packageName}}</p>
-                <p><strong>Area:</strong> {{area}}</p>
-                <p>Thank you for being with us.</p>
-                <p>ONE ONLINE Support Team</p>
-            </div>
-        `
-    }
-};
-
-/* ==========================================
-   APPLICATION STATE
-========================================== */
-
-let templates = {};
-let activeTemplateId = "";
-let currentMode = "visual";
-let isLoading = false;
-let isSaving = false;
-let editorInitialized = false;
-
-/* ==========================================
-   TEMPLATE TYPE
-========================================== */
-
-function templateTypeFor(id) {
-    const key = String(id || "").toUpperCase();
-
-    if (id === "reminder" || key === "TPL_DUE") {
-        return "due";
-    }
-
-    if (id === "payment" || key === "TPL_PAYMENT") {
-        return "payment";
-    }
-
-    if (id === "newline" || key === "TPL_NEW") {
-        return "welcome";
-    }
-
-    return "custom";
+function normalizeHtml(html){
+  const box=document.createElement("div");
+  box.innerHTML=html||"";
+  box.querySelectorAll(".selected,.dragging,.drop-target").forEach(el=>{
+    el.classList.remove("selected","dragging","drop-target");
+  });
+  box.querySelectorAll("[contenteditable]").forEach(el=>el.removeAttribute("contenteditable"));
+  return box.innerHTML.trim();
 }
 
-/* ==========================================
-   SAVE TEMPLATE TO BACKEND
-========================================== */
-
-async function saveRemoteTemplate(id, template) {
-    return apiCall("saveTemplate", {
-        id: id,
-        name: template.name,
-        subject: template.subject || "",
-        body: template.html || "",
-        type: templateTypeFor(id),
-        status: "active"
-    });
+function getCanvasHtml(){
+  const temp=$("emailCanvas").cloneNode(true);
+  temp.querySelectorAll(".selected,.dragging,.drop-target").forEach(el=>{
+    el.classList.remove("selected","dragging","drop-target");
+  });
+  temp.removeAttribute("contenteditable");
+  temp.querySelectorAll("[contenteditable]").forEach(el=>el.removeAttribute("contenteditable"));
+  return temp.innerHTML.trim();
 }
 
-/* ==========================================
-   LOAD TEMPLATES FROM BACKEND
-========================================== */
-
-async function loadRemoteTemplates() {
-    const result = await apiCall("getTemplates", {});
-
-    let remote = Array.isArray(result.templates)
-        ? result.templates
-        : [];
-
-    if (remote.length === 0) {
-        for (const id of Object.keys(defaults)) {
-            await saveRemoteTemplate(id, defaults[id]);
-        }
-
-        const refreshed = await apiCall("getTemplates", {});
-
-        remote = Array.isArray(refreshed.templates)
-            ? refreshed.templates
-            : [];
-    }
-
-    const synced = {};
-
-    remote.forEach(item => {
-        const id = String(
-            item.id ||
-            item.templateId ||
-            ""
-        ).trim();
-
-        if (!id) return;
-
-        synced[id] = {
-            id: id,
-            name: item.name || "Untitled Template",
-            subject: item.subject || "",
-            html: item.body || item.html || "",
-            type: item.type || "custom",
-            status: item.status || "active"
-        };
-    });
-
-    return synced;
+function hasUnsavedChanges(){
+  if(!templates[selected])return false;
+  return $("templateName").value!==templates[selected].name||
+    $("templateSubject").value!==templates[selected].subject||
+    getCanvasHtml()!==normalizeHtml(templates[selected].html);
 }
 
-/* ==========================================
-   TEMPLATE LIST
-========================================== */
-
-function getTemplateListElement() {
-    return (
-        $("#templateList") ||
-        $("#templatesList") ||
-        $(".template-list") ||
-        $(".templates-list")
-    );
+function isBuiltInTemplate(id){
+  return id in defaults||/^TPL_(DUE|PAYMENT|NEW|CUSTOM)$/i.test(String(id||""));
 }
 
-function renderTemplateList() {
-    const container = getTemplateListElement();
+function selectTemplate(id){
+  if(!templates[id])return;
+  selected=id;
+  selectedBlock=null;
+  savedRange=null;
 
-    if (!container) return;
+  const t=templates[id];
+  $("editorTitle").textContent=t.name;
+  $("templateName").value=t.name;
+  $("templateSubject").value=t.subject;
+  $("emailCanvas").innerHTML=t.html;
 
-    const entries = Object.values(templates);
+  makeBlocksDraggable();
+  $("resetBtn").disabled=!(id in defaults);
+  $("deleteBtn").disabled=isBuiltInTemplate(id);
 
-    if (!entries.length) {
-        container.innerHTML = `
-            <div class="empty-state">
-                No templates available.
-            </div>
-        `;
-        return;
-    }
-
-    container.innerHTML = entries.map(template => {
-        const selected =
-            String(template.id) === String(activeTemplateId);
-
-        return `
-            <button
-                type="button"
-                class="template-item ${selected ? "active" : ""}"
-                data-template-id="${escapeHTML(template.id)}"
-            >
-                <span class="template-item-icon">
-                    <i class="fa-regular fa-envelope"></i>
-                </span>
-
-                <span class="template-item-info">
-                    <strong>${escapeHTML(template.name)}</strong>
-                    <small>${escapeHTML(template.subject)}</small>
-                </span>
-
-                <span class="template-item-arrow">
-                    <i class="fa-solid fa-chevron-right"></i>
-                </span>
-            </button>
-        `;
-    }).join("");
-
-    $$(".template-item", container).forEach(button => {
-        button.addEventListener("click", () => {
-            const id = button.dataset.templateId;
-            selectTemplate(id);
-        });
-    });
+  renderList();
+  clearSelection();
+  refreshPreview();
+  setMode("visual");
+  resetHistory();
 }
 
-/* ==========================================
-   EDITOR ELEMENTS
-========================================== */
+function createTemplate(){
+  const name=prompt("Enter your new template name:");
+  if(name===null)return;
+  if(!name.trim()){toast("Template name is required.");return}
 
-function getNameInput() {
-    return (
-        $("#templateName") ||
-        $("#templateTitle") ||
-        $('[name="templateName"]')
-    );
+  const subject=prompt("Enter email subject:","Message from ONE ONLINE");
+  if(subject===null)return;
+
+  const id="custom_"+Date.now();
+
+  templates[id]={
+    name:name.trim(),subject:subject.trim(),
+    html:`
+<div data-block draggable="true" style="background:#087f5b;color:white;padding:25px;text-align:center">
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px">
+    ${wifiIcon}
+    <h2 style="margin:0;color:white">ONE ONLINE</h2>
+  </div>
+  <p>INTERNET SERVICE PROVIDER</p>
+  <p>CUSTOM MESSAGE</p>
+</div>
+<div data-block draggable="true" style="padding:22px;color:#263445">
+  <h2>Dear {{customerName}},</h2>
+  <p>Write your custom email message here...</p>
+</div>
+${footer}`
+  };
+
+  persist();
+  selectTemplate(id);
+  toast("New template created. Edit and Save it.");
 }
 
-function getSubjectInput() {
-    return (
-        $("#templateSubject") ||
-        $("#subject") ||
-        $('[name="subject"]')
-    );
+function clearSelection(){
+  $("emailCanvas").querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
+  selectedBlock=null;
 }
 
-function getHtmlInput() {
-    return (
-        $("#htmlEditor") ||
-        $("#htmlCode") ||
-        $("#sourceEditor") ||
-        $("textarea[name='html']")
-    );
+function selectBlock(block){
+  clearSelection();
+  if(!block)return;
+  selectedBlock=block;
+  block.classList.add("selected");
+
+  const style=getComputedStyle(block);
+  $("bgColor").value=toHex(style.backgroundColor)||"#ffffff";
+  $("textAlign").value=style.textAlign||"left";
 }
 
-function getVisualEditor() {
-    return (
-        $("#visualEditor") ||
-        $("#emailEditor") ||
-        $("#editorCanvas") ||
-        $(".visual-editor")
-    );
+function toHex(color){
+  if(!color||color==="transparent"||color==="rgba(0, 0, 0, 0)")return null;
+  const nums=color.match(/\d+/g);
+  if(!nums||nums.length<3)return null;
+  return "#"+nums.slice(0,3).map(n=>Number(n).toString(16).padStart(2,"0")).join("");
 }
 
-function getPreviewFrame() {
-    return (
-        $("#previewFrame") ||
-        $("#emailPreview") ||
-        $("iframe.preview-frame")
-    );
+$("emailCanvas").addEventListener("click",e=>{
+  const block=e.target.closest("[data-block]");
+  if(block&&$("emailCanvas").contains(block))selectBlock(block);
+});
+
+function saveSelection(){
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount)return;
+  const range=sel.getRangeAt(0);
+  if(!$("emailCanvas").contains(range.commonAncestorContainer))return;
+
+  savedRange=range.cloneRange();
+  let node=range.commonAncestorContainer;
+  if(node.nodeType===3)node=node.parentElement;
+  lastSelectionBlock=node.closest("[data-block]");
 }
 
-/* ==========================================
-   READ CURRENT TEMPLATE
-========================================== */
-
-function readEditorTemplate() {
-    const nameInput = getNameInput();
-    const subjectInput = getSubjectInput();
-    const htmlInput = getHtmlInput();
-    const visualEditor = getVisualEditor();
-
-    let html = "";
-
-    if (currentMode === "source" && htmlInput) {
-        html = htmlInput.value;
-    } else if (visualEditor) {
-        html = visualEditor.innerHTML;
-    } else if (htmlInput) {
-        html = htmlInput.value;
-    }
-
-    return {
-        id: activeTemplateId,
-        name: nameInput ? safeText(nameInput.value) : "",
-        subject: subjectInput ? safeText(subjectInput.value) : "",
-        html: html
-    };
-}
-
-/* ==========================================
-   WRITE TEMPLATE TO EDITOR
-========================================== */
-
-function writeEditorTemplate(template) {
-    if (!template) return;
-
-    const nameInput = getNameInput();
-    const subjectInput = getSubjectInput();
-    const htmlInput = getHtmlInput();
-    const visualEditor = getVisualEditor();
-
-    if (nameInput) {
-        nameInput.value = template.name || "";
-    }
-
-    if (subjectInput) {
-        subjectInput.value = template.subject || "";
-    }
-
-    if (htmlInput) {
-        htmlInput.value = template.html || "";
-    }
-
-    if (visualEditor) {
-        visualEditor.innerHTML = template.html || "";
-    }
-
-    updatePreview();
-    updateCharacterCount();
-}
-
-/* ==========================================
-   SAVE CURRENT EDITOR STATE
-========================================== */
-
-function storeCurrentEditor() {
-    if (!activeTemplateId) return;
-
-    const data = readEditorTemplate();
-
-    if (!data.name) return;
-
-    templates[activeTemplateId] = {
-        ...templates[activeTemplateId],
-        ...data
-    };
-}
-
-/* ==========================================
-   SELECT TEMPLATE
-========================================== */
-
-function selectTemplate(id) {
-    if (!templates[id]) return;
-
-    storeCurrentEditor();
-
-    activeTemplateId = id;
-
-    writeEditorTemplate(templates[id]);
-
-    renderTemplateList();
-
-    updateActiveTemplateLabel();
-}
-
-/* ==========================================
-   ACTIVE TEMPLATE LABEL
-========================================== */
-
-function updateActiveTemplateLabel() {
-    const template = templates[activeTemplateId];
-
-    if (!template) return;
-
-    setText("#activeTemplateName", template.name);
-    setText("#currentTemplateName", template.name);
-}
-
-/* ==========================================
-   CREATE NEW TEMPLATE
-========================================== */
-
-function createNewTemplate() {
-    storeCurrentEditor();
-
-    const id = "custom_" + Date.now();
-
-    const template = {
-        id: id,
-        name: "New Template",
-        subject: "",
-        html: `
-            <div style="font-family:Arial,sans-serif;padding:25px">
-                <h2>ONE ONLINE</h2>
-                <p>Hello {{customerName}},</p>
-                <p>Write your email content here.</p>
-                <p>ONE ONLINE Support Team</p>
-            </div>
-        `,
-        type: "custom",
-        status: "active"
-    };
-
-    templates[id] = template;
-
-    activeTemplateId = id;
-
-    writeEditorTemplate(template);
-
-    renderTemplateList();
-
-    updateActiveTemplateLabel();
-
-    showToast("New template তৈরি হয়েছে। Save চাপুন।");
-}
-
-/* ==========================================
-   DELETE TEMPLATE
-========================================== */
-
-function deleteCurrentTemplate() {
-    if (!activeTemplateId) return;
-
-    const id = activeTemplateId;
-
-    if (
-        id === "reminder" ||
-        id === "payment" ||
-        id === "newline" ||
-        id.toUpperCase() === "TPL_DUE" ||
-        id.toUpperCase() === "TPL_PAYMENT" ||
-        id.toUpperCase() === "TPL_NEW"
-    ) {
-        showToast(
-            "Default template delete করা যাবে না।",
-            "error"
-        );
-        return;
-    }
-
-    const confirmed = window.confirm(
-        "এই template টি delete করতে চান?"
-    );
-
-    if (!confirmed) return;
-
-    /*
-       Backend-এর deleteTemplate action নিশ্চিতভাবে
-       যুক্ত না থাকায় এখানে delete request পাঠানো হচ্ছে না।
-    */
-
-    showToast(
-        "Custom template delete action এখনো backend-এ যুক্ত নেই। ভুলভাবে delete request পাঠানো হয়নি।",
-        "error"
-    );
-}
-
-/* ==========================================
-   SAVE ALL TEMPLATES
-========================================== */
-
-async function saveAllTemplates() {
-    if (isSaving) return;
-
-    storeCurrentEditor();
-
-    const entries = Object.values(templates);
-
-    if (!entries.length) {
-        showToast("কোনো template পাওয়া যায়নি।", "error");
-        return;
-    }
-
-    isSaving = true;
-
-    const saveButton = (
-        $("#saveTemplateBtn") ||
-        $("#saveAllBtn") ||
-        $("#saveBtn")
-    );
-
-    const originalText = saveButton
-        ? saveButton.innerHTML
-        : "";
-
-    if (saveButton) {
-        saveButton.disabled = true;
-        saveButton.innerHTML =
-            '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
-    }
-
-    try {
-        for (const template of entries) {
-            if (!template.name) {
-                throw new Error(
-                    "প্রতিটি template-এর নাম দিতে হবে।"
-                );
-            }
-
-            await saveRemoteTemplate(
-                template.id,
-                template
-            );
-        }
-
-        showToast("সব template সফলভাবে Save হয়েছে।");
-
-        await refreshTemplatesFromBackend(false);
-
-    } catch (error) {
-        console.error("Template save error:", error);
-
-        showToast(
-            error.message || "Template save করা যায়নি।",
-            "error"
-        );
-
-    } finally {
-        isSaving = false;
-
-        if (saveButton) {
-            saveButton.disabled = false;
-            saveButton.innerHTML = originalText || "Save";
-        }
-    }
-}
-
-/* ==========================================
-   REFRESH TEMPLATES
-========================================== */
-
-async function refreshTemplatesFromBackend(showMessage = true) {
-    if (isLoading) return;
-
-    isLoading = true;
-
-    try {
-        const remote = await loadRemoteTemplates();
-
-        if (Object.keys(remote).length) {
-            templates = remote;
-
-            if (!templates[activeTemplateId]) {
-                activeTemplateId =
-                    Object.keys(templates)[0];
-            }
-
-            renderTemplateList();
-
-            if (activeTemplateId) {
-                writeEditorTemplate(
-                    templates[activeTemplateId]
-                );
-            }
-
-            updateActiveTemplateLabel();
-        }
-
-        if (showMessage) {
-            showToast("Templates refresh হয়েছে।");
-        }
-
-    } catch (error) {
-        console.error("Template load error:", error);
-
-        if (showMessage) {
-            showToast(
-                error.message || "Template load করা যায়নি।",
-                "error"
-            );
-        }
-
-    } finally {
-        isLoading = false;
-    }
-}
-
-/* ==========================================
-   PREVIEW
-========================================== */
-
-function updatePreview() {
-    const frame = getPreviewFrame();
-
-    if (!frame) return;
-
-    const data = readEditorTemplate();
-
-    const previewHTML = replacePlaceholders(
-        data.html || ""
-    );
-
-    const documentHTML = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <style>
-                * {
-                    box-sizing: border-box;
-                }
-
-                body {
-                    margin: 0;
-                    padding: 18px;
-                    background: #ffffff;
-                    color: #222222;
-                    font-family: Arial, sans-serif;
-                }
-
-                img {
-                    max-width: 100%;
-                    height: auto;
-                }
-
-                table {
-                    max-width: 100%;
-                }
-            </style>
-        </head>
-        <body>
-            ${previewHTML}
-        </body>
-        </html>
-    `;
-
-    frame.srcdoc = documentHTML;
-}
-
-/* ==========================================
-   PREVIEW BUTTON
-========================================== */
-
-function openPreview() {
-    storeCurrentEditor();
-    updatePreview();
-
-    const previewSection = (
-        $("#previewSection") ||
-        $(".preview-section") ||
-        $("#previewPanel")
-    );
-
-    if (previewSection) {
-        previewSection.classList.add("active");
-        previewSection.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest"
-        });
-    }
-}
-
-/* ==========================================
-   VISUAL / SOURCE MODE
-========================================== */
-
-function setEditorMode(mode) {
-    storeCurrentEditor();
-
-    currentMode = mode;
-
-    const visualEditor = getVisualEditor();
-    const htmlInput = getHtmlInput();
-
-    const visualButton = (
-        $("#visualModeBtn") ||
-        $('[data-mode="visual"]')
-    );
-
-    const sourceButton = (
-        $("#sourceModeBtn") ||
-        $('[data-mode="source"]')
-    );
-
-    if (mode === "source") {
-        if (visualEditor && htmlInput) {
-            htmlInput.value = visualEditor.innerHTML;
-        }
-
-        if (visualEditor) {
-            visualEditor.style.display = "none";
-        }
-
-        if (htmlInput) {
-            htmlInput.style.display = "block";
-        }
-
-        if (visualButton) {
-            visualButton.classList.remove("active");
-        }
-
-        if (sourceButton) {
-            sourceButton.classList.add("active");
-        }
-
-    } else {
-        if (visualEditor && htmlInput) {
-            visualEditor.innerHTML = htmlInput.value;
-        }
-
-        if (visualEditor) {
-            visualEditor.style.display = "block";
-        }
-
-        if (htmlInput) {
-            htmlInput.style.display = "none";
-        }
-
-        if (sourceButton) {
-            sourceButton.classList.remove("active");
-        }
-
-        if (visualButton) {
-            visualButton.classList.add("active");
-        }
-    }
-
-    updatePreview();
-}
-
-/* ==========================================
-   INSERT HTML BLOCK
-========================================== */
-
-function insertHTMLBlock(html) {
-    const visualEditor = getVisualEditor();
-    const htmlInput = getHtmlInput();
-
-    if (currentMode === "source" && htmlInput) {
-        const start = htmlInput.selectionStart;
-        const end = htmlInput.selectionEnd;
-
-        htmlInput.value =
-            htmlInput.value.substring(0, start) +
-            html +
-            htmlInput.value.substring(end);
-
-        htmlInput.focus();
-
-    } else if (visualEditor) {
-        visualEditor.focus();
-
-        document.execCommand(
-            "insertHTML",
-            false,
-            html
-        );
-    }
-
-    storeCurrentEditor();
-    updatePreview();
-}
-
-/* ==========================================
-   INSERT PLACEHOLDER
-========================================== */
-
-function insertPlaceholder(name) {
-    const placeholder = "{{" + name + "}}";
-
-    const htmlInput = getHtmlInput();
-    const visualEditor = getVisualEditor();
-
-    if (currentMode === "source" && htmlInput) {
-        const start = htmlInput.selectionStart;
-        const end = htmlInput.selectionEnd;
-
-        htmlInput.value =
-            htmlInput.value.substring(0, start) +
-            placeholder +
-            htmlInput.value.substring(end);
-
-        htmlInput.focus();
-
-        const position = start + placeholder.length;
-
-        htmlInput.setSelectionRange(
-            position,
-            position
-        );
-
-    } else if (visualEditor) {
-        visualEditor.focus();
-
-        document.execCommand(
-            "insertText",
-            false,
-            placeholder
-        );
-    }
-
-    storeCurrentEditor();
-    updatePreview();
-
-    showToast("Placeholder insert হয়েছে।");
-}
-
-/* ==========================================
-   DRAG & DROP BLOCKS
-========================================== */
-
-function initializeDragDrop() {
-    const blocks = $$("[data-block]");
-
-    blocks.forEach(block => {
-        block.setAttribute("draggable", "true");
-
-        block.addEventListener("dragstart", event => {
-            const html =
-                block.dataset.html ||
-                block.dataset.block ||
-                block.innerHTML;
-
-            event.dataTransfer.setData(
-                "text/html",
-                html
-            );
-        });
-    });
-
-    const editor = getVisualEditor();
-
-    if (!editor) return;
-
-    editor.addEventListener("dragover", event => {
-        event.preventDefault();
-        editor.classList.add("drag-over");
-    });
-
-    editor.addEventListener("dragleave", () => {
-        editor.classList.remove("drag-over");
-    });
-
-    editor.addEventListener("drop", event => {
-        event.preventDefault();
-
-        editor.classList.remove("drag-over");
-
-        const html = event.dataTransfer.getData("text/html");
-
-        if (html) {
-            insertHTMLBlock(html);
-        }
-    });
-}
-
-/* ==========================================
-   CHARACTER COUNT
-========================================== */
-
-function updateCharacterCount() {
-    const data = readEditorTemplate();
-
-    const counter = (
-        $("#htmlCharCount") ||
-        $("#characterCount") ||
-        $("#charCount")
-    );
-
-    if (counter) {
-        counter.textContent =
-            (data.html || "").length + " characters";
-    }
-}
-
-/* ==========================================
-   THEME
-========================================== */
-
-function applyTheme(theme) {
-    const isLight = theme === "light";
-
-    document.documentElement.dataset.theme =
-        isLight ? "light" : "dark";
-
-    document.body.classList.toggle(
-        "light",
-        isLight
-    );
-
-    document.body.classList.toggle(
-        "dark",
-        !isLight
-    );
-
-    const themeIcon = $("#themeToggle i");
-
-    if (themeIcon) {
-        themeIcon.className = isLight
-            ? "fa-solid fa-moon"
-            : "fa-solid fa-sun";
-    }
-}
-
-function getCurrentTheme() {
-    try {
-        if (
-            window.parent &&
-            window.parent !== window
-        ) {
-            const parentTheme =
-                window.parent.document.documentElement.dataset.theme;
-
-            if (parentTheme === "light" || parentTheme === "dark") {
-                return parentTheme;
-            }
-
-            if (
-                window.parent.document.body.classList.contains("light")
-            ) {
-                return "light";
-            }
-        }
-    } catch (error) {}
-
-    try {
-        return localStorage.getItem(THEME_KEY) || "dark";
-    } catch (error) {
-        return "dark";
-    }
-}
-
-function toggleTheme() {
-    const nextTheme =
-        getCurrentTheme() === "dark"
-            ? "light"
-            : "dark";
-
-    applyTheme(nextTheme);
-
-    try {
-        localStorage.setItem(THEME_KEY, nextTheme);
-    } catch (error) {}
-
-    try {
-        if (
-            window.parent &&
-            window.parent !== window
-        ) {
-            window.parent.postMessage({
-                type: "ONE_ONLINE_THEME_CHANGE",
-                theme: nextTheme
-            }, "*");
-        }
-    } catch (error) {}
-}
-
-function initializeTheme() {
-    applyTheme(getCurrentTheme());
-
-    window.addEventListener("message", event => {
-        const data = event.data;
-
-        if (!data || typeof data !== "object") return;
-
-        if (
-            data.type === "ONE_ONLINE_THEME_CHANGE" &&
-            (data.theme === "light" || data.theme === "dark")
-        ) {
-            applyTheme(data.theme);
-
-            try {
-                localStorage.setItem(
-                    THEME_KEY,
-                    data.theme
-                );
-            } catch (error) {}
-        }
-    });
-}
-
-/* ==========================================
-   BUTTON EVENTS
-========================================== */
-
-function bindClick(selectors, callback) {
-    selectors.forEach(selector => {
-        $$(selector).forEach(element => {
-            element.addEventListener("click", event => {
-                event.preventDefault();
-                callback(event);
-            });
-        });
-    });
-}
-
-function initializeButtons() {
-    bindClick(
-        [
-            "#saveTemplateBtn",
-            "#saveAllBtn",
-            "#saveBtn",
-            "[data-action='save']"
-        ],
-        saveAllTemplates
-    );
-
-    bindClick(
-        [
-            "#newTemplateBtn",
-            "#addTemplateBtn",
-            "[data-action='new-template']"
-        ],
-        createNewTemplate
-    );
-
-    bindClick(
-        [
-            "#deleteTemplateBtn",
-            "[data-action='delete-template']"
-        ],
-        deleteCurrentTemplate
-    );
-
-    bindClick(
-        [
-            "#refreshTemplatesBtn",
-            "[data-action='refresh']"
-        ],
-        () => refreshTemplatesFromBackend(true)
-    );
-
-    bindClick(
-        [
-            "#previewBtn",
-            "#showPreviewBtn",
-            "[data-action='preview']"
-        ],
-        openPreview
-    );
-
-    bindClick(
-        [
-            "#visualModeBtn",
-            "[data-mode='visual']"
-        ],
-        () => setEditorMode("visual")
-    );
-
-    bindClick(
-        [
-            "#sourceModeBtn",
-            "[data-mode='source']"
-        ],
-        () => setEditorMode("source")
-    );
-
-    bindClick(
-        [
-            "#themeToggle",
-            "#themeToggleBtn",
-            "[data-action='theme']"
-        ],
-        toggleTheme
-    );
-}
-
-/* ==========================================
-   PLACEHOLDER BUTTON EVENTS
-========================================== */
-
-function initializePlaceholders() {
-    $$("[data-placeholder]").forEach(button => {
-        button.addEventListener("click", () => {
-            insertPlaceholder(
-                button.dataset.placeholder
-            );
-        });
-    });
-}
-
-/* ==========================================
-   EDITOR INPUT EVENTS
-========================================== */
-
-function initializeEditorEvents() {
-    const nameInput = getNameInput();
-    const subjectInput = getSubjectInput();
-    const htmlInput = getHtmlInput();
-    const visualEditor = getVisualEditor();
-
-    [nameInput, subjectInput, htmlInput].forEach(element => {
-        if (!element) return;
-
-        element.addEventListener("input", () => {
-            storeCurrentEditor();
-            updatePreview();
-            updateCharacterCount();
-            renderTemplateList();
-        });
-    });
-
-    if (visualEditor) {
-        visualEditor.addEventListener("input", () => {
-            storeCurrentEditor();
-            updatePreview();
-            updateCharacterCount();
-        });
-
-        visualEditor.setAttribute(
-            "contenteditable",
-            "true"
-        );
-    }
-}
-
-/* ==========================================
-   BLOCK BUTTON EVENTS
-========================================== */
-
-function initializeBlockButtons() {
-    $$("[data-insert-block]").forEach(button => {
-        button.addEventListener("click", () => {
-            const type = button.dataset.insertBlock;
-
-            const blocks = {
-                heading: `
-                    <h2 style="font-family:Arial">
-                        Heading
-                    </h2>
-                `,
-
-                paragraph: `
-                    <p style="font-family:Arial">
-                        Write your message here.
-                    </p>
-                `,
-
-                button: `
-                    <a href="#"
-                       style="
-                         display:inline-block;
-                         background:#2563eb;
-                         color:#ffffff;
-                         padding:12px 22px;
-                         border-radius:6px;
-                         text-decoration:none;
-                         font-family:Arial;
-                       ">
-                       Click Here
-                    </a>
-                `,
-
-                divider: `
-                    <hr style="
-                        border:0;
-                        border-top:1px solid #dddddd;
-                        margin:20px 0;
-                    ">
-                `,
-
-                spacer: `
-                    <div style="height:25px"></div>
-                `,
-
-                image: `
-                    <img
-                        src="https://placehold.co/600x200"
-                        alt="Image"
-                        style="max-width:100%;height:auto"
-                    >
-                `,
-
-                customer: `
-                    <p>
-                        Customer: {{customerName}}
-                    </p>
-                `,
-
-                bill: `
-                    <p>
-                        Bill Amount: ৳{{billAmount}}
-                    </p>
-                `,
-
-                due: `
-                    <p>
-                        Due Amount: ৳{{dueAmount}}
-                    </p>
-                `,
-
-                total: `
-                    <h3>
-                        Total Payable: ৳{{totalPayable}}
-                    </h3>
-                `
-            };
-
-            if (blocks[type]) {
-                insertHTMLBlock(blocks[type]);
-            }
-        });
-    });
-}
-
-/* ==========================================
-   SEARCH TEMPLATE
-========================================== */
-
-function initializeTemplateSearch() {
-    const searchInput = (
-        $("#templateSearch") ||
-        $("#searchTemplates")
-    );
-
-    if (!searchInput) return;
-
-    searchInput.addEventListener("input", () => {
-        const query = searchInput.value
-            .trim()
-            .toLowerCase();
-
-        $$(".template-item").forEach(item => {
-            const text = item.textContent.toLowerCase();
-
-            item.style.display =
-                text.includes(query) ? "" : "none";
-        });
-    });
-}
-
-/* ==========================================
-   TEMPLATE NAME VALIDATION
-========================================== */
-
-function validateTemplate(template) {
-    if (!template.name) {
-        showToast(
-            "Template name দিতে হবে।",
-            "error"
-        );
-
-        return false;
-    }
-
-    if (!template.subject) {
-        showToast(
-            "Email subject দিতে হবে।",
-            "error"
-        );
-
-        return false;
-    }
-
-    if (!template.html) {
-        showToast(
-            "Email content খালি রাখা যাবে না।",
-            "error"
-        );
-
-        return false;
-    }
-
+function restoreSelection(){
+  if(!savedRange)return false;
+  const sel=window.getSelection();
+  if(!sel)return false;
+  try{
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
     return true;
+  }catch(e){return false}
 }
 
-/* ==========================================
-   SAVE CURRENT TEMPLATE
-========================================== */
+$("emailCanvas").addEventListener("mouseup",saveSelection);
+$("emailCanvas").addEventListener("keyup",saveSelection);
+$("emailCanvas").addEventListener("input",()=>{
+  saveSelection();
+  refreshPreview();
+  scheduleHistory();
+});
 
-async function saveCurrentTemplate() {
-    storeCurrentEditor();
+document.addEventListener("selectionchange",()=>{
+  const sel=window.getSelection();
+  if(sel&&sel.rangeCount){
+    const range=sel.getRangeAt(0);
+    if($("emailCanvas").contains(range.commonAncestorContainer))saveSelection();
+  }
+});
 
-    const template = templates[activeTemplateId];
+function applyInlineStyle(property,value){
+  if(!restoreSelection()){
+    toast("আগে লেখার অংশ Mouse দিয়ে Select করুন।");
+    return;
+  }
 
-    if (!template) {
-        showToast("Template পাওয়া যায়নি।", "error");
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount)return;
+  const range=sel.getRangeAt(0);
+  if(range.collapsed){toast("একটি লেখা Select করুন।");return}
+
+  const span=document.createElement("span");
+  span.style[property]=value;
+
+  try{
+    const contents=range.extractContents();
+    span.appendChild(contents);
+    range.insertNode(span);
+
+    const newRange=document.createRange();
+    newRange.selectNodeContents(span);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    savedRange=newRange.cloneRange();
+
+    refreshPreview();
+    scheduleHistory();
+  }catch(e){
+    console.error(e);
+    toast("এই লেখার Style পরিবর্তন করা যায়নি।");
+  }
+}
+
+function applyTextFormat(command){
+  if(!restoreSelection()){
+    toast("আগে লেখার অংশ Select করুন।");
+    return;
+  }
+
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount||sel.getRangeAt(0).collapsed){
+    toast("একটি লেখা Select করুন।");
+    return;
+  }
+
+  document.execCommand(command,false,null);
+  saveSelection();
+  refreshPreview();
+  scheduleHistory();
+}
+
+$("textColor").addEventListener("input",e=>applyInlineStyle("color",e.target.value));
+$("highlightColor").addEventListener("input",e=>applyInlineStyle("backgroundColor",e.target.value));
+$("fontSize").addEventListener("change",e=>applyInlineStyle("fontSize",e.target.value+"px"));
+$("boldBtn").addEventListener("click",()=>applyTextFormat("bold"));
+$("italicBtn").addEventListener("click",()=>applyTextFormat("italic"));
+$("underlineBtn").addEventListener("click",()=>applyTextFormat("underline"));
+
+$("clearFormat").addEventListener("click",()=>{
+  if(!restoreSelection()){
+    toast("আগে লেখার অংশ Select করুন।");
+    return;
+  }
+  const sel=window.getSelection();
+  if(!sel||!sel.rangeCount||sel.getRangeAt(0).collapsed){
+    toast("একটি লেখা Select করুন।");
+    return;
+  }
+  document.execCommand("removeFormat",false,null);
+  saveSelection();
+  refreshPreview();
+  scheduleHistory();
+});
+
+$("bgColor").addEventListener("input",e=>{
+  if(!selectedBlock){toast("আগে একটি Block Select করুন।");return}
+  selectedBlock.style.backgroundColor=e.target.value;
+  refreshPreview();
+  scheduleHistory();
+});
+
+$("textAlign").addEventListener("change",e=>{
+  if(!selectedBlock){toast("আগে একটি Block Select করুন।");return}
+  selectedBlock.style.textAlign=e.target.value;
+  refreshPreview();
+  scheduleHistory();
+});
+
+function makeBlocksDraggable(){
+  $("emailCanvas").querySelectorAll("[data-block]").forEach(block=>{
+    block.setAttribute("draggable","true");
+  });
+}
+
+$("emailCanvas").addEventListener("dragstart",e=>{
+  const block=e.target.closest("[data-block]");
+  if(!block)return;
+  dragBlock=block;
+  block.classList.add("dragging");
+  e.dataTransfer.effectAllowed="move";
+});
+
+$("emailCanvas").addEventListener("dragover",e=>{
+  if(!dragBlock)return;
+  e.preventDefault();
+  const target=e.target.closest("[data-block]");
+  $("emailCanvas").querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target"));
+  if(target&&target!==dragBlock)target.classList.add("drop-target");
+});
+
+$("emailCanvas").addEventListener("drop",e=>{
+  if(!dragBlock)return;
+  e.preventDefault();
+  const target=e.target.closest("[data-block]");
+
+  if(target&&target!==dragBlock){
+    const rect=target.getBoundingClientRect();
+    const after=e.clientY>rect.top+rect.height/2;
+    target.parentNode.insertBefore(dragBlock,after?target.nextSibling:target);
+  }else if(!target){
+    $("emailCanvas").appendChild(dragBlock);
+  }
+
+  finishDrag();
+  selectBlock(dragBlock);
+  refreshPreview();
+  scheduleHistory();
+});
+
+$("emailCanvas").addEventListener("dragend",finishDrag);
+
+function finishDrag(){
+  if(dragBlock)dragBlock.classList.remove("dragging");
+  $("emailCanvas").querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target"));
+  dragBlock=null;
+}
+
+function addBlock(html){
+  const temp=document.createElement("div");
+  temp.innerHTML=html.trim();
+  const block=temp.firstElementChild;
+  if(!block)return;
+
+  block.setAttribute("data-block","");
+  block.setAttribute("draggable","true");
+
+  if(selectedBlock&&selectedBlock.parentNode){
+    selectedBlock.parentNode.insertBefore(block,selectedBlock.nextSibling);
+  }else{
+    $("emailCanvas").appendChild(block);
+  }
+
+  selectBlock(block);
+  refreshPreview();
+  scheduleHistory();
+}
+
+$("addHeading").addEventListener("click",()=>{
+  addBlock('<div data-block style="padding:15px;color:#263445"><h2>New Heading</h2></div>');
+});
+
+$("addText").addEventListener("click",()=>{
+  addBlock('<div data-block style="padding:12px;color:#263445"><p>Write your text here...</p></div>');
+});
+
+$("addButton").addEventListener("click",()=>{
+  const text=prompt("Button text:","Contact Support");
+  if(text===null)return;
+  const url=prompt("Button URL:","https://example.com");
+  if(url===null)return;
+
+  addBlock(
+    '<div data-block style="padding:18px;text-align:center">'+
+    '<a href="'+escapeHtml(url)+'" style="display:inline-block;background:#087f5b;color:white;text-decoration:none;padding:12px 22px;border-radius:7px;font-weight:bold">'+
+    escapeHtml(text)+'</a></div>'
+  );
+});
+
+$("addDivider").addEventListener("click",()=>{
+  addBlock('<div data-block style="padding:12px 0"><hr style="border:0;border-top:1px solid #dddddd"></div>');
+});
+
+$("addImage").addEventListener("click",()=>{
+  const url=prompt("Enter publicly accessible image URL:");
+  if(!url)return;
+  addBlock(
+    '<div data-block style="padding:15px;text-align:center">'+
+    '<img src="'+escapeHtml(url)+'" alt="Email Image" style="max-width:100%;height:auto">'+
+    '</div>'
+  );
+});
+
+$("deleteBlock").addEventListener("click",()=>{
+  if(!selectedBlock){toast("Select a block first.");return}
+  if(!confirm("Delete the selected block?"))return;
+  selectedBlock.remove();
+  selectedBlock=null;
+  refreshPreview();
+  scheduleHistory();
+  toast("Block deleted.");
+});
+
+$("moveUp").addEventListener("click",()=>{
+  if(!selectedBlock)return toast("Select a block first.");
+  const previous=selectedBlock.previousElementSibling;
+  if(previous){
+    selectedBlock.parentNode.insertBefore(selectedBlock,previous);
+    refreshPreview();
+    scheduleHistory();
+  }
+});
+
+$("moveDown").addEventListener("click",()=>{
+  if(!selectedBlock)return toast("Select a block first.");
+  const next=selectedBlock.nextElementSibling;
+  if(next){
+    selectedBlock.parentNode.insertBefore(next,selectedBlock);
+    refreshPreview();
+    scheduleHistory();
+  }
+});
+
+document.querySelectorAll(".token").forEach(token=>{
+  token.addEventListener("click",()=>{
+    const value=token.dataset.token;
+
+    if(restoreSelection()){
+      const sel=window.getSelection();
+      if(sel&&sel.rangeCount){
+        const range=sel.getRangeAt(0);
+        range.deleteContents();
+        const node=document.createTextNode(value);
+        range.insertNode(node);
+        range.setStartAfter(node);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        saveSelection();
+        refreshPreview();
+        scheduleHistory();
         return;
+      }
     }
 
-    if (!validateTemplate(template)) return;
-
-    try {
-        await saveRemoteTemplate(
-            activeTemplateId,
-            template
-        );
-
-        showToast("Template Save হয়েছে।");
-
-    } catch (error) {
-        showToast(
-            error.message || "Save করা যায়নি।",
-            "error"
-        );
-    }
-}
-
-/* ==========================================
-   RESET CURRENT TEMPLATE
-========================================== */
-
-function resetCurrentTemplate() {
-    if (!activeTemplateId) return;
-
-    const confirmed = window.confirm(
-        "বর্তমান editor-এর পরিবর্তন reset করতে চান?"
-    );
-
-    if (!confirmed) return;
-
-    const original = templates[activeTemplateId];
-
-    if (!original) return;
-
-    writeEditorTemplate(original);
-
-    showToast("Editor reset হয়েছে।");
-}
-
-/* ==========================================
-   EXPORT HTML
-========================================== */
-
-function exportCurrentTemplate() {
-    storeCurrentEditor();
-
-    const template = templates[activeTemplateId];
-
-    if (!template) return;
-
-    const content = template.html || "";
-
-    const blob = new Blob(
-        [content],
-        { type: "text/html;charset=utf-8" }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-
-    link.download =
-        (template.name || "email-template")
-            .replace(/[^a-z0-9-_]/gi, "-")
-            .toLowerCase() +
-        ".html";
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    URL.revokeObjectURL(url);
-}
-
-/* ==========================================
-   IMPORT HTML
-========================================== */
-
-function importTemplateFile(file) {
-    if (!file) return;
-
-    if (
-        !file.name.toLowerCase().endsWith(".html") &&
-        !file.name.toLowerCase().endsWith(".htm")
-    ) {
-        showToast(
-            "শুধু HTML file import করা যাবে।",
-            "error"
-        );
-
-        return;
+    if(selectedBlock){
+      selectedBlock.appendChild(document.createTextNode(" "+value));
+    }else{
+      $("templateSubject").value+=" "+value;
     }
 
-    const reader = new FileReader();
+    refreshPreview();
+    scheduleHistory();
+    toast("Placeholder inserted.");
+  });
+});
 
-    reader.onload = () => {
-        const html = String(reader.result || "");
+function sample(html){
+  const values={
+    "{{customerName}}":"Demo Customer",
+    "{{phone}}":"+8801700000000",
+    "{{email}}":"customer@example.com",
+    "{{ipAddress}}":"10.10.10.25",
+    "{{packageName}}":"30 Mbps",
+    "{{billAmount}}":"800",
+    "{{billingDate}}":"10 Dec 2026",
+    "{{dueDate}}":"15 Dec 2026",
+    "{{companyName}}":"ONE ONLINE",
+    "{{paymentAmount}}":"800",
+    "{{paymentDate}}":"10 Dec 2026",
+    "{{transactionId}}":"TXN-DEMO-001",
+    "{{connectionDate}}":"10 Dec 2026",
+    "{{serviceArea}}":"Chattogram",
+    "{{area}}":"Chattogram",
+    "{{address}}":"Demo Customer Address",
+    "{{dueAmount}}":"500",
+    "{{totalPayable}}":"1300",
+    "{{paymentMethod}}":"Cash"
+  };
 
-        const template = readEditorTemplate();
-
-        template.html = html;
-
-        templates[activeTemplateId] = template;
-
-        writeEditorTemplate(template);
-
-        showToast("HTML import হয়েছে। এখন Save করুন।");
-    };
-
-    reader.onerror = () => {
-        showToast("File read করা যায়নি।", "error");
-    };
-
-    reader.readAsText(file);
+  Object.entries(values).forEach(([key,value])=>{
+    html=html.split(key).join(value);
+  });
+  return html;
 }
 
-/* ==========================================
-   IMPORT / EXPORT EVENTS
-========================================== */
-
-function initializeImportExport() {
-    const exportButton = (
-        $("#exportTemplateBtn") ||
-        "[data-action='export']"
-    );
-
-    bindClick(
-        Array.isArray(exportButton)
-            ? exportButton
-            : [exportButton],
-        exportCurrentTemplate
-    );
-
-    const importInput = $("#importTemplateInput");
-
-    if (importInput) {
-        importInput.addEventListener("change", event => {
-            const file = event.target.files[0];
-
-            importTemplateFile(file);
-
-            event.target.value = "";
-        });
-    }
+function buildEmailDocument(body){
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body style="margin:0;padding:20px;background:#f3f6f8;font-family:Arial,sans-serif">
+<div style="max-width:650px;margin:auto;background:#ffffff;overflow:hidden">
+${body}
+</div>
+</body>
+</html>`;
 }
 
-/* ==========================================
-   KEYBOARD SHORTCUTS
-========================================== */
+function refreshPreview(){
+  const html=getCanvasHtml();
+  $("previewFrame").srcdoc=buildEmailDocument(sample(html));
+}
 
-function initializeKeyboardShortcuts() {
-    document.addEventListener("keydown", event => {
-        const isMac =
-            navigator.platform.toUpperCase().includes("MAC");
+function setMode(mode){
+  $("visualPanel").classList.toggle("hidden",mode!=="visual");
+  $("sourcePanel").classList.toggle("hidden",mode!=="source");
+  $("previewPanel").classList.toggle("hidden",mode!=="preview");
 
-        const modifier = isMac
-            ? event.metaKey
-            : event.ctrlKey;
+  ["visualMode","sourceMode","previewMode"].forEach(id=>{
+    $(id).classList.remove("active","primary");
+  });
 
-        if (!modifier) return;
+  const active={visual:"visualMode",source:"sourceMode",preview:"previewMode"}[mode];
+  $(active).classList.add("active","primary");
 
-        if (event.key.toLowerCase() === "s") {
-            event.preventDefault();
-            saveAllTemplates();
-        }
+  if(mode==="source")$("sourceHtml").value=getCanvasHtml();
+  if(mode==="preview")refreshPreview();
+}
 
-        if (event.key.toLowerCase() === "p") {
-            event.preventDefault();
-            openPreview();
-        }
+$("visualMode").addEventListener("click",()=>setMode("visual"));
+$("sourceMode").addEventListener("click",()=>setMode("source"));
+$("previewMode").addEventListener("click",()=>setMode("preview"));
+
+$("applySource").addEventListener("click",()=>{
+  const source=$("sourceHtml").value;
+  $("emailCanvas").innerHTML=source;
+  makeBlocksDraggable();
+  clearSelection();
+  savedRange=null;
+  refreshPreview();
+  setMode("visual");
+  scheduleHistory();
+  toast("HTML updated in Visual Editor.");
+});
+
+$("templateName").addEventListener("input",()=>{
+  $("editorTitle").textContent=$("templateName").value||"Email Template";
+  scheduleHistory();
+});
+$("templateSubject").addEventListener("input",scheduleHistory);
+
+async function saveCurrent(){
+  const name=$("templateName").value.trim();
+  if(!name){toast("Template name is required.");return}
+
+  if(!selected){
+    toast("Please select or create a template first.");
+    return;
+  }
+
+  const updated={
+    name:name,
+    subject:$("templateSubject").value.trim(),
+    html:getCanvasHtml()
+  };
+
+  const buttons=[$("saveBtn"),$("saveTop")];
+  buttons.forEach(b=>{
+    b.disabled=true;
+    b.dataset.oldText=b.textContent;
+    b.textContent="Saving...";
+  });
+
+  try{
+    await saveRemoteTemplate(selected,updated);
+    templates[selected]=updated;
+    persist();
+    $("editorTitle").textContent=name;
+    renderList();
+    refreshPreview();
+    resetHistory();
+    toast("✓ Template saved to Google Sheets!");
+  }catch(error){
+    console.error(error);
+    toast("Save failed: "+error.message);
+  }finally{
+    buttons.forEach(b=>{
+      b.disabled=false;
+      b.textContent=b.dataset.oldText||"✓ Save Template";
     });
+  }
 }
 
-/* ==========================================
-   SIDEBAR MOBILE
-========================================== */
+$("saveBtn").addEventListener("click",saveCurrent);
+$("saveTop").addEventListener("click",saveCurrent);
 
-function initializeMobileSidebar() {
-    const toggle = (
-        $("#sidebarToggle") ||
-        $("#menuToggle")
-    );
+$("updatePreview").addEventListener("click",()=>{
+  refreshPreview();
+  setMode("preview");
+});
 
-    const sidebar = (
-        $("#sidebar") ||
-        $(".sidebar")
-    );
+$("resetBtn").addEventListener("click",async()=>{
+  if(!(selected in defaults)){
+    toast("This template has no local starter design to reset.");
+    return;
+  }
 
-    const overlay = (
-        $("#sidebarOverlay") ||
-        $(".sidebar-overlay")
-    );
+  if(!confirm("Restore this template to its original design?"))return;
 
-    if (!toggle || !sidebar) return;
+  try{
+    await saveRemoteTemplate(selected,defaults[selected]);
+    templates[selected]=clone(defaults[selected]);
+    persist();
+    selectTemplate(selected);
+    toast("Template restored and saved to Google Sheets.");
+  }catch(error){toast("Reset failed: "+error.message)}
+});
 
-    toggle.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
+$("deleteBtn").addEventListener("click",async()=>{
+  if(isBuiltInTemplate(selected)){
+    toast("Built-in templates cannot be deleted.");
+    return;
+  }
 
-        if (overlay) {
-            overlay.classList.toggle("show");
-        }
-    });
+  toast("Custom template delete action এখনো backend-এ যুক্ত নেই। ভুলভাবে delete request পাঠানো হয়নি।");
+});
 
-    if (overlay) {
-        overlay.addEventListener("click", () => {
-            sidebar.classList.remove("open");
-            overlay.classList.remove("show");
-        });
+$("exportBtn").addEventListener("click",()=>{
+  const name=$("templateName").value.trim()||"email-template";
+  const html=buildEmailDocument(getCanvasHtml());
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name.replace(/[^a-z0-9-_]/gi,"-")+".html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast("HTML file exported.");
+});
+
+$("createBtn").addEventListener("click",createTemplate);
+
+/* =====================================
+   UNDO / REDO HISTORY SYSTEM
+===================================== */
+
+const undoStack=[];
+const redoStack=[];
+const MAX_HISTORY=100;
+
+let lastHistoryState=null;
+let historyTimer=null;
+let restoringHistory=false;
+
+function getHistoryState(){
+  return {
+    html:getCanvasHtml(),
+    name:$("templateName").value,
+    subject:$("templateSubject").value
+  };
+}
+
+function sameHistoryState(a,b){
+  return !!a&&!!b&&
+    a.html===b.html&&
+    a.name===b.name&&
+    a.subject===b.subject;
+}
+
+function updateHistoryButtons(){
+  $("undoBtn").disabled=undoStack.length===0;
+  $("redoBtn").disabled=redoStack.length===0;
+}
+
+function commitHistory(){
+  if(restoringHistory)return;
+
+  const current=getHistoryState();
+
+  if(lastHistoryState&&!sameHistoryState(lastHistoryState,current)){
+    undoStack.push(lastHistoryState);
+
+    if(undoStack.length>MAX_HISTORY){
+      undoStack.shift();
     }
+
+    redoStack.length=0;
+  }
+
+  lastHistoryState=current;
+  updateHistoryButtons();
 }
 
-/* ==========================================
-   INITIALIZE DEFAULT DATA
-========================================== */
+function scheduleHistory(){
+  if(restoringHistory)return;
 
-function initializeDefaults() {
-    templates = {};
-
-    Object.keys(defaults).forEach(id => {
-        templates[id] = {
-            ...defaults[id]
-        };
-    });
-
-    activeTemplateId = "newline";
+  clearTimeout(historyTimer);
+  historyTimer=setTimeout(()=>{
+    commitHistory();
+  },350);
 }
 
-/* ==========================================
-   INITIALIZE APPLICATION
-========================================== */
-
-async function initializeTemplateStudio() {
-    if (editorInitialized) return;
-
-    editorInitialized = true;
-
-    initializeTheme();
-
-    initializeDefaults();
-
-    renderTemplateList();
-
-    selectTemplate(activeTemplateId);
-
-    initializeButtons();
-
-    initializePlaceholders();
-
-    initializeEditorEvents();
-
-    initializeBlockButtons();
-
-    initializeDragDrop();
-
-    initializeTemplateSearch();
-
-    initializeImportExport();
-
-    initializeKeyboardShortcuts();
-
-    initializeMobileSidebar();
-
-    updatePreview();
-
-    updateCharacterCount();
-
-    await refreshTemplatesFromBackend(false);
+function resetHistory(){
+  clearTimeout(historyTimer);
+  undoStack.length=0;
+  redoStack.length=0;
+  lastHistoryState=getHistoryState();
+  updateHistoryButtons();
 }
 
-/* ==========================================
-   GLOBAL FUNCTIONS
-========================================== */
+function restoreHistoryState(state){
+  if(!state)return;
 
-window.ONE_ONLINE_TEMPLATE = {
-    save: saveAllTemplates,
-    refresh: () => refreshTemplatesFromBackend(true),
-    preview: openPreview,
-    newTemplate: createNewTemplate,
-    deleteTemplate: deleteCurrentTemplate,
-    selectTemplate: selectTemplate,
-    insertPlaceholder: insertPlaceholder,
-    insertBlock: insertHTMLBlock,
-    exportTemplate: exportCurrentTemplate,
-    reset: resetCurrentTemplate
-};
+  restoringHistory=true;
+  clearTimeout(historyTimer);
 
-/* ==========================================
-   START
-========================================== */
+  $("emailCanvas").innerHTML=state.html;
+  $("templateName").value=state.name;
+  $("templateSubject").value=state.subject;
 
-if (document.readyState === "loading") {
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeTemplateStudio,
-        { once: true }
-    );
-} else {
-    initializeTemplateStudio();
+  makeBlocksDraggable();
+  clearSelection();
+
+  savedRange=null;
+  lastSelectionBlock=null;
+
+  $("editorTitle").textContent=state.name||"Email Template";
+
+  lastHistoryState=getHistoryState();
+
+  restoringHistory=false;
+
+  refreshPreview();
+  updateHistoryButtons();
 }
+
+function undoEdit(){
+  clearTimeout(historyTimer);
+  commitHistory();
+
+  if(!undoStack.length){
+    updateHistoryButtons();
+    return;
+  }
+
+  const current=getHistoryState();
+  const previous=undoStack.pop();
+
+  redoStack.push(current);
+  restoreHistoryState(previous);
+
+  toast("Undo successful.");
+}
+
+function redoEdit(){
+  clearTimeout(historyTimer);
+  commitHistory();
+
+  if(!redoStack.length){
+    updateHistoryButtons();
+    return;
+  }
+
+  const current=getHistoryState();
+  const next=redoStack.pop();
+
+  undoStack.push(current);
+  restoreHistoryState(next);
+
+  toast("Redo successful.");
+}
+
+$("undoBtn").addEventListener("click",undoEdit);
+$("redoBtn").addEventListener("click",redoEdit);
+
+/* Watch editor changes, including formatting and block movement */
+const historyObserver=new MutationObserver(()=>{
+  if(!restoringHistory)scheduleHistory();
+});
+
+historyObserver.observe($("emailCanvas"),{
+  childList:true,
+  subtree:true,
+  characterData:true,
+  attributes:true,
+  attributeFilter:["style","href","src"]
+});
+
+/* Keyboard shortcuts */
+document.addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+
+  const key=e.key.toLowerCase();
+
+  if(key==="z"){
+    e.preventDefault();
+    if(e.shiftKey)redoEdit();
+    else undoEdit();
+  }
+
+  if(key==="y"){
+    e.preventDefault();
+    redoEdit();
+  }
+});
+
+/* Track template input changes */
+$("templateName").addEventListener("input",scheduleHistory);
+$("templateSubject").addEventListener("input",scheduleHistory);
+
+/* Initial history snapshot */
+resetHistory();
+
+/* INITIAL LOAD */
+renderList();
+if(selected)selectTemplate(selected);
+initializeBackend();
 
 })();
