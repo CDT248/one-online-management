@@ -1,8 +1,9 @@
+
 "use strict";
 
 /* ==========================================
    ONE ONLINE — EMAIL TEMPLATE STUDIO
-   Version: 1.0
+   Version: 1.1 FINAL
    File: email-template.js
 ========================================== */
 
@@ -12,7 +13,7 @@
   const API_URL =
     window.parent?.ONE_ONLINE_EMAIL_API_URL ||
     window.ONE_ONLINE_EMAIL_API_URL ||
-    "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
+    "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_8Kjv7hj6XruVTgObNA9_kpIz1A/exec";
 
   const state = {
     templates: [],
@@ -44,6 +45,7 @@
 
   const DEFAULT_HTML = `
 <div style="font-family:Arial,sans-serif;max-width:650px;margin:auto;background:#ffffff;color:#333;padding:25px;border-radius:10px;">
+
   <div style="background:#1769e0;color:#fff;padding:25px;text-align:center;border-radius:8px;">
     <h1 style="margin:0;">ONE ONLINE</h1>
     <p style="margin:8px 0 0;">Reliable Internet Service</p>
@@ -73,13 +75,43 @@
       </tr>
     </table>
 
-    <p style="margin-top:25px;">Best Regards,<br><b>ONE ONLINE Support Team</b></p>
+    <p style="margin-top:25px;">
+      Best Regards,<br>
+      <b>ONE ONLINE Support Team</b>
+    </p>
   </div>
 
   <div style="background:#f3f5f8;padding:15px;text-align:center;font-size:12px;color:#777;">
     ONE ONLINE | Customer Support
   </div>
+
 </div>`;
+
+  /* ==========================================
+     COMMON HELPERS
+  ========================================== */
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[char]);
+  }
+
+  function on(id, event, callback) {
+    const element = $(id);
+
+    if (!element) {
+      console.error("[ONE ONLINE] Missing HTML element:", id);
+      return false;
+    }
+
+    element.addEventListener(event, callback);
+    return true;
+  }
 
   function toast(message, isError = false) {
     const el = $("toast");
@@ -90,21 +122,33 @@
     el.classList.add("show");
 
     clearTimeout(toast.timer);
+
     toast.timer = setTimeout(() => {
       el.classList.remove("show");
     }, 3500);
   }
 
   function setConnection(connected, message) {
-    $("connectionDot").style.background =
-      connected ? "#22c993" : "#ff647c";
+    const dot = $("connectionDot");
+    const text = $("connectionText");
 
-    $("connectionText").textContent = message;
+    if (dot) {
+      dot.style.background = connected ? "#22c993" : "#ff647c";
+    }
+
+    if (text) {
+      text.textContent = message;
+    }
   }
 
   function setSavingStatus(message) {
-    $("saveStatus").textContent = message;
+    const element = $("saveStatus");
+    if (element) element.textContent = message;
   }
+
+  /* ==========================================
+     BACKEND REQUEST
+  ========================================== */
 
   async function apiRequest(action, data = {}) {
     const response = await fetch(API_URL, {
@@ -122,7 +166,13 @@
       throw new Error("Backend HTTP Error: " + response.status);
     }
 
-    const result = await response.json();
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("Backend returned invalid JSON.");
+    }
 
     if (!result || !(result.ok === true || result.success === true)) {
       throw new Error(
@@ -137,6 +187,10 @@
       : result;
   }
 
+  /* ==========================================
+     TEMPLATE DATA
+  ========================================== */
+
   function normalizeTemplate(item, index) {
     return {
       id: String(
@@ -145,24 +199,29 @@
         item.template_id ??
         "template-" + index
       ),
+
       name:
         item.name ||
         item.templateName ||
         item.template_name ||
         "Untitled Template",
+
       subject:
         item.subject ||
         item.emailSubject ||
         "",
+
       category:
         item.category ||
         item.type ||
         "custom",
+
       html:
         item.html ||
         item.body ||
         item.htmlBody ||
         "",
+
       active:
         item.active !== false &&
         item.isActive !== false &&
@@ -172,56 +231,74 @@
 
   function extractTemplates(data) {
     if (Array.isArray(data)) return data;
-
     if (Array.isArray(data.templates)) return data.templates;
-
     if (Array.isArray(data.data)) return data.data;
-
     if (Array.isArray(data.items)) return data.items;
 
     return [];
   }
 
+  /* ==========================================
+     LOAD TEMPLATES
+  ========================================== */
+
   async function loadTemplates() {
     if (state.loading) return;
 
     state.loading = true;
-    setConnection(false, "Loading...");
 
-    $("templateList").innerHTML =
-      '<div class="empty-list">Loading templates...</div>';
+    setConnection(false, "Connecting...");
+
+    const list = $("templateList");
+
+    if (list) {
+      list.innerHTML =
+        '<div class="empty-list">Connecting to backend...</div>';
+    }
 
     try {
       const data = await apiRequest("getTemplates");
+
       const items = extractTemplates(data);
 
       state.templates = items.map(normalizeTemplate);
 
-      renderTemplateList();
-
       setConnection(true, "Backend Connected");
 
-      if (state.templates.length && !state.activeId) {
-        selectTemplate(state.templates[0].id);
-      } else if (!state.templates.length) {
+      renderTemplateList();
+
+      if (state.templates.length) {
+        const existing = state.templates.find(
+          item => item.id === state.activeId
+        );
+
+        selectTemplate(
+          existing ? existing.id : state.templates[0].id
+        );
+      } else {
         createNewTemplate(false);
+        renderTemplateList();
       }
 
     } catch (error) {
-      console.error("Template Load Error:", error);
+      console.error("[ONE ONLINE] Template Load Error:", error);
 
       setConnection(false, "Connection Failed");
 
-      $("templateList").innerHTML = `
-        <div class="empty-list">
-          Template load failed.<br>
-          ${escapeHTML(error.message)}
-          <br><br>
-          <button class="btn" id="retryLoadBtn">Try Again</button>
-        </div>
-      `;
+      if (list) {
+        list.innerHTML = `
+          <div class="empty-list">
+            Template loading failed.<br>
+            ${escapeHTML(error.message)}
+            <br><br>
+            <button class="btn" id="retryLoadBtn">
+              Try Again
+            </button>
+          </div>
+        `;
 
-      $("retryLoadBtn")?.addEventListener("click", loadTemplates);
+        on("retryLoadBtn", "click", loadTemplates);
+      }
 
       toast(error.message, true);
 
@@ -230,21 +307,19 @@
     }
   }
 
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
-    })[char]);
-  }
+  /* ==========================================
+     TEMPLATE LIST
+  ========================================== */
 
   function renderTemplateList() {
     const list = $("templateList");
-    const search = $("templateSearch").value.trim().toLowerCase();
+    const searchInput = $("templateSearch");
 
-    const filtered = state.templates.filter((template) => {
+    if (!list || !searchInput) return;
+
+    const search = searchInput.value.trim().toLowerCase();
+
+    const filtered = state.templates.filter(template => {
       return (
         template.name.toLowerCase().includes(search) ||
         template.category.toLowerCase().includes(search)
@@ -261,7 +336,7 @@
       return;
     }
 
-    list.innerHTML = filtered.map((template) => `
+    list.innerHTML = filtered.map(template => `
       <div class="template-item ${
         template.id === state.activeId ? "active" : ""
       }" data-id="${escapeHTML(template.id)}">
@@ -273,62 +348,83 @@
           ·
           ${template.active ? "Active" : "Inactive"}
         </span>
+
       </div>
     `).join("");
 
-    list.querySelectorAll(".template-item").forEach((item) => {
+    list.querySelectorAll(".template-item").forEach(item => {
       item.addEventListener("click", () => {
         selectTemplate(item.dataset.id);
       });
     });
   }
 
+  /* ==========================================
+     EDITOR DATA
+  ========================================== */
+
+  function getEditorHTML() {
+    if (state.activeTab === "source") {
+      return $("htmlSource")?.value || "";
+    }
+
+    return $("visualEditor")?.innerHTML || "";
+  }
+
   function getCurrentTemplate() {
     return {
       id: state.activeId,
-      name: $("templateName").value.trim(),
-      subject: $("templateSubject").value.trim(),
-      category: $("templateCategory").value,
+      name: $("templateName")?.value.trim() || "",
+      subject: $("templateSubject")?.value.trim() || "",
+      category: $("templateCategory")?.value || "custom",
       html: getEditorHTML(),
       active: true
     };
   }
 
-  function getEditorHTML() {
-    if (state.activeTab === "source") {
-      return $("htmlSource").value;
-    }
-
-    return $("visualEditor").innerHTML;
-  }
-
   function setEditorHTML(html) {
     const value = html || DEFAULT_HTML;
 
-    $("visualEditor").innerHTML = value;
-    $("htmlSource").value = value;
+    const visual = $("visualEditor");
+    const source = $("htmlSource");
+
+    if (visual) visual.innerHTML = value;
+    if (source) source.value = value;
 
     updatePreview();
   }
 
   function selectTemplate(id) {
     const template = state.templates.find(
-      (item) => item.id === String(id)
+      item => item.id === String(id)
     );
 
     if (!template) return;
 
     state.activeId = template.id;
 
-    $("templateName").value = template.name;
-    $("templateSubject").value = template.subject;
-    $("templateCategory").value = template.category;
+    if ($("templateName")) {
+      $("templateName").value = template.name;
+    }
+
+    if ($("templateSubject")) {
+      $("templateSubject").value = template.subject;
+    }
+
+    if ($("templateCategory")) {
+      $("templateCategory").value = template.category;
+    }
 
     setEditorHTML(template.html);
 
-    $("editorHeading").textContent = "Edit Email Template";
-    $("editorSubheading").textContent =
-      "Editing: " + template.name;
+    if ($("editorHeading")) {
+      $("editorHeading").textContent = "Edit Email Template";
+    }
+
+    if ($("editorSubheading")) {
+      $("editorSubheading").textContent =
+        "Editing: " + template.name;
+    }
 
     setSavingStatus("Template loaded");
 
@@ -338,24 +434,32 @@
   function createNewTemplate(showMessage = true) {
     state.activeId = null;
 
-    $("templateName").value = "";
-    $("templateSubject").value = "";
-    $("templateCategory").value = "custom";
+    if ($("templateName")) $("templateName").value = "";
+    if ($("templateSubject")) $("templateSubject").value = "";
+    if ($("templateCategory")) $("templateCategory").value = "custom";
 
     setEditorHTML(DEFAULT_HTML);
 
-    $("editorHeading").textContent = "Create Email Template";
-    $("editorSubheading").textContent =
-      "Create a new email template";
+    if ($("editorHeading")) {
+      $("editorHeading").textContent = "Create Email Template";
+    }
+
+    if ($("editorSubheading")) {
+      $("editorSubheading").textContent =
+        "Create a new email template";
+    }
 
     setSavingStatus("New template");
 
-    renderTemplateList();
-
     switchTab("visual");
+    renderTemplateList();
 
     if (showMessage) toast("New template ready.");
   }
+
+  /* ==========================================
+     SAVE TEMPLATE
+  ========================================== */
 
   async function saveTemplate() {
     if (state.saving) return;
@@ -364,13 +468,13 @@
 
     if (!template.name) {
       toast("Please enter a template name.", true);
-      $("templateName").focus();
+      $("templateName")?.focus();
       return;
     }
 
     if (!template.subject) {
       toast("Please enter an email subject.", true);
-      $("templateSubject").focus();
+      $("templateSubject")?.focus();
       return;
     }
 
@@ -382,8 +486,11 @@
     state.saving = true;
 
     const button = $("saveBtn");
-    button.disabled = true;
-    button.textContent = "Saving...";
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Saving...";
+    }
 
     setSavingStatus("Saving template...");
 
@@ -410,30 +517,34 @@
       await reloadAfterSave(template);
 
     } catch (error) {
-      console.error("Template Save Error:", error);
+      console.error("[ONE ONLINE] Save Error:", error);
+
       setSavingStatus("Save failed");
       toast(error.message, true);
 
     } finally {
       state.saving = false;
-      button.disabled = false;
-      button.textContent = "Save Template";
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Save Template";
+      }
     }
   }
 
   async function reloadAfterSave(previous) {
-    const previousName = previous.name;
-
     try {
       const data = await apiRequest("getTemplates");
-      const items = extractTemplates(data);
 
-      state.templates = items.map(normalizeTemplate);
+      state.templates = extractTemplates(data).map(normalizeTemplate);
 
-      const matched = state.templates.find((item) =>
-        item.id === previous.id ||
+      const matched = state.templates.find(item =>
         (
-          item.name === previousName &&
+          previous.id &&
+          item.id === previous.id
+        ) ||
+        (
+          item.name === previous.name &&
           item.subject === previous.subject
         )
       );
@@ -442,8 +553,14 @@
         selectTemplate(matched.id);
       } else {
         renderTemplateList();
-        $("editorHeading").textContent = "Template Saved";
-        $("editorSubheading").textContent = previousName;
+
+        if ($("editorHeading")) {
+          $("editorHeading").textContent = "Template Saved";
+        }
+
+        if ($("editorSubheading")) {
+          $("editorSubheading").textContent = previous.name;
+        }
       }
 
     } catch (error) {
@@ -452,31 +569,55 @@
     }
   }
 
+  /* ==========================================
+     TABS
+  ========================================== */
+
   function switchTab(tab) {
     state.activeTab = tab;
 
-    document.querySelectorAll(".tab").forEach((button) => {
+    document.querySelectorAll(".tab").forEach(button => {
       button.classList.toggle(
         "active",
         button.dataset.tab === tab
       );
     });
 
-    $("visualPanel").style.display =
-      tab === "visual" ? "block" : "none";
+    const visualPanel = $("visualPanel");
+    const sourcePanel = $("sourcePanel");
+    const previewPanel = $("previewPanel");
 
-    $("sourcePanel").style.display =
-      tab === "source" ? "block" : "none";
+    if (visualPanel) {
+      visualPanel.style.display =
+        tab === "visual" ? "block" : "none";
+    }
 
-    $("previewPanel").style.display =
-      tab === "preview" ? "block" : "none";
+    if (sourcePanel) {
+      sourcePanel.style.display =
+        tab === "source" ? "block" : "none";
+    }
+
+    if (previewPanel) {
+      previewPanel.style.display =
+        tab === "preview" ? "block" : "none";
+    }
 
     if (tab === "source") {
-      $("htmlSource").value = $("visualEditor").innerHTML;
+      const visual = $("visualEditor");
+      const source = $("htmlSource");
+
+      if (visual && source) {
+        source.value = visual.innerHTML;
+      }
     }
 
     if (tab === "visual") {
-      $("visualEditor").innerHTML = $("htmlSource").value;
+      const visual = $("visualEditor");
+      const source = $("htmlSource");
+
+      if (visual && source) {
+        visual.innerHTML = source.value;
+      }
     }
 
     if (tab === "preview") {
@@ -484,10 +625,17 @@
     }
   }
 
+  /* ==========================================
+     LIVE PREVIEW
+  ========================================== */
+
   function updatePreview() {
+    const frame = $("previewFrame");
+    if (!frame) return;
+
     const html = state.activeTab === "source"
-      ? $("htmlSource").value
-      : $("visualEditor").innerHTML;
+      ? ($("htmlSource")?.value || "")
+      : ($("visualEditor")?.innerHTML || "");
 
     const previewDocument = `
       <!DOCTYPE html>
@@ -496,40 +644,58 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <style>
-          body{
-            margin:0;
-            padding:20px;
-            background:#f1f3f6;
-            font-family:Arial,sans-serif;
+          body {
+            margin: 0;
+            padding: 20px;
+            background: #f1f3f6;
+            font-family: Arial, sans-serif;
           }
-          *{box-sizing:border-box}
-          img{max-width:100%;height:auto}
-          table{max-width:100%}
+
+          * {
+            box-sizing: border-box;
+          }
+
+          img {
+            max-width: 100%;
+            height: auto;
+          }
+
+          table {
+            max-width: 100%;
+          }
         </style>
       </head>
-      <body>${html}</body>
+      <body>
+        ${html}
+      </body>
       </html>
     `;
 
-    $("previewFrame").srcdoc = previewDocument;
+    frame.srcdoc = previewDocument;
   }
 
+  /* ==========================================
+     PLACEHOLDERS
+  ========================================== */
+
   function renderPlaceholders() {
-    $("placeholderList").innerHTML = placeholders.map((name) => `
-      <button class="placeholder"
-              type="button"
-              data-placeholder="${escapeHTML(name)}">
+    const container = $("placeholderList");
+    if (!container) return;
+
+    container.innerHTML = placeholders.map(name => `
+      <button
+        class="placeholder"
+        type="button"
+        data-placeholder="${escapeHTML(name)}">
         {{${escapeHTML(name)}}}
       </button>
     `).join("");
 
-    $("placeholderList")
-      .querySelectorAll(".placeholder")
-      .forEach((button) => {
-        button.addEventListener("click", () => {
-          insertPlaceholder(button.dataset.placeholder);
-        });
+    container.querySelectorAll(".placeholder").forEach(button => {
+      button.addEventListener("click", () => {
+        insertPlaceholder(button.dataset.placeholder);
       });
+    });
   }
 
   function insertPlaceholder(name) {
@@ -537,6 +703,7 @@
 
     if (state.activeTab === "source") {
       const textarea = $("htmlSource");
+      if (!textarea) return;
 
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
@@ -551,12 +718,15 @@
       const position = start + text.length;
       textarea.setSelectionRange(position, position);
 
+      setSavingStatus("Unsaved changes");
       return;
     }
 
     switchTab("visual");
 
     const editor = $("visualEditor");
+    if (!editor) return;
+
     editor.focus();
 
     const selection = window.getSelection();
@@ -566,27 +736,44 @@
 
       if (editor.contains(range.commonAncestorContainer)) {
         range.deleteContents();
-        range.insertNode(document.createTextNode(text));
+
+        range.insertNode(
+          document.createTextNode(text)
+        );
+
         range.collapse(false);
+
         selection.removeAllRanges();
         selection.addRange(range);
+
       } else {
         editor.appendChild(document.createTextNode(text));
       }
+
     } else {
       editor.appendChild(document.createTextNode(text));
     }
 
     updatePreview();
+    setSavingStatus("Unsaved changes");
   }
+
+  /* ==========================================
+     VISUAL EDITOR TOOLS
+  ========================================== */
 
   function runCommand(command) {
     switchTab("visual");
-    $("visualEditor").focus();
+
+    const editor = $("visualEditor");
+    if (!editor) return;
+
+    editor.focus();
 
     document.execCommand(command, false, null);
 
     updatePreview();
+    setSavingStatus("Unsaved changes");
   }
 
   function insertLink() {
@@ -600,115 +787,167 @@
     }
 
     switchTab("visual");
-    $("visualEditor").focus();
+
+    const editor = $("visualEditor");
+    if (!editor) return;
+
+    editor.focus();
 
     document.execCommand("createLink", false, url);
 
     updatePreview();
+    setSavingStatus("Unsaved changes");
   }
 
   function insertHeading() {
-    switchTab("visual");
-    $("visualEditor").focus();
-
-    document.execCommand("formatBlock", false, "h2");
-
-    updatePreview();
+    runCommand("formatBlock");
   }
 
   function insertParagraph() {
     switchTab("visual");
-    $("visualEditor").focus();
+
+    const editor = $("visualEditor");
+    if (!editor) return;
+
+    editor.focus();
 
     document.execCommand("formatBlock", false, "p");
 
     updatePreview();
   }
 
+  /* ==========================================
+     SAFE EVENT BINDING
+  ========================================== */
+
   function bindEvents() {
-    $("newTemplateBtn").addEventListener("click", () => {
+
+    on("newTemplateBtn", "click", () => {
       createNewTemplate(true);
     });
 
-    $("saveBtn").addEventListener("click", saveTemplate);
+    on("saveBtn", "click", saveTemplate);
 
-    $("refreshBtn").addEventListener("click", () => {
+    on("refreshBtn", "click", () => {
       state.activeId = null;
       loadTemplates();
     });
 
-    $("previewBtn").addEventListener("click", () => {
+    on("previewBtn", "click", () => {
       if (state.activeTab === "source") {
-        $("visualEditor").innerHTML = $("htmlSource").value;
+        const visual = $("visualEditor");
+        const source = $("htmlSource");
+
+        if (visual && source) {
+          visual.innerHTML = source.value;
+        }
       }
 
       switchTab("preview");
     });
 
-    $("templateSearch").addEventListener("input", renderTemplateList);
+    on("templateSearch", "input", renderTemplateList);
 
-    document.querySelectorAll(".tab").forEach((button) => {
+    document.querySelectorAll(".tab").forEach(button => {
       button.addEventListener("click", () => {
         const target = button.dataset.tab;
 
-        if (state.activeTab === "source" && target !== "source") {
-          $("visualEditor").innerHTML = $("htmlSource").value;
+        if (
+          state.activeTab === "source" &&
+          target !== "source"
+        ) {
+          const visual = $("visualEditor");
+          const source = $("htmlSource");
+
+          if (visual && source) {
+            visual.innerHTML = source.value;
+          }
         }
 
-        if (state.activeTab === "visual" && target === "source") {
-          $("htmlSource").value = $("visualEditor").innerHTML;
+        if (
+          state.activeTab === "visual" &&
+          target === "source"
+        ) {
+          const visual = $("visualEditor");
+          const source = $("htmlSource");
+
+          if (visual && source) {
+            source.value = visual.innerHTML;
+          }
         }
 
         switchTab(target);
       });
     });
 
-    document.querySelectorAll("[data-command]").forEach((button) => {
+    document.querySelectorAll("[data-command]").forEach(button => {
       button.addEventListener("click", () => {
         runCommand(button.dataset.command);
       });
     });
 
-    $("linkBtn").addEventListener("click", insertLink);
-    $("headingBtn").addEventListener("click", insertHeading);
-    $("paragraphBtn").addEventListener("click", insertParagraph);
+    on("linkBtn", "click", insertLink);
+    on("headingBtn", "click", insertHeading);
+    on("paragraphBtn", "click", insertParagraph);
 
-    $("undoBtn").addEventListener("click", () => {
+    on("undoBtn", "click", () => {
       runCommand("undo");
     });
 
-    $("redoBtn").addEventListener("click", () => {
+    on("redoBtn", "click", () => {
       runCommand("redo");
     });
 
-    $("visualEditor").addEventListener("input", () => {
-      $("htmlSource").value = $("visualEditor").innerHTML;
+    on("visualEditor", "input", () => {
+      const visual = $("visualEditor");
+      const source = $("htmlSource");
+
+      if (visual && source) {
+        source.value = visual.innerHTML;
+      }
+
       setSavingStatus("Unsaved changes");
     });
 
-    $("htmlSource").addEventListener("input", () => {
+    on("htmlSource", "input", () => {
       setSavingStatus("Unsaved changes");
     });
 
-    $("templateName").addEventListener("input", () => {
+    on("templateName", "input", () => {
       setSavingStatus("Unsaved changes");
     });
 
-    $("templateSubject").addEventListener("input", () => {
+    on("templateSubject", "input", () => {
       setSavingStatus("Unsaved changes");
     });
 
-    $("templateCategory").addEventListener("change", () => {
+    on("templateCategory", "change", () => {
       setSavingStatus("Unsaved changes");
     });
   }
 
+  /* ==========================================
+     INITIALIZATION
+  ========================================== */
+
   function init() {
+    if (document.documentElement.dataset.templateStudioInit === "yes") {
+      return;
+    }
+
+    document.documentElement.dataset.templateStudioInit = "yes";
+
+    console.log("ONE ONLINE Email Template Studio v1.1");
+
     bindEvents();
     renderPlaceholders();
     loadTemplates();
   }
 
-  document.addEventListener("DOMContentLoaded", init);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
 
 })();
