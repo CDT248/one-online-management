@@ -1,605 +1,524 @@
+
 "use strict";
 
-/* =========================================================
-   EMAIL APPS SCRIPT WEB APP URL
-========================================================= */
+/* ==========================================
+   ONE ONLINE — EMAIL SETTINGS
+   JavaScript Version: V2
+========================================== */
 
-const EMAIL_API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
-const EMAIL_JS_VERSION = "1";
+const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_8Kjv7hj6XruVTgObNA9_kpIz1A/exec";
 
-const fields = [
-  "emailSystemEnabled",
-  "senderName",
-  "replyTo",
-  "signature",
-  "adminNote",
-  "autoInvoice",
-  "autoWelcome",
-  "autoDue",
-  "autoPayment",
-  "sendTime",
-  "beforeDays",
-  "afterDays",
-  "scheduleMode",
-  "dailyLimit",
-  "sendDelay",
-  "retryCount",
-  "duplicateRule",
-  "adminEmail",
-  "reportMode",
-  "failedAlert",
-  "quotaAlert"
-];
+const $ = id => document.getElementById(id);
 
-let loadingPromise = null;
+let currentSettings = {};
+let currentTemplates = [];
+let isLoading = false;
 
+document.addEventListener("DOMContentLoaded", init);
 
-/* =========================================================
-   TOAST
-========================================================= */
-
-function showToast(message, error = false) {
-  const el = document.getElementById("toast");
-
-  el.textContent = message;
-  el.className = "toast" + (error ? " error" : "");
-  el.style.display = "block";
-
-  clearTimeout(window.__toastTimer);
-
-  window.__toastTimer = setTimeout(() => {
-    el.style.display = "none";
-  }, 3500);
+function init() {
+  bindEvents();
+  loadInitialData();
 }
 
+/* ==========================================
+   EVENTS
+========================================== */
 
-/* =========================================================
-   CONNECTION STATUS
-========================================================= */
-
-function setConnection(ok, message) {
-  document.getElementById("connectionDot").className =
-    "dot " + (ok ? "ok" : "bad");
-
-  document.getElementById("connectionText").textContent = message;
+function bindEvents() {
+  $("saveBtn").addEventListener("click", saveSettings);
+  $("saveBottomBtn").addEventListener("click", saveSettings);
+  $("reloadBtn").addEventListener("click", reloadPageData);
+  $("refreshStatusBtn").addEventListener("click", refreshStatus);
+  $("themeBtn").addEventListener("click", toggleTheme);
+  $("quickCheckBtn").addEventListener("click", quickCheck);
 }
 
-
-/* =========================================================
+/* ==========================================
    API REQUEST
-========================================================= */
+========================================== */
 
 async function api(action, data = {}) {
-  if (!EMAIL_API_URL) {
-    throw new Error("Email Backend API URL সেট করা হয়নি।");
-  }
-
-  const response = await fetch(EMAIL_API_URL, {
+  const response = await fetch(API_URL, {
     method: "POST",
-    redirect: "follow",
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
     body: JSON.stringify({
-      action: action,
-      data: data
-    })
+      action,
+      data
+    }),
+    redirect: "follow"
   });
 
   if (!response.ok) {
     throw new Error("Backend HTTP error: " + response.status);
   }
 
-  let result;
+  const result = await response.json();
 
-  try {
-    result = await response.json();
-  } catch (parseError) {
+  if (!result || result.ok !== true) {
     throw new Error(
-      "Backend থেকে JSON response পাওয়া যায়নি। Apps Script deployment এবং URL পরীক্ষা করুন।"
+      result && result.error
+        ? result.error
+        : "Backend request failed."
     );
   }
 
-  if (!result || typeof result !== "object") {
-    throw new Error("Backend response format সঠিক নয়।");
+  return result.data;
+}
+
+/* ==========================================
+   INITIAL LOAD
+========================================== */
+
+async function loadInitialData() {
+  if (isLoading) return;
+
+  isLoading = true;
+  setConnection("Connecting to Email Backend...", "waiting");
+
+  try {
+    const result = await api("getInitialData");
+
+    currentSettings = result.settings || {};
+    currentTemplates = result.templates || [];
+
+    populateSettings(currentSettings);
+    populateTemplates(currentTemplates);
+    updateStatus(result.status || {});
+
+    setConnection("Email Backend Connected", "ok");
+    setLastSaved("Settings loaded");
+
+  } catch (error) {
+    console.error("Initial load failed:", error);
+    setConnection("Backend Connection Failed: " + error.message, "bad");
+    showToast(error.message, true);
+
+  } finally {
+    isLoading = false;
   }
+}
 
-  // Current Apps Script response: {ok:true, data:...}
-  if (result.ok === true) {
-    const payload = result.data ?? {};
+async function reloadPageData() {
+  await loadInitialData();
+  showToast("Settings reloaded.");
+}
 
-    if (action === "getSettings") {
-      return { settings: payload };
-    }
+/* ==========================================
+   SETTINGS POPULATION
+========================================== */
 
-    if (action === "getStatus" || action === "refreshStatus") {
-      return { status: payload };
-    }
+function populateSettings(s) {
+  setChecked("emailSystemEnabled", s.systemEnabled);
 
-    return payload;
-  }
+  setValue("senderName", s.senderName);
+  setValue("replyTo", s.replyTo);
+  setValue("signature", s.signature);
 
-  // Backward compatibility with {success:true} responses.
-  if (result.success === true) {
-    return result;
-  }
+  setChecked("autoInvoice", s.autoInvoice);
+  setChecked("autoWelcome", s.autoWelcome);
+  setChecked("autoDue", s.autoDueReminder);
+  setChecked("autoPayment", s.autoPaymentConfirmation);
 
-  throw new Error(
-    result.error ||
-    result.message ||
-    "Backend request failed."
+  setValue("sendTime", normalizeTime(s.sendTime));
+  setValue("scheduleMode", s.scheduleMode || "before");
+  setValue("beforeDays", s.beforeDays ?? 1);
+  setValue("afterDays", s.afterDays ?? 0);
+  setValue("fixedDay", s.fixedDay ?? 1);
+
+  setValue("dailyLimit", s.dailyEmailLimit ?? 100);
+  setValue("sendDelay", s.sendDelay ?? 2);
+  setValue("retryCount", s.retryCount ?? 2);
+
+  setValue(
+    "duplicateRule",
+    normalizeDuplicateRule(s.duplicateRule)
   );
+
+  setValue("adminEmail", s.notificationEmail);
+  setValue("reportMode", s.reportMode || "off");
+
+  setChecked("failedAlert", s.failedAlert);
+  setChecked("quotaAlert", s.quotaAlert);
+
+  setValue("adminNote", s.adminNote);
+
+  setValue("senderEmail", "Loading...");
 }
 
+/* ==========================================
+   TEMPLATE SELECTS
+========================================== */
 
-/* =========================================================
-   SEND TIME NORMALIZER
-========================================================= */
-
-function normalizeTimeValue(value) {
-  if (value === null || value === undefined || value === "") {
-    return "";
-  }
-
-  const text = String(value).trim();
-
-  // Standard HH:mm or HH:mm:ss
-  let match = text.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-
-  if (match) {
-    const hour = Number(match[1]);
-    const minute = Number(match[2]);
-
-    if (
-      hour < 0 || hour > 23 ||
-      minute < 0 || minute > 59
-    ) {
-      return "";
-    }
-
-    return String(hour).padStart(2, "0") + ":" + match[2];
-  }
-
-  // ISO date/time response: take its time portion.
-  match = text.match(/T(\d{2}):(\d{2})/);
-
-  if (match) {
-    return match[1] + ":" + match[2];
-  }
-
-  return "";
-}
-
-
-/* =========================================================
-   INPUT VALUE HELPERS
-========================================================= */
-
-function setValue(id, value) {
-  const el = document.getElementById(id);
-  if (!el) return;
-
-  if (el.type === "checkbox") {
-    const normalized = String(value).trim().toLowerCase();
-
-    el.checked =
-      value === true ||
-      value === 1 ||
-      normalized === "on" ||
-      normalized === "true" ||
-      normalized === "yes" ||
-      normalized === "1" ||
-      normalized === "enabled" ||
-      normalized === "active";
-
-  } else if (id === "sendTime") {
-    el.value = normalizeTimeValue(value);
-
-  } else {
-    el.value = value == null ? "" : String(value);
-  }
-}
-
-
-function getValue(id) {
-  const el = document.getElementById(id);
-  if (!el) return "";
-
-  if (el.type === "checkbox") {
-    return el.checked ? "ON" : "OFF";
-  }
-
-  return el.value;
-}
-
-
-/* =========================================================
-   MAP SETTINGS FROM BACKEND
-========================================================= */
-
-function mapSettings(settings) {
-  const pick = (...keys) => {
-    for (const key of keys) {
-      if (
-        Object.prototype.hasOwnProperty.call(settings, key) &&
-        settings[key] !== undefined &&
-        settings[key] !== null
-      ) {
-        return settings[key];
-      }
-    }
-
-    return "";
-  };
-
-  const map = {
-    emailSystemEnabled: pick("systemEnabled", "emailSystemEnabled"),
-
-    senderName: pick("senderName"),
-    replyTo: pick("replyTo"),
-    signature: pick("signature"),
-    adminNote: pick("adminNote"),
-
-    autoInvoice: pick("autoInvoice", "invoiceEnabled"),
-    autoWelcome: pick("autoWelcome", "newLineEnabled"),
-
-    autoDue: pick(
-      "autoDueReminder",
-      "autoDue",
-      "dueReminderEnabled"
-    ),
-
-    autoPayment: pick(
-      "autoPaymentConfirmation",
-      "autoPayment",
-      "paymentConfirmationEnabled"
-    ),
-
-    sendTime: normalizeTimeValue(pick("sendTime")),
-
-    beforeDays: pick("beforeDays"),
-    afterDays: pick("afterDays"),
-    scheduleMode: pick("scheduleMode"),
-
-    dailyLimit: pick("dailyEmailLimit", "dailyLimit"),
-    sendDelay: pick("sendDelay"),
-    retryCount: pick("retryCount"),
-    duplicateRule: pick("duplicateRule"),
-
-    adminEmail: pick("notificationEmail", "adminEmail"),
-    reportMode: pick("reportMode"),
-    failedAlert: pick("failedAlert"),
-    quotaAlert: pick("quotaAlert")
-  };
-
-  Object.keys(map).forEach(id => {
-    setValue(id, map[id]);
-  });
-}
-
-
-/* =========================================================
-   COLLECT SETTINGS FOR SAVING
-========================================================= */
-
-function collectSettings() {
-  const data = {};
-
-  const keyMap = {
-    emailSystemEnabled: "systemEnabled",
-    autoDue: "autoDueReminder",
-    autoPayment: "autoPaymentConfirmation",
-    autoWelcome: "autoWelcome",
-    dailyLimit: "dailyEmailLimit",
-    adminEmail: "notificationEmail"
-  };
-
-  fields.forEach(id => {
-    let value = getValue(id);
-
-    // Always save HTML time input as HH:mm string.
-    if (id === "sendTime") {
-      value = normalizeTimeValue(value);
-    }
-
-    data[keyMap[id] || id] = value;
-  });
-
-  data.invoiceTemplate = getValue("invoiceTemplate");
-  data.welcomeTemplate = getValue("welcomeTemplate");
-  data.dueTemplate = getValue("dueTemplate");
-  data.paymentTemplate = getValue("paymentTemplate");
-
-  return data;
-}
-
-
-/* =========================================================
-   TEMPLATE DROPDOWNS
-========================================================= */
-
-function renderTemplates(templates) {
-  const selectors = [
+function populateTemplates(templates) {
+  const selects = [
     "invoiceTemplate",
     "welcomeTemplate",
     "dueTemplate",
     "paymentTemplate"
   ];
 
-  selectors.forEach(id => {
-    const select = document.getElementById(id);
-    const selectedValue = select.value;
+  const selected = {
+    invoiceTemplate: currentSettings.invoiceTemplate,
+    welcomeTemplate: currentSettings.welcomeTemplate,
+    dueTemplate: currentSettings.dueTemplate,
+    paymentTemplate: currentSettings.paymentTemplate
+  };
 
-    select.innerHTML =
-      '<option value="">Select Template</option>';
+  selects.forEach(id => {
+    const select = $(id);
+    if (!select) return;
+
+    select.innerHTML = "";
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select Template";
+    select.appendChild(placeholder);
 
     templates.forEach(template => {
-      const status = String(
-        template.status || "active"
-      ).toLowerCase();
-
-      if (
-        status !== "active" &&
-        status !== "true" &&
-        status !== "on"
-      ) {
-        return;
-      }
+      if (!template.id) return;
 
       const option = document.createElement("option");
-
-      option.value = template.id;
-
+      option.value = String(template.id);
       option.textContent =
-        (template.name || "Untitled") +
-        " (" + (template.type || "custom") + ")";
+        (template.name || template.id) +
+        (
+          String(template.status || "").toLowerCase() === "active"
+            ? ""
+            : " (Inactive)"
+        );
 
       select.appendChild(option);
     });
 
-    if (selectedValue) {
-      select.value = selectedValue;
-    }
+    select.value = selected[id] || "";
   });
 }
 
-
-/* =========================================================
-   RESTORE TEMPLATE SELECTIONS
-========================================================= */
-
-function applyTemplateSelections(settings) {
-  setValue("invoiceTemplate", settings.invoiceTemplate);
-  setValue("welcomeTemplate", settings.welcomeTemplate);
-  setValue("dueTemplate", settings.dueTemplate);
-  setValue("paymentTemplate", settings.paymentTemplate);
-}
-
-
-/* =========================================================
-   BACKEND STATUS
-========================================================= */
-
-function applyStatus(status) {
-  document.getElementById("emailDbStatus").value =
-    status.emailDatabaseConnected
-      ? "Connected"
-      : "Disconnected";
-
-  document.getElementById("customerDbStatus").value =
-    status.customerDatabaseConnected
-      ? "Connected · Read Only"
-      : "Disconnected";
-
-  document.getElementById("gmailQuota").value =
-    status.gmailQuotaRemaining ?? "Unavailable";
-
-  document.getElementById("backendVersion").value =
-    status.version || "Unknown";
-
-  document.getElementById("senderEmail").value =
-    status.senderEmail || "Gmail address unavailable";
-}
-
-
-/* =========================================================
-   LOAD INITIAL DATA
-========================================================= */
-
-async function loadInitialData() {
-  const result = await api("getInitialData");
-
-  const settings = result.settings || {};
-
-  const templates = Array.isArray(result.templates)
-    ? result.templates
-    : [];
-
-  const status = result.status || {};
-
-  renderTemplates(templates);
-  mapSettings(settings);
-  applyTemplateSelections(settings);
-  applyStatus(status);
-
-  document.getElementById("lastSaved").textContent =
-    "Settings loaded";
-}
-
-
-/* =========================================================
-   INITIAL PAGE LOAD
-========================================================= */
-
-async function initialize() {
-  if (loadingPromise) return loadingPromise;
-
-  loadingPromise = (async () => {
-    setConnection(false, "Loading Email Settings...");
-
-    try {
-      await loadInitialData();
-
-      setConnection(
-        true,
-        "Email Backend connected · All data loaded"
-      );
-
-    } catch (error) {
-      setConnection(false, error.message);
-      showToast(error.message, true);
-
-    } finally {
-      loadingPromise = null;
-    }
-  })();
-
-  return loadingPromise;
-}
-
-
-/* =========================================================
+/* ==========================================
    SAVE SETTINGS
-========================================================= */
+========================================== */
 
 async function saveSettings() {
-  const buttons = [
-    document.getElementById("saveBtn"),
-    document.getElementById("saveBottomBtn")
+  const saveButtons = [
+    $("saveBtn"),
+    $("saveBottomBtn")
   ];
 
-  buttons.forEach(button => button.disabled = true);
+  saveButtons.forEach(button => {
+    button.disabled = true;
+    button.textContent = "Saving...";
+  });
 
   try {
-    const payload = collectSettings();
+    const data = collectSettings();
 
-    // Save all settings to the Email Settings Google Sheet.
-    await api("saveSettings", payload);
+    validateSettings(data);
 
-    // Read back persisted values to verify Save Time/settings.
-    const verify = await api("getSettings", {});
+    const result = await api("saveSettings", data);
 
-    if (verify.settings) {
-      mapSettings(verify.settings);
-      applyTemplateSelections(verify.settings);
-    }
+    currentSettings = result.settings || data;
 
-    document.getElementById("lastSaved").textContent =
-      "Saved: " + new Date().toLocaleTimeString();
+    populateSettings(currentSettings);
+    populateTemplates(currentTemplates);
 
-    setConnection(
-      true,
-      "Email Backend connected · Settings saved"
+    setLastSaved(
+      "Saved: " +
+      new Date().toLocaleTimeString()
     );
 
-    showToast("Settings saved and verified in Google Sheets.");
+    showToast("Settings saved successfully.");
 
   } catch (error) {
+    console.error("Save failed:", error);
     showToast(error.message, true);
-    setConnection(false, error.message);
 
   } finally {
-    buttons.forEach(button => button.disabled = false);
+    saveButtons.forEach((button, index) => {
+      button.disabled = false;
+      button.textContent = "Save Settings";
+    });
   }
 }
 
+function collectSettings() {
+  return {
+    systemEnabled: checkedValue("emailSystemEnabled"),
 
-/* =========================================================
-   REFRESH BACKEND STATUS
-========================================================= */
+    senderName: value("senderName"),
+    replyTo: value("replyTo"),
+    signature: value("signature"),
 
-async function refreshStatus() {
-  const button = document.getElementById("refreshStatusBtn");
+    autoInvoice: checkedValue("autoInvoice"),
+    autoWelcome: checkedValue("autoWelcome"),
+    autoDueReminder: checkedValue("autoDue"),
+    autoPaymentConfirmation: checkedValue("autoPayment"),
+
+    sendTime: value("sendTime"),
+    scheduleMode: value("scheduleMode"),
+    beforeDays: value("beforeDays"),
+    afterDays: value("afterDays"),
+    fixedDay: value("fixedDay"),
+
+    invoiceTemplate: value("invoiceTemplate"),
+    welcomeTemplate: value("welcomeTemplate"),
+    dueTemplate: value("dueTemplate"),
+    paymentTemplate: value("paymentTemplate"),
+
+    dailyEmailLimit: value("dailyLimit"),
+    sendDelay: value("sendDelay"),
+    retryCount: value("retryCount"),
+    duplicateRule: value("duplicateRule"),
+
+    notificationEmail: value("adminEmail"),
+    reportMode: value("reportMode"),
+    failedAlert: checkedValue("failedAlert"),
+    quotaAlert: checkedValue("quotaAlert"),
+
+    adminNote: value("adminNote")
+  };
+}
+
+function validateSettings(data) {
+  if (!data.senderName.trim()) {
+    throw new Error("Sender Display Name is required.");
+  }
+
+  if (data.replyTo && !isValidEmail(data.replyTo)) {
+    throw new Error("Reply-to Email is invalid.");
+  }
+
+  if (
+    data.notificationEmail &&
+    !isValidEmail(data.notificationEmail)
+  ) {
+    throw new Error("Admin Notification Email is invalid.");
+  }
+
+  const limit = Number(data.dailyEmailLimit);
+  const delay = Number(data.sendDelay);
+  const retry = Number(data.retryCount);
+  const before = Number(data.beforeDays);
+  const after = Number(data.afterDays);
+  const fixed = Number(data.fixedDay);
+
+  if (!Number.isFinite(limit) || limit < 1) {
+    throw new Error("Daily Sending Limit must be at least 1.");
+  }
+
+  if (!Number.isFinite(delay) || delay < 0) {
+    throw new Error("Email Delay cannot be negative.");
+  }
+
+  if (!Number.isFinite(retry) || retry < 0 || retry > 5) {
+    throw new Error("Retry Count must be between 0 and 5.");
+  }
+
+  if (!Number.isFinite(before) || before < 0) {
+    throw new Error("Days Before cannot be negative.");
+  }
+
+  if (!Number.isFinite(after) || after < 0) {
+    throw new Error("Days After cannot be negative.");
+  }
+
+  if (
+    data.scheduleMode === "fixed" &&
+    (!Number.isFinite(fixed) || fixed < 1 || fixed > 31)
+  ) {
+    throw new Error("Fixed Day must be between 1 and 31.");
+  }
+}
+
+/* ==========================================
+   QUICK CHECK
+========================================== */
+
+async function quickCheck() {
+  const button = $("quickCheckBtn");
+  const output = $("quickCheckResult");
+
+  if (!confirm(
+    "Run email automation now?\n\n" +
+    "Invoice emails will still follow Send Time, Billing Date and duplicate rules."
+  )) {
+    return;
+  }
 
   button.disabled = true;
+  button.textContent = "Checking...";
+  output.textContent = "Running automation...";
 
   try {
-    const result = await api("getStatus");
+    await api("quickCheck");
 
-    const status = result.status || result;
+    output.textContent =
+      "Quick Check completed. Check Email History for sending results.";
 
-    applyStatus(status);
-
-    setConnection(
-      true,
-      "Email Backend connected · Status refreshed"
-    );
-
-    showToast("Backend status refreshed.");
+    showToast("Quick Check completed.");
 
   } catch (error) {
-    setConnection(
-      false,
-      error.message || "Backend status refresh failed."
-    );
-
+    console.error("Quick Check failed:", error);
+    output.textContent = "Quick Check failed: " + error.message;
     showToast(error.message, true);
 
   } finally {
     button.disabled = false;
+    button.textContent = "⚡ Quick Check Now";
   }
 }
 
+/* ==========================================
+   STATUS
+========================================== */
 
-/* =========================================================
-   EVENTS
-========================================================= */
+async function refreshStatus() {
+  const button = $("refreshStatusBtn");
 
-document.getElementById("saveBtn")
-  .addEventListener("click", saveSettings);
+  button.disabled = true;
+  button.textContent = "Refreshing...";
 
-document.getElementById("saveBottomBtn")
-  .addEventListener("click", saveSettings);
+  try {
+    const status = await api("getStatus");
+    updateStatus(status);
+    setConnection("Email Backend Connected", "ok");
+    showToast("Status refreshed.");
 
-document.getElementById("reloadBtn")
-  .addEventListener("click", initialize);
+  } catch (error) {
+    console.error("Status refresh failed:", error);
+    setConnection("Backend Connection Failed", "bad");
+    showToast(error.message, true);
 
-document.getElementById("refreshStatusBtn")
-  .addEventListener("click", refreshStatus);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Refresh Status";
+  }
+}
 
+function updateStatus(status) {
+  setValue(
+    "emailDbStatus",
+    status.emailDatabaseConnected ? "Connected" : "Not Connected"
+  );
 
-/* =========================================================
+  setValue(
+    "customerDbStatus",
+    status.customerDatabaseConnected
+      ? "Connected (Read Only)"
+      : "Not Connected"
+  );
+
+  setValue(
+    "gmailQuota",
+    status.gmailQuotaRemaining ?? "Unavailable"
+  );
+
+  setValue(
+    "backendVersion",
+    status.version || "Unknown"
+  );
+
+  setValue(
+    "senderEmail",
+    status.senderEmail || "Unavailable"
+  );
+}
+
+/* ==========================================
    THEME
-========================================================= */
+========================================== */
 
-document.getElementById("themeBtn")
-  .addEventListener("click", () => {
-    document.body.classList.toggle("light");
+function toggleTheme() {
+  document.body.classList.toggle("light");
 
-    try {
-      localStorage.setItem(
-        "one_online_email_theme",
-        document.body.classList.contains("light")
-          ? "light"
-          : "dark"
-      );
-    } catch (error) {}
-  });
+  const isLight = document.body.classList.contains("light");
 
-
-/* Restore saved theme */
-try {
-  if (
-    localStorage.getItem("one_online_email_theme") === "light"
-  ) {
-    document.body.classList.add("light");
-  }
-} catch (error) {}
-
-
-/* =========================================================
-   VERSION DISPLAY
-========================================================= */
-
-const versionEl = document.getElementById("jsVersion");
-
-if (versionEl) {
-  versionEl.textContent = "JS VERSION: V" + EMAIL_JS_VERSION;
+  $("themeBtn").textContent = isLight
+    ? "☾ Dark"
+    : "☀ Theme";
 }
 
+/* ==========================================
+   UI HELPERS
+========================================== */
 
-/* =========================================================
-   START
-========================================================= */
+function setConnection(message, state) {
+  $("connectionText").textContent = message;
 
-initialize();
+  const dot = $("connectionDot");
+  dot.className = "dot";
+
+  if (state === "ok") dot.classList.add("ok");
+  if (state === "bad") dot.classList.add("bad");
+}
+
+function setLastSaved(message) {
+  $("lastSaved").textContent = message;
+}
+
+function showToast(message, error = false) {
+  const toast = $("toast");
+
+  toast.textContent = message;
+  toast.className = error ? "toast error" : "toast";
+  toast.style.display = "block";
+
+  clearTimeout(showToast.timer);
+
+  showToast.timer = setTimeout(() => {
+    toast.style.display = "none";
+  }, 4000);
+}
+
+function value(id) {
+  return $(id) ? String($(id).value || "").trim() : "";
+}
+
+function setValue(id, val) {
+  if ($(id)) {
+    $(id).value = val == null ? "" : String(val);
+  }
+}
+
+function checkedValue(id) {
+  return $(id) && $(id).checked ? "TRUE" : "FALSE";
+}
+
+function setChecked(id, val) {
+  if (!$ (id)) return;
+
+  $(id).checked = [
+    "true", "yes", "on", "1", "active", "enabled"
+  ].includes(String(val).trim().toLowerCase());
+}
+
+function normalizeDuplicateRule(value) {
+  const v = String(value || "").toLowerCase();
+
+  return ["false", "off", "no", "0"].includes(v)
+    ? "FALSE"
+    : "TRUE";
+}
+
+function normalizeTime(value) {
+  if (!value) return "";
+
+  const str = String(value).trim();
+
+  const match = str.match(/^(\d{1,2}):(\d{2})/);
+
+  if (!match) return "";
+
+  return (
+    String(match[1]).padStart(2, "0") +
+    ":" +
+    String(match[2]).padStart(2, "0")
+  );
+}
+
+function isValidEmail(email) {
+  return /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email);
+}
