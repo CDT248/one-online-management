@@ -7,585 +7,564 @@
 <title>ONE ONLINE | Email History</title>
 
 <style>
-:root{
-  color-scheme:dark;
-  --bg:#0b1220;
-  --card:#111b2d;
-  --surface:#162238;
-  --head:#19263b;
-  --text:#eaf0fc;
-  --muted:#91a1bb;
-  --border:#29384f;
-  --hover:rgba(75,125,200,.07);
-  --blue:#82b8ff;
-  --purple:#c4a5ff;
-  --cyan:#70dff5;
-  --indigo:#a9b5ff;
-  --green:#52e0a1;
-  --red:#ff858e;
-  --yellow:#f5cb75;
+:root {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --surface: #111a2e;
+  --surface-2: #172239;
+  --border: rgba(148,163,184,.16);
+  --text: #e8eefc;
+  --muted: #8b9bb5;
+  --blue: #60a5fa;
+  --cyan: #22d3ee;
+  --purple: #c084fc;
+  --green: #4ade80;
+  --red: #fb7185;
+  --yellow: #facc15;
 }
 
-:root[data-theme="light"]{
-  color-scheme:light;
-  --bg:#f2f5fb;
-  --card:#fff;
-  --surface:#f7f9fd;
-  --head:#edf2fa;
-  --text:#19253a;
-  --muted:#738198;
-  --border:#e0e7f1;
-  --hover:rgba(50,100,180,.045);
-  --blue:#2875d5;
-  --purple:#8055c9;
-  --cyan:#1387a5;
-  --indigo:#5865c9;
-  --green:#168b5b;
-  --red:#d64d5c;
-  --yellow:#a87916;
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f7fc;
+  --surface: #ffffff;
+  --surface-2: #f1f5fb;
+  --border: rgba(15,23,42,.12);
+  --text: #172033;
+  --muted: #64748b;
+  --blue: #2563eb;
+  --cyan: #0891b2;
+  --purple: #9333ea;
+  --green: #16a34a;
+  --red: #e11d48;
+  --yellow: #ca8a04;
 }
 
-*{box-sizing:border-box;margin:0;padding:0}
-
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,Arial,Helvetica,sans-serif;
-  padding:28px;
-  min-height:100vh;
-  transition:background .2s,color .2s;
+* {
+  box-sizing: border-box;
 }
 
-.container{width:100%;max-width:1600px;margin:auto}
-
-/* HEADER */
-.header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:16px;
-  margin-bottom:25px;
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
 
-.brand{display:flex;align-items:center;gap:13px}
-
-.brand-logo{
-  width:46px;height:46px;
-  flex-shrink:0;
-  border-radius:13px;
-  display:grid;
-  place-items:center;
-  background:linear-gradient(145deg,#479cff,#1458d3);
-  color:#fff;
-  font-size:23px;
-  font-weight:800;
-  box-shadow:0 5px 18px rgba(37,112,230,.24);
+body {
+  padding: 22px;
 }
 
-.brand h1{font-size:23px;font-weight:750;letter-spacing:-.5px}
-.brand p{color:var(--muted);font-size:13px;margin-top:5px}
-
-.header-actions{display:flex;align-items:center;gap:11px}
-
-.connection{
-  display:flex;align-items:center;gap:8px;
-  padding:10px 13px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:var(--card);
-  color:var(--muted);
-  font-size:12px;
+.page {
+  width: 100%;
+  max-width: 1700px;
+  margin: auto;
 }
 
-.connection-dot{
-  width:8px;height:8px;border-radius:50%;
-  background:var(--green);
-  box-shadow:0 0 9px var(--green);
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 24px;
 }
 
-button{cursor:pointer;font-family:inherit;font-weight:650}
-
-.refresh{
-  background:linear-gradient(135deg,#398dff,#2468e0);
-  color:white;border:0;
-  padding:11px 17px;border-radius:9px;
-  font-size:13px;
-  box-shadow:0 4px 13px rgba(40,112,220,.2);
-}
-.refresh:hover{filter:brightness(1.1)}
-.refresh:disabled{opacity:.55;cursor:not-allowed}
-
-/* STATISTICS */
-.stats{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:15px;
-  margin-bottom:21px;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
 }
 
-.stat{
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:13px;
-  padding:19px;
-  min-height:100px;
-  box-shadow:0 5px 18px rgba(0,0,0,.035);
+.logo {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: white;
+  font-size: 19px;
+  font-weight: 900;
+  background: linear-gradient(135deg,#2563eb,#06b6d4);
+  box-shadow: 0 7px 25px rgba(37,99,235,.25);
 }
 
-.stat-label{color:var(--muted);font-size:12px;margin-bottom:11px}
-.stat-value{font-size:27px;font-weight:800;letter-spacing:-.5px}
-.total .stat-value{color:var(--blue);text-shadow:0 0 15px rgba(80,150,255,.24)}
-.sent-stat .stat-value{color:var(--green);text-shadow:0 0 15px rgba(60,220,150,.2)}
-.failed-stat .stat-value{color:var(--red);text-shadow:0 0 15px rgba(255,100,110,.2)}
-.pending-stat .stat-value{color:var(--yellow);text-shadow:0 0 15px rgba(240,190,70,.2)}
-
-/* HISTORY PANEL */
-.history-panel{
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:14px;
-  overflow:hidden;
-  box-shadow:0 8px 28px rgba(0,0,0,.045);
+.heading h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.5px;
 }
 
-/* FILTERS */
-.filter-bar{
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:10px;
-  padding:16px;
-  border-bottom:1px solid var(--border);
+.heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
-.search-box{flex:1;min-width:220px}
-
-.search-box input,.filter-select{
-  height:42px;width:100%;
-  padding:0 13px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:var(--surface);
-  color:var(--text);
-  outline:none;
-  font-size:13px;
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.search-box input::placeholder{color:var(--muted)}
-.search-box input:focus,.filter-select:focus{border-color:var(--blue)}
-.filter-select{width:145px;cursor:pointer}
-
-.clear-btn{
-  height:42px;padding:0 15px;
-  border-radius:9px;
-  background:var(--surface);
-  color:var(--text);
-  border:1px solid var(--border);
-  font-size:12px;
-}
-.clear-btn:hover{border-color:var(--blue)}
-
-/* DESKTOP TABLE */
-.table-wrap{width:100%;overflow-x:auto}
-
-table{
-  width:100%;
-  min-width:1150px;
-  border-collapse:collapse;
-  text-align:left;
+.connection {
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-thead{background:var(--head)}
-
-th{
-  padding:16px 14px;
-  color:var(--muted);
-  font-size:10px;
-  font-weight:750;
-  letter-spacing:.65px;
-  text-transform:uppercase;
-  white-space:nowrap;
-  border-bottom:1px solid var(--border);
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 9px;
+  padding: 10px 15px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
 }
 
-td{
-  padding:16px 14px;
-  font-size:13px;
-  border-bottom:1px solid var(--border);
-  color:var(--text);
-  vertical-align:middle;
-  white-space:nowrap;
+.btn:hover {
+  border-color: var(--blue);
+  transform: translateY(-1px);
 }
 
-tbody tr:hover td{background:var(--hover)}
-tbody tr:last-child td{border-bottom:0}
-
-/* GLOSSY TEXT */
-.date-text,.ip-text,.customer-text,.subject-text,
-.email-text,.status-text,.error-text,.no-error{
-  display:inline;
-  padding:0;margin:0;
-  border:0;border-radius:0;
-  background:transparent;
-  font-size:12px;
-  line-height:1.6;
-  font-weight:650;
+.btn-primary {
+  color: white;
+  border: 0;
+  background: linear-gradient(135deg,#2563eb,#0891b2);
 }
 
-.date-text{color:var(--blue);text-shadow:0 0 10px rgba(90,155,255,.22)}
-.ip-text{color:var(--purple);font-family:monospace;font-weight:750}
-.customer-text{color:var(--cyan);font-size:13px;font-weight:750}
-.subject-text{
-  color:var(--indigo);font-weight:700;
-  max-width:250px;overflow:hidden;
-  text-overflow:ellipsis;vertical-align:middle;
-}
-.email-text{color:var(--blue)}
-.status-text{font-size:11px;font-weight:850;letter-spacing:.5px}
-.status-text.sent{color:var(--green);text-shadow:0 0 11px rgba(70,220,150,.3)}
-.status-text.failed{color:var(--red);text-shadow:0 0 11px rgba(255,100,110,.28)}
-.status-text.pending{color:var(--yellow);text-shadow:0 0 11px rgba(245,195,80,.25)}
-.error-text{color:var(--red);white-space:normal;max-width:230px;overflow-wrap:anywhere}
-.no-error{color:var(--muted);font-weight:500}
-
-.delete-btn{
-  padding:7px 11px;
-  background:transparent;
-  color:var(--red);
-  border:1px solid transparent;
-  border-radius:7px;
-  font-size:11px;
-  font-weight:750;
-}
-.delete-btn:hover{
-  background:rgba(255,100,110,.07);
-  border-color:rgba(255,100,110,.25);
-}
-.delete-btn:disabled{opacity:.35;cursor:not-allowed}
-
-/* EMPTY / LOADING */
-.empty,.loading{text-align:center;padding:40px 15px;color:var(--muted)}
-
-/* FOOTER */
-.table-footer{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:12px;
-  padding:14px 16px;
-  border-top:1px solid var(--border);
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
-.record-info{font-size:12px;color:var(--muted)}
-.pagination{display:flex;align-items:center;gap:8px}
-.pagination span{font-size:12px;color:var(--muted);margin-right:5px}
-
-.pagination button{
-  padding:8px 12px;
-  border-radius:7px;
-  background:var(--surface);
-  color:var(--text);
-  border:1px solid var(--border);
-  font-size:11px;
-}
-.pagination button:disabled{opacity:.4;cursor:not-allowed}
-
-/* TOAST */
-.toast{
-  position:fixed;right:20px;bottom:20px;
-  z-index:999;
-  background:var(--card);
-  border:1px solid var(--border);
-  color:var(--text);
-  padding:13px 18px;
-  border-radius:10px;
-  font-size:13px;
-  display:none;
-  max-width:90vw;
-  box-shadow:0 8px 25px rgba(0,0,0,.18);
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 17px;
+  min-width: 0;
 }
 
-/* TABLET */
-@media(max-width:1000px){
-  body{padding:20px}
-  .stats{gap:10px}
-  .stat{padding:16px}
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-/* MOBILE CARD LAYOUT */
-@media(max-width:700px){
+.stat-value {
+  margin-top: 9px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
 
-  body{padding:13px}
+.stat-total { color: var(--blue); }
+.stat-sent { color: var(--green); }
+.stat-failed { color: var(--red); }
+.stat-pending { color: var(--yellow); }
 
-  .header{
-    align-items:flex-start;
-    margin-bottom:19px;
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px;
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+
+.control {
+  min-height: 38px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0 11px;
+  outline: none;
+  font-size: 12px;
+  min-width: 135px;
+}
+
+.control:focus {
+  border-color: var(--blue);
+}
+
+.search {
+  min-width: 220px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  width: 100%;
+  min-width: 1150px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+thead {
+  background: var(--surface-2);
+}
+
+th {
+  padding: 15px 13px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 15px 13px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+tbody tr {
+  transition: background .15s;
+}
+
+tbody tr:hover {
+  background: var(--surface-2);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.date-text { color: var(--blue); font-weight: 650; }
+.ip-text { color: var(--purple); font-weight: 750; }
+.customer-text { color: var(--cyan); font-weight: 750; }
+.subject-text { color: var(--purple); font-weight: 650; }
+.email-text { color: var(--blue); }
+.error-text { color: var(--red); white-space: normal; min-width: 150px; }
+
+.status {
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .5px;
+}
+
+.status-sent { color: var(--green); }
+.status-failed { color: var(--red); }
+.status-pending { color: var(--yellow); }
+
+.delete-btn {
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 5px;
+}
+
+.delete-btn:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  text-align: center;
+  padding: 35px 15px;
+  color: var(--muted);
+}
+
+.footer {
+  padding: 15px 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pagination {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.pagination button {
+  min-width: 31px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.pagination button.active {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
+
+@media(max-width: 700px) {
+  body {
+    padding: 12px;
   }
 
-  .brand h1{font-size:20px}
-  .brand p{font-size:11px}
-  .brand-logo{width:41px;height:41px;font-size:20px}
-
-  .header-actions{
-    width:100%;
-    justify-content:space-between;
+  .topbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
-  .connection{flex:1}
-
-  .stats{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:9px;
-    margin-bottom:15px;
+  .heading h1 {
+    font-size: 19px;
   }
 
-  .stat{
-    min-height:82px;
-    padding:13px;
-    border-radius:10px;
+  .top-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
-  .stat-label{font-size:11px;margin-bottom:8px}
-  .stat-value{font-size:23px}
-
-  .history-panel{border-radius:11px}
-
-  .filter-bar{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    padding:12px;
-    gap:9px;
+  .stats {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 9px;
   }
 
-  .search-box{grid-column:1/-1;min-width:0}
-  .search-box input,.filter-select{height:40px;font-size:12px}
-  .filter-select{width:100%;min-width:0}
-  .clear-btn{height:40px;grid-column:1/-1}
-
-  /* Hide desktop table header */
-  .table-wrap{overflow:visible}
-  table,tbody{display:block;width:100%;min-width:0}
-  thead{display:none}
-
-  tbody{
-    padding:11px;
-    display:flex;
-    flex-direction:column;
-    gap:11px;
+  .stat {
+    padding: 13px;
   }
 
-  tbody tr{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:12px 10px;
-    padding:14px;
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:11px;
-    min-width:0;
+  .stat-value {
+    font-size: 21px;
   }
 
-  tbody tr:hover td{background:transparent}
-
-  tbody td{
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    gap:5px;
-    min-width:0;
-    padding:0;
-    border:0;
-    white-space:normal;
-    overflow-wrap:anywhere;
-    font-size:12px;
+  .toolbar {
+    align-items: flex-start;
   }
 
-  tbody td::before{
-    content:attr(data-label);
-    color:var(--muted);
-    font-size:9px;
-    font-weight:750;
-    letter-spacing:.55px;
-    text-transform:uppercase;
+  .filters {
+    width: 100%;
   }
 
-  tbody td:nth-child(1){grid-column:1/-1}
-  tbody td:nth-child(4){grid-column:1/-1}
-  tbody td:nth-child(5){grid-column:1/-1}
-  tbody td:nth-child(7){grid-column:1/-1}
-  tbody td:nth-child(8){grid-column:1/-1}
-
-  .date-text,.ip-text,.customer-text,.subject-text,
-  .email-text,.status-text,.error-text,.no-error{
-    font-size:12px;
-    max-width:100%;
-    overflow-wrap:anywhere;
-    white-space:normal;
+  .control,
+  .search {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
   }
 
-  .subject-text{max-width:100%}
-
-  .delete-btn{
-    width:100%;
-    padding:10px;
-    text-align:center;
-    border:1px solid rgba(255,100,110,.25);
+  /* Mobile-এও সাধারণ টেবিল থাকবে */
+  .table-wrap {
+    overflow-x: auto;
+    width: 100%;
   }
 
-  .table-footer{
-    padding:12px;
-    gap:12px;
+  table {
+    min-width: 1150px;
   }
 
-  .record-info{width:100%}
-  .pagination{width:100%;justify-content:space-between}
-  .pagination button{flex:1;padding:10px 7px}
+  thead {
+    display: table-header-group;
+  }
+
+  tbody {
+    display: table-row-group;
+  }
+
+  tr {
+    display: table-row;
+  }
+
+  th, td {
+    display: table-cell;
+    white-space: nowrap;
+  }
+
+  td::before {
+    display: none;
+  }
+
+  .footer {
+    flex-wrap: wrap;
+  }
 }
 
-/* SMALL PHONES */
-@media(max-width:380px){
+@media(max-width: 380px) {
+  .logo {
+    width: 38px;
+    height: 38px;
+  }
 
-  body{padding:9px}
+  .heading h1 {
+    font-size: 17px;
+  }
 
-  .brand h1{font-size:18px}
-  .brand p{font-size:10px}
-
-  .stats{gap:7px}
-  .stat{padding:11px}
-  .stat-value{font-size:21px}
-
-  .connection{font-size:11px;padding:9px}
-  .refresh{padding:10px 12px;font-size:12px}
-
-  tbody{padding:8px}
-  tbody tr{padding:11px;gap:11px 8px}
-}
-
-/* REDUCE MOTION */
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    transition:none!important;
-    animation:none!important;
-    scroll-behavior:auto!important;
+  .btn {
+    padding: 9px 11px;
   }
 }
 </style>
 
 <script>
-(function(){
-  function detectTheme(){
-    try{
-      const p=window.parent;
-      if(p&&p!==window){
-        const root=p.document.documentElement;
-        const body=p.document.body;
-        const rt=root.getAttribute("data-theme");
-        const bt=body.getAttribute("data-theme");
-        const classes=(String(root.className)+" "+String(body.className)).toLowerCase();
-
-        if(rt==="light"||bt==="light"||classes.includes("light"))return "light";
-        if(rt==="dark"||bt==="dark"||classes.includes("dark"))return "dark";
-      }
-    }catch(e){}
-    return document.documentElement.getAttribute("data-theme")||"dark";
-  }
-
-  function syncTheme(){
-    document.documentElement.setAttribute("data-theme",detectTheme());
-  }
-
-  syncTheme();
-
-  try{
-    if(window.parent&&window.parent!==window){
-      const observer=new MutationObserver(syncTheme);
-      observer.observe(window.parent.document.documentElement,{
-        attributes:true,attributeFilter:["class","data-theme"]
-      });
-      observer.observe(window.parent.document.body,{
-        attributes:true,attributeFilter:["class","data-theme"]
-      });
+(function () {
+  function applyTheme(theme) {
+    if (theme === "light" || theme === "dark") {
+      document.documentElement.setAttribute("data-theme", theme);
     }
-  }catch(e){}
+  }
 
-  window.addEventListener("message",function(event){
-    if(event.data&&event.data.type==="theme-change"){
-      if(["dark","light"].includes(event.data.theme)){
-        document.documentElement.setAttribute("data-theme",event.data.theme);
+  function readParentTheme() {
+    try {
+      const parentRoot = window.parent.document.documentElement;
+      const parentBody = window.parent.document.body;
+
+      const theme =
+        parentRoot.getAttribute("data-theme") ||
+        parentBody.getAttribute("data-theme");
+
+      if (theme) {
+        applyTheme(theme);
+        return;
       }
+
+      if (
+        parentRoot.classList.contains("light") ||
+        parentBody.classList.contains("light")
+      ) {
+        applyTheme("light");
+      } else {
+        applyTheme("dark");
+      }
+    } catch (e) {
+      applyTheme("dark");
+    }
+  }
+
+  readParentTheme();
+
+  window.addEventListener("message", function (event) {
+    if (event.data && event.data.type === "theme-change") {
+      applyTheme(event.data.theme);
     }
   });
+
+  try {
+    const observer = new MutationObserver(readParentTheme);
+    observer.observe(window.parent.document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme"]
+    });
+    observer.observe(window.parent.document.body, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme"]
+    });
+  } catch (e) {}
 })();
 </script>
-
-<script src="email-history.js" defer></script>
 </head>
 
 <body>
-<main class="container">
+<div class="page">
 
-  <header class="header">
+  <header class="topbar">
     <div class="brand">
-      <div class="brand-logo">O</div>
-      <div>
+      <div class="logo">O</div>
+      <div class="heading">
         <h1>Email History</h1>
-        <p>ONE ONLINE Email Management System</p>
+        <p>ONE ONLINE · Email Activity Records</p>
       </div>
     </div>
 
-    <div class="header-actions">
-      <div class="connection">
-        <span class="connection-dot"></span>
-        <span id="connectionStatus">Connecting...</span>
-      </div>
-      <button class="refresh" id="refreshBtn">↻ Refresh</button>
+    <div class="top-actions">
+      <span class="connection" id="connectionStatus">● Connected</span>
+      <button class="btn btn-primary" id="refreshBtn" type="button">
+        ↻ Refresh
+      </button>
     </div>
   </header>
 
   <section class="stats">
-    <div class="stat total">
-      <div class="stat-label">Total Emails</div>
-      <div class="stat-value" id="totalCount">0</div>
+    <div class="stat">
+      <div class="stat-label">TOTAL EMAILS</div>
+      <div class="stat-value stat-total" id="totalCount">0</div>
     </div>
-    <div class="stat sent-stat">
-      <div class="stat-label">Successfully Sent</div>
-      <div class="stat-value" id="sentCount">0</div>
+
+    <div class="stat">
+      <div class="stat-label">SUCCESSFULLY SENT</div>
+      <div class="stat-value stat-sent" id="sentCount">0</div>
     </div>
-    <div class="stat failed-stat">
-      <div class="stat-label">Failed Emails</div>
-      <div class="stat-value" id="failedCount">0</div>
+
+    <div class="stat">
+      <div class="stat-label">FAILED EMAILS</div>
+      <div class="stat-value stat-failed" id="failedCount">0</div>
     </div>
-    <div class="stat pending-stat">
-      <div class="stat-label">Pending Emails</div>
-      <div class="stat-value" id="pendingCount">0</div>
+
+    <div class="stat">
+      <div class="stat-label">PENDING EMAILS</div>
+      <div class="stat-value stat-pending" id="pendingCount">0</div>
     </div>
   </section>
 
-  <section class="history-panel">
+  <main class="panel">
+    <div class="toolbar">
+      <div class="toolbar-title">Email Records</div>
 
-    <div class="filter-bar">
-      <div class="search-box">
-        <input type="search" id="searchInput"
-          placeholder="Search customer, IP, subject, receiver email...">
+      <div class="filters">
+        <input
+          class="control search"
+          type="search"
+          id="searchInput"
+          placeholder="Search customer, IP, email..."
+        >
+
+        <select class="control" id="statusFilter">
+          <option value="all">All Status</option>
+          <option value="SENT">Sent</option>
+          <option value="FAILED">Failed</option>
+          <option value="PENDING">Pending</option>
+        </select>
+
+        <input
+          class="control"
+          type="date"
+          id="dateFilter"
+          aria-label="Filter by date"
+        >
+
+        <button class="btn" id="clearFiltersBtn" type="button">
+          Clear Filters
+        </button>
       </div>
-
-      <select class="filter-select" id="statusFilter">
-        <option value="all">All Status</option>
-        <option value="sent">Sent</option>
-        <option value="failed">Failed</option>
-        <option value="pending">Pending</option>
-      </select>
-
-      <select class="filter-select" id="dateFilter">
-        <option value="all">All Dates</option>
-        <option value="today">Today</option>
-        <option value="7">Last 7 Days</option>
-        <option value="30">Last 30 Days</option>
-      </select>
-
-      <button class="clear-btn" id="clearFiltersBtn">Clear Filters</button>
     </div>
 
     <div class="table-wrap">
@@ -603,24 +582,27 @@ tbody tr:last-child td{border-bottom:0}
           </tr>
         </thead>
 
-        <tbody id="historyBody">
-          <tr><td colspan="8" class="loading">Loading email history...</td></tr>
+        <tbody id="historyTableBody">
+          <tr>
+            <td colspan="8" class="empty">Loading email history...</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="table-footer">
-      <div class="record-info" id="recordInfo">Showing 0-0 of 0 records</div>
-      <div class="pagination">
-        <span id="pageInfo">Page 1</span>
-        <button id="prevBtn" disabled>Previous</button>
-        <button id="nextBtn" disabled>Next</button>
+    <div class="footer">
+      <span id="pageInfo">Showing 0 records</span>
+
+      <div class="pagination" id="pagination">
+        <button type="button" id="prevPageBtn">‹</button>
+        <span id="pageNumbers"></span>
+        <button type="button" id="nextPageBtn">›</button>
       </div>
     </div>
+  </main>
 
-  </section>
-</main>
+</div>
 
-<div class="toast" id="toast"></div>
+<script src="email-history.js"></script>
 </body>
 </html>
