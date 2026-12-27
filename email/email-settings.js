@@ -6,7 +6,7 @@
    JavaScript Version: V2
 ========================================== */
 
-const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_8Kjv7hj6XruVTgObNA9_kpIz1A/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
 
 const $ = id => document.getElementById(id);
 
