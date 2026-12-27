@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,21 +16,14 @@
   --text:#e8edf7;
   --muted:#9aa9c0;
   --border:#29374e;
-  --blue-bg:#1b3456;
-  --blue:#83b5ff;
-  --purple-bg:#30264f;
-  --purple:#c2a5ff;
-  --cyan-bg:#153c4b;
-  --cyan:#78d9f5;
-  --indigo-bg:#252d57;
-  --indigo:#a8b6ff;
-  --green-bg:#123d31;
-  --green:#55dfa5;
-  --red-bg:#48242d;
-  --red:#ff9299;
-  --yellow-bg:#44371e;
-  --yellow:#f6ce78;
   --hover:#18263c;
+  --blue:#83b5ff;
+  --purple:#c2a5ff;
+  --cyan:#78d9f5;
+  --indigo:#a8b6ff;
+  --green:#55dfa5;
+  --red:#ff9299;
+  --yellow:#f6ce78;
 }
 
 :root[data-theme="light"]{
@@ -41,21 +35,14 @@
   --text:#172033;
   --muted:#718096;
   --border:#e0e7f0;
-  --blue-bg:#e4efff;
-  --blue:#2466c5;
-  --purple-bg:#eee7ff;
-  --purple:#7044bd;
-  --cyan-bg:#e1f6fb;
-  --cyan:#167c9c;
-  --indigo-bg:#e8eaff;
-  --indigo:#4c59bd;
-  --green-bg:#e0f7ec;
-  --green:#168653;
-  --red-bg:#ffebeb;
-  --red:#c43e4c;
-  --yellow-bg:#fff4d9;
-  --yellow:#9b6a08;
   --hover:#f3f7fc;
+  --blue:#2466c5;
+  --purple:#7044bd;
+  --cyan:#167c9c;
+  --indigo:#4c59bd;
+  --green:#168653;
+  --red:#c43e4c;
+  --yellow:#9b6a08;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -120,7 +107,7 @@ button{border:0;cursor:pointer;font-family:inherit;font-weight:650}
 }
 .refresh:hover{background:#2673e5}
 
-/* STAT CARDS */
+/* STATISTICS */
 .stats{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -143,7 +130,7 @@ button{border:0;cursor:pointer;font-family:inherit;font-weight:650}
 .failed-stat .stat-value{color:var(--red)}
 .pending-stat .stat-value{color:var(--yellow)}
 
-/* HISTORY PANEL */
+/* MAIN PANEL */
 .history-panel{
   background:var(--card);
   border:1px solid var(--border);
@@ -153,8 +140,10 @@ button{border:0;cursor:pointer;font-family:inherit;font-weight:650}
 
 /* FILTERS */
 .filter-bar{
-  display:flex;align-items:center;
-  gap:10px;flex-wrap:wrap;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
   padding:16px;
   border-bottom:1px solid var(--border);
 }
@@ -215,7 +204,7 @@ th{
 }
 
 td{
-  padding:12px 10px;
+  padding:13px 10px;
   font-size:13px;
   color:var(--text);
   border-bottom:1px solid var(--border);
@@ -224,8 +213,9 @@ td{
 }
 
 tbody tr:hover td{background:var(--hover)}
+tbody tr:last-child td{border-bottom:0}
 
-/* INDIVIDUAL COLOURED BOXES */
+/* TRANSPARENT COLORED TEXT */
 .date-box,
 .ip-badge,
 .customer-name,
@@ -236,96 +226,111 @@ tbody tr:hover td{background:var(--hover)}
 .no-error{
   display:inline-flex;
   align-items:center;
-  min-height:29px;
-  padding:7px 10px;
-  border-radius:7px;
+  min-height:27px;
+  padding:5px 8px;
+  border-radius:6px;
+  background:transparent;
+  border:1px solid transparent;
   font-size:12px;
-  font-weight:650;
-  line-height:1.35;
+  line-height:1.4;
+  transition:border-color .2s,background .2s;
 }
 
 /* DATE */
 .date-box{
-  background:var(--blue-bg);
   color:var(--blue);
+  border-color:rgba(131,181,255,.22);
 }
 
 /* CUSTOMER IP */
 .ip-badge{
-  background:var(--purple-bg);
   color:var(--purple);
+  border-color:rgba(194,165,255,.25);
   font-family:monospace;
   font-weight:750;
 }
 
 /* CUSTOMER */
 .customer-name{
-  background:var(--cyan-bg);
   color:var(--cyan);
+  border-color:rgba(120,217,245,.23);
   font-weight:750;
 }
 
 /* SUBJECT */
 .subject-cell{
-  background:var(--indigo-bg);
   color:var(--indigo);
+  border-color:rgba(168,182,255,.23);
   font-weight:700;
   max-width:250px;
   overflow:hidden;
   text-overflow:ellipsis;
 }
 
-/* EMAIL */
+/* RECEIVER EMAIL */
 .email-cell{
-  background:var(--blue-bg);
   color:var(--blue);
+  border-color:rgba(131,181,255,.22);
 }
 
 /* STATUS */
+.status-badge{
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.35px;
+  border-radius:20px;
+  padding:5px 10px;
+}
+
 .status-badge.sent{
-  background:var(--green-bg);
   color:var(--green);
+  border-color:rgba(85,223,165,.35);
 }
+
 .status-badge.failed{
-  background:var(--red-bg);
   color:var(--red);
+  border-color:rgba(255,146,153,.35);
 }
+
 .status-badge.pending{
-  background:var(--yellow-bg);
   color:var(--yellow);
+  border-color:rgba(246,206,120,.35);
 }
 
 /* ERROR */
 .error-cell{
-  background:var(--red-bg);
   color:var(--red);
+  border-color:rgba(255,146,153,.25);
   white-space:normal;
   max-width:230px;
   overflow-wrap:anywhere;
 }
 
 .no-error{
-  background:var(--card2);
   color:var(--muted);
+  border-color:var(--border);
 }
 
 /* DELETE */
 .delete-btn{
-  padding:8px 13px;
+  padding:7px 12px;
   border-radius:7px;
-  background:var(--red-bg);
+  background:transparent;
   color:var(--red);
+  border:1px solid rgba(255,146,153,.35);
   font-size:11px;
   font-weight:750;
-  border:1px solid transparent;
+  transition:.2s;
 }
+
 .delete-btn:hover{
+  background:rgba(255,100,110,.08);
   border-color:var(--red);
-  filter:brightness(1.08);
 }
+
 .delete-btn:disabled{opacity:.4;cursor:not-allowed}
 
-/* LOADING */
+/* EMPTY */
 .empty,.loading{
   text-align:center;
   padding:45px 15px;
@@ -355,11 +360,14 @@ tbody tr:hover td{background:var(--hover)}
   border:1px solid var(--border);
   font-size:11px;
 }
+
 .pagination button:disabled{opacity:.4;cursor:not-allowed}
 
 /* TOAST */
 .toast{
-  position:fixed;right:20px;bottom:20px;
+  position:fixed;
+  right:20px;
+  bottom:20px;
   z-index:999;
   background:var(--card2);
   border:1px solid var(--border);
@@ -376,6 +384,7 @@ tbody tr:hover td{background:var(--hover)}
   body{padding:18px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
 @media(max-width:600px){
   body{padding:12px}
   .brand h1{font-size:20px}
@@ -393,7 +402,7 @@ tbody tr:hover td{background:var(--hover)}
 </style>
 
 <script>
-/* Portal theme synchronization */
+/* PORTAL THEME SYNC */
 (function(){
   function detectTheme(){
     try{
@@ -450,7 +459,7 @@ tbody tr:hover td{background:var(--hover)}
     <div class="header-actions">
       <div class="connection">
         <span class="connection-dot"></span>
-        <span id="connectionStatus">Connected</span>
+        <span id="connectionStatus">Connecting...</span>
       </div>
       <button class="refresh" id="refreshBtn">↻ Refresh</button>
     </div>
@@ -461,14 +470,17 @@ tbody tr:hover td{background:var(--hover)}
       <div class="stat-label">Total Emails</div>
       <div class="stat-value" id="totalCount">0</div>
     </div>
+
     <div class="stat sent-stat">
       <div class="stat-label">Successfully Sent</div>
       <div class="stat-value" id="sentCount">0</div>
     </div>
+
     <div class="stat failed-stat">
       <div class="stat-label">Failed Emails</div>
       <div class="stat-value" id="failedCount">0</div>
     </div>
+
     <div class="stat pending-stat">
       <div class="stat-label">Pending Emails</div>
       <div class="stat-value" id="pendingCount">0</div>
@@ -524,7 +536,9 @@ tbody tr:hover td{background:var(--hover)}
     </div>
 
     <div class="table-footer">
-      <div class="record-info" id="recordInfo">Showing 0-0 of 0 records</div>
+      <div class="record-info" id="recordInfo">
+        Showing 0-0 of 0 records
+      </div>
 
       <div class="pagination">
         <span id="pageInfo">Page 1</span>
@@ -537,20 +551,5 @@ tbody tr:hover td{background:var(--hover)}
 </main>
 
 <div class="toast" id="toast"></div>
-
-<script>
-document.addEventListener("DOMContentLoaded",function(){
-  const clearBtn=document.getElementById("clearFiltersBtn");
-
-  clearBtn.addEventListener("click",function(){
-    document.getElementById("searchInput").value="";
-    document.getElementById("statusFilter").value="all";
-    document.getElementById("dateFilter").value="all";
-    document.getElementById("searchInput").dispatchEvent(
-      new Event("input",{bubbles:true})
-    );
-  });
-});
-</script>
 </body>
 </html>
