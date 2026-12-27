@@ -2,9 +2,9 @@
 "use strict";
 
 /* ==========================================
-   ONE ONLINE - EMAIL HISTORY
-   Version: 6.0 FINAL
-   Responsive Desktop / Tablet / Mobile
+   ONE ONLINE — EMAIL HISTORY
+   Version: 7.0 FINAL
+   File: email/email-history.js
 ========================================== */
 
 const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
@@ -15,523 +15,671 @@ let allHistory = [];
 let filteredHistory = [];
 let currentPage = 1;
 let isLoading = false;
-let toastTimer = null;
 
-const $ = id => document.getElementById(id);
+/* ==========================================
+   ELEMENTS
+========================================== */
 
-/* INITIALIZE */
-document.addEventListener("DOMContentLoaded", () => {
+const $ = (id) => document.getElementById(id);
 
-  $("refreshBtn").addEventListener("click", loadHistory);
-  $("searchInput").addEventListener("input", applyFilters);
-  $("statusFilter").addEventListener("change", applyFilters);
-  $("dateFilter").addEventListener("change", applyFilters);
-  $("clearFiltersBtn").addEventListener("click", clearFilters);
+const elements = {
+  connectionStatus: $("connectionStatus"),
+  refreshBtn: $("refreshBtn"),
 
-  $("prevBtn").addEventListener("click", () => changePage(-1));
-  $("nextBtn").addEventListener("click", () => changePage(1));
+  totalCount: $("totalCount"),
+  sentCount: $("sentCount"),
+  failedCount: $("failedCount"),
+  pendingCount: $("pendingCount"),
 
-  loadHistory();
+  searchInput: $("searchInput"),
+  statusFilter: $("statusFilter"),
+  dateFilter: $("dateFilter"),
+  clearFiltersBtn: $("clearFiltersBtn"),
 
-});
+  historyTableBody: $("historyTableBody"),
 
-/* API REQUEST */
+  pageInfo: $("pageInfo"),
+  pagination: $("pagination"),
+  pageNumbers: $("pageNumbers"),
+  prevPageBtn: $("prevPageBtn"),
+  nextPageBtn: $("nextPageBtn")
+};
+
+/* ==========================================
+   API REQUEST
+========================================== */
+
 async function apiRequest(action, data = {}) {
-
   const response = await fetch(API_URL, {
     method: "POST",
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
-    body: JSON.stringify({action, data})
+    body: JSON.stringify({
+      action,
+      data
+    })
   });
 
   if (!response.ok) {
-    throw new Error("Backend request failed: HTTP " + response.status);
+    throw new Error("Backend request failed: " + response.status);
   }
 
   const result = await response.json();
 
-  if (!result.ok) {
-    throw new Error(result.error || "Backend request failed");
+  if (!result || result.ok !== true) {
+    throw new Error(
+      result?.error ||
+      result?.message ||
+      "Backend returned an error."
+    );
   }
 
   return result.data;
 }
 
-/* LOAD HISTORY */
-async function loadHistory() {
+/* ==========================================
+   SAFE HTML
+========================================== */
 
-  if (isLoading) return;
-
-  isLoading = true;
-  $("refreshBtn").disabled = true;
-  setConnection("Connecting...", false);
-
-  $("historyBody").innerHTML = `
-    <tr><td colspan="8" class="loading">Loading email history...</td></tr>
-  `;
-
-  try {
-
-    const result = await apiRequest("getHistory", {limit:500});
-
-    allHistory = Array.isArray(result)
-      ? result
-      : Array.isArray(result?.history)
-        ? result.history
-        : [];
-
-    allHistory.sort((a,b) => getTimestamp(b)-getTimestamp(a));
-
-    updateStatistics();
-    applyFilters();
-    setConnection("Connected", true);
-
-  } catch(error) {
-
-    console.error("Email History Error:", error);
-
-    $("historyBody").innerHTML = `
-      <tr><td colspan="8" class="empty">${escapeHTML(error.message)}</td></tr>
-    `;
-
-    $("recordInfo").textContent = "Unable to load records";
-    setConnection("Connection Failed", false);
-    showToast(error.message);
-
-  } finally {
-
-    isLoading = false;
-    $("refreshBtn").disabled = false;
-
-  }
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
 
-/* CONNECTION */
-function setConnection(message, connected) {
+/* ==========================================
+   DATA HELPERS
+========================================== */
 
-  $("connectionStatus").textContent = message;
-
-  const dot = $("connectionStatus").previousElementSibling;
-
-  if(dot){
-    dot.style.background = connected ? "var(--green)" : "var(--red)";
-    dot.style.boxShadow = connected
-      ? "0 0 9px var(--green)"
-      : "0 0 9px var(--red)";
+function getValue(row, keys, fallback = "") {
+  for (const key of keys) {
+    if (
+      row &&
+      row[key] !== undefined &&
+      row[key] !== null &&
+      row[key] !== ""
+    ) {
+      return row[key];
+    }
   }
 
+  return fallback;
 }
 
-/* STATISTICS */
-function updateStatistics() {
-
-  $("totalCount").textContent = allHistory.length;
-
-  $("sentCount").textContent =
-    allHistory.filter(x => getStatus(x)==="sent").length;
-
-  $("failedCount").textContent =
-    allHistory.filter(x => getStatus(x)==="failed").length;
-
-  $("pendingCount").textContent =
-    allHistory.filter(x => getStatus(x)==="pending").length;
-
+function getCustomerIP(row) {
+  return getValue(row, [
+    "customerIP",
+    "customerIp",
+    "customer_ip",
+    "ipAddress",
+    "ip"
+  ], "—");
 }
 
-/* STATUS */
-function getStatus(item) {
-
-  const status = String(item.status || "").toLowerCase();
-
-  if(status.includes("failed") || status.includes("error")) return "failed";
-
-  if(
-    status.includes("pending") ||
-    status.includes("queued") ||
-    status.includes("processing")
-  ) return "pending";
-
-  if(status.includes("sent") || status.includes("success")) return "sent";
-
-  return "pending";
-
+function getCustomerName(row) {
+  return getValue(row, [
+    "customerName",
+    "customer",
+    "name"
+  ], "—");
 }
 
-/* DATA HELPERS */
-function getCustomerIP(item) {
-  return item.customerIP || item.customerIp ||
-    item.customer_ip || item.ipAddress || item.ip || "—";
+function getSubject(row) {
+  return getValue(row, [
+    "subject",
+    "emailSubject"
+  ], "—");
 }
 
-function getCustomerName(item) {
-  return item.customerName || item.customer || item.name || "—";
+function getRecipient(row) {
+  return getValue(row, [
+    "recipient",
+    "receiverEmail",
+    "receiver",
+    "email"
+  ], "—");
 }
 
-function getReceiverEmail(item) {
-  return item.recipient || item.receiverEmail ||
-    item.receiver || item.email || "—";
+function getError(row) {
+  return getValue(row, [
+    "errorMessage",
+    "error",
+    "error_message"
+  ], "—");
 }
 
-function getErrorMessage(item) {
-  return item.errorMessage || item.error || "";
+function getRowNumber(row) {
+  return getValue(row, [
+    "_sheetRow",
+    "sheetRow",
+    "rowNumber",
+    "row"
+  ], null);
 }
 
-function getRawDate(item) {
-  return item.date || item.dateTime ||
-    item.timestamp || item.createdAt || "";
+function normalizeStatus(value) {
+  const status = String(value || "").trim().toUpperCase();
+
+  if (["SENT", "SUCCESS", "SUCCESSFUL"].includes(status)) {
+    return "SENT";
+  }
+
+  if (["FAILED", "ERROR"].includes(status)) {
+    return "FAILED";
+  }
+
+  return "PENDING";
 }
 
-/* DATE PARSER */
+/* ==========================================
+   DATE HELPERS
+========================================== */
+
+function getRawDate(row) {
+  return getValue(row, [
+    "date",
+    "dateTime",
+    "timestamp",
+    "createdAt",
+    "created_at"
+  ], "");
+}
+
 function parseDate(value) {
+  if (!value) return null;
 
-  if(!value) return null;
-
-  if(value instanceof Date){
-    return Number.isNaN(value.getTime()) ? null : value;
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? null : value;
   }
 
-  if(typeof value==="number"){
-    const date=new Date(
-      value<1000000000000 ? value*1000 : value
-    );
-    return Number.isNaN(date.getTime()) ? null : date;
+  if (typeof value === "number") {
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
   }
 
-  const text=String(value).trim();
+  const text = String(value).trim();
 
-  /* 26 Dec 2026, 21:02:15 */
-  const named=text.match(
-    /^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}):?(\d{2})?)?$/
+  // Example: 26 Dec 2026, 21:02:15
+  let match = text.match(
+    /^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})(?:,\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
   );
 
-  if(named){
+  if (match) {
+    const months = {
+      jan: 0, feb: 1, mar: 2, apr: 3,
+      may: 4, jun: 5, jul: 6, aug: 7,
+      sep: 8, oct: 9, nov: 10, dec: 11
+    };
 
-    const months=[
-      "jan","feb","mar","apr","may","jun",
-      "jul","aug","sep","oct","nov","dec"
-    ];
+    const month = months[match[2].toLowerCase().slice(0, 3)];
 
-    const month=months.indexOf(named[2].toLowerCase().slice(0,3));
-
-    if(month>=0){
+    if (month !== undefined) {
       return new Date(
-        Number(named[3]),
+        Number(match[3]),
         month,
-        Number(named[1]),
-        Number(named[4]||0),
-        Number(named[5]||0),
-        Number(named[6]||0)
+        Number(match[1]),
+        Number(match[4] || 0),
+        Number(match[5] || 0),
+        Number(match[6] || 0)
       );
     }
   }
 
-  /* MM/DD/YYYY HH:mm:ss */
-  const slash=text.match(
-    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}):?(\d{2})?)?$/
+  // Example: 12/26/2026 23:48:41
+  match = text.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
   );
 
-  if(slash){
+  if (match) {
     return new Date(
-      Number(slash[3]),
-      Number(slash[1])-1,
-      Number(slash[2]),
-      Number(slash[4]||0),
-      Number(slash[5]||0),
-      Number(slash[6]||0)
+      Number(match[3]),
+      Number(match[1]) - 1,
+      Number(match[2]),
+      Number(match[4] || 0),
+      Number(match[5] || 0),
+      Number(match[6] || 0)
     );
   }
 
-  const parsed=new Date(text);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+  const parsed = new Date(text);
 
+  return isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function getTimestamp(item){
-  const date=parseDate(getRawDate(item));
-  return date ? date.getTime() : 0;
-}
+function formatDate(value) {
+  const date = parseDate(value);
 
-/* DATE DISPLAY */
-function formatDate(item){
+  if (!date) return value ? String(value) : "—";
 
-  const date=parseDate(getRawDate(item));
-  if(!date) return "—";
-
-  return new Intl.DateTimeFormat("en-GB",{
-    day:"2-digit",
-    month:"short",
-    year:"numeric",
-    hour:"2-digit",
-    minute:"2-digit",
-    second:"2-digit",
-    hour12:false,
-    timeZone:"Asia/Dhaka"
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
   }).format(date);
-
 }
 
-/* CLEAR FILTERS */
-function clearFilters(){
+function getDateKey(value) {
+  const date = parseDate(value);
 
-  $("searchInput").value="";
-  $("statusFilter").value="all";
-  $("dateFilter").value="all";
+  if (!date) return "";
 
-  applyFilters();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
 
+  const part = type => parts.find(item => item.type === type)?.value || "";
+
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
-/* SEARCH AND FILTER */
-function applyFilters(){
+/* ==========================================
+   CONNECTION STATUS
+========================================== */
 
-  const search=$("searchInput").value.trim().toLowerCase();
-  const selectedStatus=$("statusFilter").value;
-  const selectedDate=$("dateFilter").value;
-  const now=new Date();
+function setConnectionStatus(connected, message = "") {
+  if (!elements.connectionStatus) return;
 
-  filteredHistory=allHistory.filter(item=>{
+  elements.connectionStatus.textContent = connected
+    ? "● Connected"
+    : "● Disconnected";
 
-    const searchableText=[
-      getCustomerIP(item),
-      getCustomerName(item),
-      item.subject,
-      getReceiverEmail(item),
-      item.emailType,
-      item.sentBy,
-      item.status,
-      getErrorMessage(item)
-    ].join(" ").toLowerCase();
+  elements.connectionStatus.style.color = connected
+    ? "var(--green)"
+    : "var(--red)";
 
-    if(search&&!searchableText.includes(search)) return false;
+  if (message) {
+    elements.connectionStatus.title = message;
+  }
+}
 
-    if(
-      selectedStatus!=="all" &&
-      getStatus(item)!==selectedStatus
-    ) return false;
+/* ==========================================
+   LOAD HISTORY
+========================================== */
 
-    if(selectedDate!=="all"){
+async function loadHistory() {
+  if (isLoading) return;
 
-      const date=parseDate(getRawDate(item));
-      if(!date) return false;
+  isLoading = true;
 
-      if(selectedDate==="today"){
+  elements.refreshBtn.disabled = true;
+  elements.refreshBtn.textContent = "Loading...";
 
-        const formatDay=d=>new Intl.DateTimeFormat("en-CA",{
-          timeZone:"Asia/Dhaka",
-          year:"numeric",
-          month:"2-digit",
-          day:"2-digit"
-        }).format(d);
+  elements.historyTableBody.innerHTML = `
+    <tr>
+      <td colspan="8" class="empty">Loading email history...</td>
+    </tr>
+  `;
 
-        if(formatDay(date)!==formatDay(now)) return false;
+  try {
+    const result = await apiRequest("getHistory", {
+      limit: 500
+    });
 
-      }else{
+    let records = [];
 
-        const cutoff=new Date(
-          now.getTime()-Number(selectedDate)*86400000
-        );
-
-        if(date<cutoff) return false;
-
-      }
+    if (Array.isArray(result)) {
+      records = result;
+    } else if (Array.isArray(result?.history)) {
+      records = result.history;
+    } else if (Array.isArray(result?.records)) {
+      records = result.records;
     }
 
-    return true;
+    allHistory = records;
 
-  });
+    // Latest records first
+    allHistory.sort((a, b) => {
+      const dateA = parseDate(getRawDate(a));
+      const dateB = parseDate(getRawDate(b));
 
-  currentPage=1;
-  renderHistory();
+      return (dateB?.getTime() || 0) -
+             (dateA?.getTime() || 0);
+    });
 
-}
+    setConnectionStatus(true);
+    updateStatistics();
+    applyFilters();
 
-/* TABLE / MOBILE CARD RENDER */
-function renderHistory(){
+  } catch (error) {
+    console.error("History loading error:", error);
 
-  const start=(currentPage-1)*PAGE_SIZE;
-  const rows=filteredHistory.slice(start,start+PAGE_SIZE);
+    setConnectionStatus(false, error.message);
 
-  if(!rows.length){
-
-    $("historyBody").innerHTML=`
+    elements.historyTableBody.innerHTML = `
       <tr>
-        <td colspan="8" class="empty">No email history found.</td>
+        <td colspan="8" class="empty">
+          ${escapeHTML(error.message)}
+        </td>
       </tr>
     `;
 
-  }else{
+  } finally {
+    isLoading = false;
+    elements.refreshBtn.disabled = false;
+    elements.refreshBtn.textContent = "↻ Refresh";
+  }
+}
 
-    $("historyBody").innerHTML=rows.map(item=>{
+/* ==========================================
+   STATISTICS
+========================================== */
 
-      const date=formatDate(item);
-      const ip=getCustomerIP(item);
-      const customer=getCustomerName(item);
-      const subject=item.subject||"—";
-      const email=getReceiverEmail(item);
-      const status=getStatus(item);
-      const error=getErrorMessage(item);
+function updateStatistics() {
+  const total = allHistory.length;
 
-      const rowNumber=Number(item._sheetRow);
-      const canDelete=Number.isInteger(rowNumber)&&rowNumber>0;
+  const sent = allHistory.filter(row =>
+    normalizeStatus(row.status) === "SENT"
+  ).length;
+
+  const failed = allHistory.filter(row =>
+    normalizeStatus(row.status) === "FAILED"
+  ).length;
+
+  const pending = total - sent - failed;
+
+  elements.totalCount.textContent = total;
+  elements.sentCount.textContent = sent;
+  elements.failedCount.textContent = failed;
+  elements.pendingCount.textContent = pending;
+}
+
+/* ==========================================
+   FILTERS
+========================================== */
+
+function applyFilters() {
+  const search = elements.searchInput.value
+    .trim()
+    .toLowerCase();
+
+  const status = elements.statusFilter.value;
+  const selectedDate = elements.dateFilter.value;
+
+  filteredHistory = allHistory.filter(row => {
+    const searchable = [
+      getCustomerIP(row),
+      getCustomerName(row),
+      getSubject(row),
+      getRecipient(row),
+      getError(row),
+      row.status || ""
+    ].join(" ").toLowerCase();
+
+    const matchesSearch =
+      !search || searchable.includes(search);
+
+    const matchesStatus =
+      status === "all" ||
+      normalizeStatus(row.status) === status;
+
+    const matchesDate =
+      !selectedDate ||
+      getDateKey(getRawDate(row)) === selectedDate;
+
+    return matchesSearch && matchesStatus && matchesDate;
+  });
+
+  currentPage = 1;
+  renderHistory();
+}
+
+/* ==========================================
+   RENDER TABLE
+========================================== */
+
+function renderHistory() {
+  const total = filteredHistory.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  if (currentPage > totalPages) {
+    currentPage = totalPages;
+  }
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageRecords = filteredHistory.slice(
+    start,
+    start + PAGE_SIZE
+  );
+
+  if (!pageRecords.length) {
+    elements.historyTableBody.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty">
+          No email history found.
+        </td>
+      </tr>
+    `;
+  } else {
+    elements.historyTableBody.innerHTML = pageRecords.map(row => {
+      const status = normalizeStatus(row.status);
+
+      const statusClass = {
+        SENT: "status-sent",
+        FAILED: "status-failed",
+        PENDING: "status-pending"
+      }[status];
+
+      const rowNumber = getRowNumber(row);
+      const canDelete =
+        rowNumber !== null &&
+        rowNumber !== undefined &&
+        rowNumber !== "";
 
       return `
         <tr>
-
-          <td data-label="Date & Time">
-            <span class="date-text">${escapeHTML(date)}</span>
-          </td>
-
-          <td data-label="Customer IP">
-            <span class="ip-text">${escapeHTML(ip)}</span>
-          </td>
-
-          <td data-label="Customer">
-            <span class="customer-text">${escapeHTML(customer)}</span>
-          </td>
-
-          <td data-label="Subject">
-            <span class="subject-text" title="${escapeHTML(subject)}">
-              ${escapeHTML(subject)}
+          <td>
+            <span class="date-text">
+              ${escapeHTML(formatDate(getRawDate(row)))}
             </span>
           </td>
 
-          <td data-label="Receiver Email">
-            <span class="email-text">${escapeHTML(email)}</span>
-          </td>
-
-          <td data-label="Status">
-            <span class="status-text ${status}">
-              ${status.toUpperCase()}
+          <td>
+            <span class="ip-text">
+              ${escapeHTML(getCustomerIP(row))}
             </span>
           </td>
 
-          <td data-label="Error Message">
+          <td>
+            <span class="customer-text">
+              ${escapeHTML(getCustomerName(row))}
+            </span>
+          </td>
+
+          <td>
+            <span class="subject-text">
+              ${escapeHTML(getSubject(row))}
+            </span>
+          </td>
+
+          <td>
+            <span class="email-text">
+              ${escapeHTML(getRecipient(row))}
+            </span>
+          </td>
+
+          <td>
+            <span class="status ${statusClass}">
+              ${escapeHTML(status)}
+            </span>
+          </td>
+
+          <td>
+            <span class="error-text">
+              ${escapeHTML(getError(row))}
+            </span>
+          </td>
+
+          <td>
             ${
-              error
-                ? `<span class="error-text">${escapeHTML(error)}</span>`
-                : `<span class="no-error">—</span>`
+              canDelete
+                ? `<button
+                    class="delete-btn"
+                    type="button"
+                    data-row="${escapeHTML(rowNumber)}"
+                  >Delete</button>`
+                : `<span style="color:var(--muted)">—</span>`
             }
           </td>
-
-          <td data-label="Action">
-            <button
-              class="delete-btn"
-              data-row="${canDelete?rowNumber:""}"
-              ${canDelete?"":"disabled"}>
-              Delete
-            </button>
-          </td>
-
         </tr>
       `;
-
     }).join("");
-
-    $("historyBody").querySelectorAll(".delete-btn").forEach(button=>{
-
-      button.addEventListener("click",()=>{
-
-        const row=Number(button.dataset.row);
-
-        if(Number.isInteger(row)&&row>0){
-          deleteHistory(row);
-        }
-
-      });
-
-    });
-
   }
 
-  updatePagination();
-
+  renderPagination(total, totalPages, start);
 }
 
-/* PAGINATION */
-function updatePagination(){
+/* ==========================================
+   PAGINATION
+========================================== */
 
-  const total=filteredHistory.length;
-  const totalPages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+function renderPagination(total, totalPages, start) {
+  const showingStart = total ? start + 1 : 0;
+  const showingEnd = Math.min(start + PAGE_SIZE, total);
 
-  const start=total===0?0:(currentPage-1)*PAGE_SIZE+1;
-  const end=Math.min(currentPage*PAGE_SIZE,total);
+  elements.pageInfo.textContent =
+    `Showing ${showingStart}-${showingEnd} of ${total} records`;
 
-  $("recordInfo").textContent=`Showing ${start}-${end} of ${total} records`;
-  $("pageInfo").textContent=`Page ${currentPage} of ${totalPages}`;
+  elements.prevPageBtn.disabled = currentPage <= 1;
+  elements.nextPageBtn.disabled = currentPage >= totalPages;
 
-  $("prevBtn").disabled=currentPage<=1;
-  $("nextBtn").disabled=currentPage>=totalPages;
+  elements.prevPageBtn.style.opacity =
+    currentPage <= 1 ? ".4" : "1";
 
+  elements.nextPageBtn.style.opacity =
+    currentPage >= totalPages ? ".4" : "1";
+
+  const maxButtons = 5;
+  let firstPage = Math.max(1, currentPage - 2);
+  let lastPage = Math.min(totalPages, firstPage + maxButtons - 1);
+
+  firstPage = Math.max(1, lastPage - maxButtons + 1);
+
+  let html = "";
+
+  for (let page = firstPage; page <= lastPage; page++) {
+    html += `
+      <button
+        type="button"
+        data-page="${page}"
+        class="${page === currentPage ? "active" : ""}"
+      >${page}</button>
+    `;
+  }
+
+  elements.pageNumbers.innerHTML = html;
 }
 
-function changePage(direction){
+/* ==========================================
+   DELETE HISTORY
+========================================== */
 
-  const totalPages=Math.max(
-    1,
-    Math.ceil(filteredHistory.length/PAGE_SIZE)
-  );
-
-  currentPage=Math.max(
-    1,
-    Math.min(totalPages,currentPage+direction)
-  );
-
-  renderHistory();
-
-}
-
-/* DELETE HISTORY */
-async function deleteHistory(row){
-
-  if(!confirm("Are you sure you want to delete this email history record?")){
+async function deleteHistoryRecord(rowNumber, button) {
+  if (!confirm("Are you sure you want to delete this email history record?")) {
     return;
   }
 
-  try{
+  const originalText = button.textContent;
 
-    await apiRequest("deleteHistory",{row});
+  button.disabled = true;
+  button.textContent = "Deleting...";
 
-    showToast("History deleted successfully.");
+  try {
+    await apiRequest("deleteHistory", {
+      row: Number(rowNumber)
+    });
+
     await loadHistory();
 
-  }catch(error){
+  } catch (error) {
+    console.error("Delete history error:", error);
 
-    console.error("Delete History Error:",error);
-    showToast(error.message||"Unable to delete history.");
+    alert("Delete failed: " + error.message);
 
+    button.disabled = false;
+    button.textContent = originalText;
   }
-
 }
 
-/* HTML ESCAPE */
-function escapeHTML(value){
+/* ==========================================
+   EVENT LISTENERS
+========================================== */
 
-  return String(value??"").replace(/[&<>"']/g,char=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#039;"
-  })[char]);
+elements.refreshBtn.addEventListener("click", loadHistory);
 
-}
+elements.searchInput.addEventListener("input", applyFilters);
 
-/* TOAST */
-function showToast(message){
+elements.statusFilter.addEventListener("change", applyFilters);
 
-  const toast=$("toast");
+elements.dateFilter.addEventListener("change", applyFilters);
 
-  toast.textContent=message;
-  toast.style.display="block";
+elements.clearFiltersBtn.addEventListener("click", () => {
+  elements.searchInput.value = "";
+  elements.statusFilter.value = "all";
+  elements.dateFilter.value = "";
 
-  clearTimeout(toastTimer);
+  applyFilters();
+});
 
-  toastTimer=setTimeout(()=>{
-    toast.style.display="none";
-  },3500);
+elements.prevPageBtn.addEventListener("click", () => {
+  if (currentPage > 1) {
+    currentPage--;
+    renderHistory();
+  }
+});
 
-}
+elements.nextPageBtn.addEventListener("click", () => {
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredHistory.length / PAGE_SIZE)
+  );
 
-/* END ONE ONLINE EMAIL HISTORY */
+  if (currentPage < totalPages) {
+    currentPage++;
+    renderHistory();
+  }
+});
+
+elements.pageNumbers.addEventListener("click", event => {
+  const button = event.target.closest("[data-page]");
+
+  if (!button) return;
+
+  currentPage = Number(button.dataset.page);
+  renderHistory();
+});
+
+elements.historyTableBody.addEventListener("click", event => {
+  const button = event.target.closest(".delete-btn");
+
+  if (!button) return;
+
+  deleteHistoryRecord(
+    button.dataset.row,
+    button
+  );
+});
+
+/* ==========================================
+   INITIALIZE
+========================================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadHistory();
+});
+
+// Start immediately because this file is loaded
+// at the end of the HTML body.
+loadHistory();
