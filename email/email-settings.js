@@ -1,9 +1,8 @@
-
 "use strict";
 
 /* ==========================================
    ONE ONLINE — EMAIL SETTINGS
-   JavaScript Version: V2
+   JavaScript Version: V3 FINAL
 ========================================== */
 
 const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
@@ -183,6 +182,7 @@ function populateTemplates(templates) {
 
       const option = document.createElement("option");
       option.value = String(template.id);
+
       option.textContent =
         (template.name || template.id) +
         (
@@ -216,11 +216,20 @@ async function saveSettings() {
   try {
     const data = collectSettings();
 
+    // Prevent accidental blank time from overwriting saved time.
+    if (!data.sendTime && currentSettings.sendTime) {
+      data.sendTime = normalizeTime(currentSettings.sendTime);
+      setValue("sendTime", data.sendTime);
+    }
+
     validateSettings(data);
 
     const result = await api("saveSettings", data);
 
-    currentSettings = result.settings || data;
+    currentSettings = result.settings || {
+      ...currentSettings,
+      ...data
+    };
 
     populateSettings(currentSettings);
     populateTemplates(currentTemplates);
@@ -237,12 +246,16 @@ async function saveSettings() {
     showToast(error.message, true);
 
   } finally {
-    saveButtons.forEach((button, index) => {
+    saveButtons.forEach(button => {
       button.disabled = false;
       button.textContent = "Save Settings";
     });
   }
 }
+
+/* ==========================================
+   COLLECT SETTINGS
+========================================== */
 
 function collectSettings() {
   return {
@@ -257,7 +270,8 @@ function collectSettings() {
     autoDueReminder: checkedValue("autoDue"),
     autoPaymentConfirmation: checkedValue("autoPayment"),
 
-    sendTime: value("sendTime"),
+    sendTime: normalizeTime(value("sendTime")),
+
     scheduleMode: value("scheduleMode"),
     beforeDays: value("beforeDays"),
     afterDays: value("afterDays"),
@@ -282,6 +296,10 @@ function collectSettings() {
   };
 }
 
+/* ==========================================
+   VALIDATION
+========================================== */
+
 function validateSettings(data) {
   if (!data.senderName.trim()) {
     throw new Error("Sender Display Name is required.");
@@ -296,6 +314,10 @@ function validateSettings(data) {
     !isValidEmail(data.notificationEmail)
   ) {
     throw new Error("Admin Notification Email is invalid.");
+  }
+
+  if (data.sendTime && !normalizeTime(data.sendTime)) {
+    throw new Error("Send Time is invalid.");
   }
 
   const limit = Number(data.dailyEmailLimit);
@@ -343,7 +365,8 @@ async function quickCheck() {
 
   if (!confirm(
     "Run email automation now?\n\n" +
-    "Invoice emails will still follow Send Time, Billing Date and duplicate rules."
+    "Matching Billing Date customers will be sent immediately. " +
+    "Send Time is ignored for Quick Check; duplicate protection remains active."
   )) {
     return;
   }
@@ -353,12 +376,21 @@ async function quickCheck() {
   output.textContent = "Running automation...";
 
   try {
-    await api("quickCheck");
+    const result = await api("quickCheck");
+
+    const sent = Number(result && result.invoiceSent || 0);
+    const skipped = Number(result && result.skippedCustomers || 0);
+    const errors = Number(result && result.errors || 0);
 
     output.textContent =
-      "Quick Check completed. Check Email History for sending results.";
+      (result && result.message
+        ? result.message
+        : "Quick Check completed.") +
+      " Sent: " + sent +
+      ", Skipped: " + skipped +
+      ", Errors: " + errors + ".";
 
-    showToast("Quick Check completed.");
+    showToast("Quick Check completed. Sent: " + sent + ".");
 
   } catch (error) {
     console.error("Quick Check failed:", error);
@@ -383,12 +415,15 @@ async function refreshStatus() {
 
   try {
     const status = await api("getStatus");
+
     updateStatus(status);
     setConnection("Email Backend Connected", "ok");
+
     showToast("Status refreshed.");
 
   } catch (error) {
     console.error("Status refresh failed:", error);
+
     setConnection("Backend Connection Failed", "bad");
     showToast(error.message, true);
 
@@ -451,8 +486,13 @@ function setConnection(message, state) {
   const dot = $("connectionDot");
   dot.className = "dot";
 
-  if (state === "ok") dot.classList.add("ok");
-  if (state === "bad") dot.classList.add("bad");
+  if (state === "ok") {
+    dot.classList.add("ok");
+  }
+
+  if (state === "bad") {
+    dot.classList.add("bad");
+  }
 }
 
 function setLastSaved(message) {
@@ -474,7 +514,9 @@ function showToast(message, error = false) {
 }
 
 function value(id) {
-  return $(id) ? String($(id).value || "").trim() : "";
+  return $(id)
+    ? String($(id).value || "").trim()
+    : "";
 }
 
 function setValue(id, val) {
@@ -484,16 +526,27 @@ function setValue(id, val) {
 }
 
 function checkedValue(id) {
-  return $(id) && $(id).checked ? "TRUE" : "FALSE";
+  return $(id) && $(id).checked
+    ? "TRUE"
+    : "FALSE";
 }
 
 function setChecked(id, val) {
   if (!$ (id)) return;
 
   $(id).checked = [
-    "true", "yes", "on", "1", "active", "enabled"
+    "true",
+    "yes",
+    "on",
+    "1",
+    "active",
+    "enabled"
   ].includes(String(val).trim().toLowerCase());
 }
+
+/* ==========================================
+   DUPLICATE RULE
+========================================== */
 
 function normalizeDuplicateRule(value) {
   const v = String(value || "").toLowerCase();
@@ -503,21 +556,71 @@ function normalizeDuplicateRule(value) {
     : "TRUE";
 }
 
+/* ==========================================
+   TIME NORMALIZATION
+========================================== */
+
 function normalizeTime(value) {
-  if (!value) return "";
+  if (
+    value === null ||
+    value === undefined ||
+    value === ""
+  ) {
+    return "";
+  }
 
   const str = String(value).trim();
 
-  const match = str.match(/^(\d{1,2}):(\d{2})/);
+  if (!str) return "";
 
-  if (!match) return "";
-
-  return (
-    String(match[1]).padStart(2, "0") +
-    ":" +
-    String(match[2]).padStart(2, "0")
+  // Accept HH:mm, HH:mm:ss and 12-hour time values.
+  let match = str.match(
+    /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i
   );
+
+  if (match) {
+    let hour = Number(match[1]);
+    const minute = Number(match[2]);
+    const suffix = String(match[3] || "").toUpperCase();
+
+    if (minute > 59 || hour > 23) return "";
+
+    if (suffix) {
+      if (hour < 1 || hour > 12) return "";
+
+      if (suffix === "AM" && hour === 12) {
+        hour = 0;
+      }
+
+      if (suffix === "PM" && hour !== 12) {
+        hour += 12;
+      }
+    }
+
+    return (
+      String(hour).padStart(2, "0") +
+      ":" +
+      String(minute).padStart(2, "0")
+    );
+  }
+
+  // Handle ISO date-time strings.
+  const parsed = new Date(str);
+
+  if (!Number.isNaN(parsed.getTime())) {
+    return (
+      String(parsed.getHours()).padStart(2, "0") +
+      ":" +
+      String(parsed.getMinutes()).padStart(2, "0")
+    );
+  }
+
+  return "";
 }
+
+/* ==========================================
+   EMAIL VALIDATION
+========================================== */
 
 function isValidEmail(email) {
   return /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email);
