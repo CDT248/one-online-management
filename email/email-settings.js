@@ -1,3 +1,4 @@
+
 "use strict";
 
 /* ==========================================
@@ -5,11 +6,12 @@
    JavaScript Version: V3 FINAL
 ========================================== */
 
-const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_8Kjv7hj6XruVTgObNA9_kpIz1A/exec";
 
 const $ = id => document.getElementById(id);
 
 let currentSettings = {};
+let loadedSettings = {};
 let currentTemplates = [];
 let isLoading = false;
 
@@ -81,6 +83,7 @@ async function loadInitialData() {
     const result = await api("getInitialData");
 
     currentSettings = result.settings || {};
+    loadedSettings = { ...currentSettings };
     currentTemplates = result.templates || [];
 
     populateSettings(currentSettings);
@@ -206,7 +209,7 @@ async function saveSettings() {
   const saveButtons = [
     $("saveBtn"),
     $("saveBottomBtn")
-  ];
+  ].filter(Boolean);
 
   saveButtons.forEach(button => {
     button.disabled = true;
@@ -214,22 +217,43 @@ async function saveSettings() {
   });
 
   try {
-    const data = collectSettings();
+    const formData = collectSettings();
 
-    // Prevent accidental blank time from overwriting saved time.
-    if (!data.sendTime && currentSettings.sendTime) {
-      data.sendTime = normalizeTime(currentSettings.sendTime);
-      setValue("sendTime", data.sendTime);
+    // Prevent blank time from overwriting an existing saved time.
+    if (!formData.sendTime && currentSettings.sendTime) {
+      formData.sendTime = normalizeTime(currentSettings.sendTime);
+      setValue("sendTime", formData.sendTime);
     }
 
-    validateSettings(data);
+    validateSettings(formData);
 
-    const result = await api("saveSettings", data);
+    // Send only fields changed since the last shared settings load.
+    const changedData = {};
 
-    currentSettings = result.settings || {
-      ...currentSettings,
-      ...data
-    };
+    Object.keys(formData).forEach(key => {
+      if (
+        normalizeSettingValue(key, formData[key]) !==
+        normalizeSettingValue(key, loadedSettings[key])
+      ) {
+        changedData[key] = formData[key];
+      }
+    });
+
+    if (Object.keys(changedData).length === 0) {
+      showToast("No changes to save.");
+      return;
+    }
+
+    const result = await api("saveSettings", changedData);
+
+    let latestSettings = result && result.settings;
+
+    if (!latestSettings || typeof latestSettings !== "object") {
+      latestSettings = await api("getSettings");
+    }
+
+    currentSettings = { ...latestSettings };
+    loadedSettings = { ...latestSettings };
 
     populateSettings(currentSettings);
     populateTemplates(currentTemplates);
@@ -251,6 +275,35 @@ async function saveSettings() {
       button.textContent = "Save Settings";
     });
   }
+}
+
+function normalizeSettingValue(key, value) {
+  if (key === "sendTime") {
+    return normalizeTime(value);
+  }
+
+  if (key === "duplicateRule") {
+    return normalizeDuplicateRule(value);
+  }
+
+  if ([
+    "systemEnabled",
+    "autoInvoice",
+    "autoWelcome",
+    "autoDueReminder",
+    "autoPaymentConfirmation",
+    "failedAlert",
+    "quotaAlert"
+  ].includes(key)) {
+    return String(value == null ? "FALSE" : value).trim().toUpperCase() === "TRUE" ||
+      ["YES", "ON", "1", "ACTIVE", "ENABLED"].includes(
+        String(value == null ? "" : value).trim().toUpperCase()
+      )
+      ? "TRUE"
+      : "FALSE";
+  }
+
+  return String(value == null ? "" : value).trim();
 }
 
 /* ==========================================
@@ -532,7 +585,7 @@ function checkedValue(id) {
 }
 
 function setChecked(id, val) {
-  if (!$ (id)) return;
+  if (!$(id)) return;
 
   $(id).checked = [
     "true",
@@ -573,7 +626,6 @@ function normalizeTime(value) {
 
   if (!str) return "";
 
-  // Accept HH:mm, HH:mm:ss and 12-hour time values.
   let match = str.match(
     /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i
   );
@@ -604,7 +656,6 @@ function normalizeTime(value) {
     );
   }
 
-  // Handle ISO date-time strings.
   const parsed = new Date(str);
 
   if (!Number.isNaN(parsed.getTime())) {
