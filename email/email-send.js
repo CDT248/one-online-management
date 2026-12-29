@@ -6,7 +6,7 @@
    File: email/email-send.js
 ========================================== */
 
-const API_URL = "https://script.google.com/macros/s/AKfycbyRUbssg4EV-nY6cu9d5uEgIdJrDHU_fXdY7JkReqwNSpfK86ebo9yO3cY958Fk8lCC/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
 
 const $ = id => document.getElementById(id);
 
