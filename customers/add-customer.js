@@ -7,7 +7,7 @@ const API_URL =
 "https://script.google.com/macros/s/AKfycbxrhL_45Ey9QHICYzpNdsYRapqRZv36fzyEORs02MCnlAuju8yF-s5bDOfxY_l5qNrG/exec";
 
 const EMAIL_API_URL =
-"https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5_8Kjv7hj6XruVTgObNA_9_kpIz1A/exec";
+"https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
 
 const THEME_KEY = "one_online_theme";
 const form = document.getElementById("customerForm");
