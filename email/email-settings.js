@@ -2,7 +2,8 @@
 
 /* ==========================================
    ONE ONLINE — EMAIL SETTINGS
-   JavaScript Version: V4 FINAL
+   JavaScript Version: V6
+   Smart Check: Diagnostic Only
 ========================================== */
 
 const API_URL = "https://script.google.com/macros/s/AKfycbzfZcOx1Ud5Uf_5zKeeafPU_rBqlOcDuQmpCci-lisKKKjv7hj6XruVTgObNA9_kpIz1A/exec";
@@ -13,6 +14,7 @@ let currentSettings = {};
 let loadedSettings = {};
 let currentTemplates = [];
 let isLoading = false;
+let diagnosticRunning = false;
 
 document.addEventListener("DOMContentLoaded", init);
 
@@ -32,10 +34,29 @@ function bindEvents() {
   $("refreshStatusBtn").addEventListener("click", refreshStatus);
   $("themeBtn").addEventListener("click", toggleTheme);
   $("quickCheckBtn").addEventListener("click", quickCheck);
+
+  $("closeDiagnosticBtn").addEventListener("click", closeDiagnostic);
+  $("diagnosticCloseBottom").addEventListener("click", closeDiagnostic);
+  $("diagnosticRetryBtn").addEventListener("click", quickCheck);
+
+  $("diagnosticModal").addEventListener("click", event => {
+    if (
+      event.target === $("diagnosticModal") &&
+      !diagnosticRunning
+    ) {
+      closeDiagnostic();
+    }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !diagnosticRunning) {
+      closeDiagnostic();
+    }
+  });
 }
 
 /* ==========================================
-   API REQUEST
+   API
 ========================================== */
 
 async function api(action, data = {}) {
@@ -44,25 +65,18 @@ async function api(action, data = {}) {
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
-    body: JSON.stringify({
-      action,
-      data
-    }),
+    body: JSON.stringify({ action, data }),
     redirect: "follow"
   });
 
   if (!response.ok) {
-    throw new Error("Backend HTTP error: " + response.status);
+    throw new Error("Backend HTTP Error: " + response.status);
   }
 
   const result = await response.json();
 
   if (!result || result.ok !== true) {
-    throw new Error(
-      result && result.error
-        ? result.error
-        : "Backend request failed."
-    );
+    throw new Error(result?.error || "Backend request failed.");
   }
 
   return result.data;
@@ -94,10 +108,7 @@ async function loadInitialData() {
 
   } catch (error) {
     console.error("Initial load failed:", error);
-    setConnection(
-      "Backend Connection Failed: " + error.message,
-      "bad"
-    );
+    setConnection("Backend Connection Failed: " + error.message, "bad");
     showToast(error.message, true);
 
   } finally {
@@ -128,7 +139,6 @@ function populateSettings(s) {
 
   setValue("sendTime", normalizeTime(s.sendTime));
   setValue("scheduleMode", s.scheduleMode || "before");
-
   setValue("beforeDays", s.beforeDays ?? 1);
   setValue("afterDays", s.afterDays ?? 0);
   setValue("fixedDay", s.fixedDay ?? 1);
@@ -137,11 +147,8 @@ function populateSettings(s) {
   setValue("sendDelay", s.sendDelay ?? 2);
   setValue("retryCount", s.retryCount ?? 2);
 
-  // FIXED: Boolean FALSE and string "FALSE" both map correctly.
-  setValue(
-    "duplicateRule",
-    normalizeDuplicateRule(s.duplicateRule)
-  );
+  // FALSE must remain Allow Duplicates.
+  setValue("duplicateRule", normalizeDuplicateRule(s.duplicateRule));
 
   setValue("adminEmail", s.notificationEmail);
   setValue("reportMode", s.reportMode || "off");
@@ -189,13 +196,12 @@ function populateTemplates(templates) {
       const option = document.createElement("option");
       option.value = String(template.id);
 
+      const active =
+        String(template.status || "").toLowerCase() === "active";
+
       option.textContent =
         (template.name || template.id) +
-        (
-          String(template.status || "").toLowerCase() === "active"
-            ? ""
-            : " (Inactive)"
-        );
+        (active ? "" : " (Inactive)");
 
       select.appendChild(option);
     });
@@ -209,12 +215,9 @@ function populateTemplates(templates) {
 ========================================== */
 
 async function saveSettings() {
-  const saveButtons = [
-    $("saveBtn"),
-    $("saveBottomBtn")
-  ].filter(Boolean);
+  const buttons = [$("saveBtn"), $("saveBottomBtn")];
 
-  saveButtons.forEach(button => {
+  buttons.forEach(button => {
     button.disabled = true;
     button.textContent = "Saving...";
   });
@@ -229,7 +232,6 @@ async function saveSettings() {
 
     validateSettings(formData);
 
-    // Only changed settings are sent to backend.
     const changedData = {};
 
     Object.keys(formData).forEach(key => {
@@ -260,10 +262,7 @@ async function saveSettings() {
     populateSettings(currentSettings);
     populateTemplates(currentTemplates);
 
-    setLastSaved(
-      "Saved: " + new Date().toLocaleTimeString()
-    );
-
+    setLastSaved("Saved: " + new Date().toLocaleTimeString());
     showToast("Settings saved successfully.");
 
   } catch (error) {
@@ -271,25 +270,16 @@ async function saveSettings() {
     showToast(error.message, true);
 
   } finally {
-    saveButtons.forEach(button => {
+    buttons.forEach(button => {
       button.disabled = false;
       button.textContent = "Save Settings";
     });
   }
 }
 
-/* ==========================================
-   NORMALIZE SETTINGS
-========================================== */
-
 function normalizeSettingValue(key, value) {
-  if (key === "sendTime") {
-    return normalizeTime(value);
-  }
-
-  if (key === "duplicateRule") {
-    return normalizeDuplicateRule(value);
-  }
+  if (key === "sendTime") return normalizeTime(value);
+  if (key === "duplicateRule") return normalizeDuplicateRule(value);
 
   if ([
     "systemEnabled",
@@ -300,75 +290,15 @@ function normalizeSettingValue(key, value) {
     "failedAlert",
     "quotaAlert"
   ].includes(key)) {
-    return normalizeBoolean(value) ? "TRUE" : "FALSE";
+    return isTruthy(value) ? "TRUE" : "FALSE";
   }
 
   return String(value == null ? "" : value).trim();
 }
 
-function normalizeBoolean(value) {
-  if (value === true || value === 1) return true;
-
-  const v = String(value == null ? "" : value)
-    .trim()
-    .toUpperCase();
-
-  return [
-    "TRUE",
-    "YES",
-    "ON",
-    "1",
-    "ACTIVE",
-    "ENABLED"
-  ].includes(v);
-}
-
-/* ==========================================
-   DUPLICATE RULE — FIXED
-========================================== */
-
-function normalizeDuplicateRule(value) {
-  // Do not use value || "" here.
-  // Boolean false must remain false.
-
-  const v = String(
-    value === null || value === undefined ? "" : value
-  ).trim().toUpperCase();
-
-  if ([
-    "FALSE",
-    "OFF",
-    "NO",
-    "0",
-    "ALLOW",
-    "ALLOW DUPLICATES"
-  ].includes(v)) {
-    return "FALSE";
-  }
-
-  if ([
-    "TRUE",
-    "ON",
-    "YES",
-    "1",
-    "PREVENT",
-    "PREVENT DUPLICATES"
-  ].includes(v)) {
-    return "TRUE";
-  }
-
-  // Unknown/empty value: preserve safe default.
-  return "TRUE";
-}
-
-/* ==========================================
-   COLLECT SETTINGS
-========================================== */
-
 function collectSettings() {
   return {
     systemEnabled: checkedValue("emailSystemEnabled"),
-
     senderName: value("senderName"),
     replyTo: value("replyTo"),
     signature: value("signature"),
@@ -379,7 +309,6 @@ function collectSettings() {
     autoPaymentConfirmation: checkedValue("autoPayment"),
 
     sendTime: normalizeTime(value("sendTime")),
-
     scheduleMode: value("scheduleMode"),
     beforeDays: value("beforeDays"),
     afterDays: value("afterDays"),
@@ -393,24 +322,16 @@ function collectSettings() {
     dailyEmailLimit: value("dailyLimit"),
     sendDelay: value("sendDelay"),
     retryCount: value("retryCount"),
-
-    duplicateRule: normalizeDuplicateRule(
-      value("duplicateRule")
-    ),
+    duplicateRule: value("duplicateRule"),
 
     notificationEmail: value("adminEmail"),
     reportMode: value("reportMode"),
-
     failedAlert: checkedValue("failedAlert"),
     quotaAlert: checkedValue("quotaAlert"),
 
     adminNote: value("adminNote")
   };
 }
-
-/* ==========================================
-   VALIDATION
-========================================== */
 
 function validateSettings(data) {
   if (!data.senderName.trim()) {
@@ -421,10 +342,7 @@ function validateSettings(data) {
     throw new Error("Reply-to Email is invalid.");
   }
 
-  if (
-    data.notificationEmail &&
-    !isValidEmail(data.notificationEmail)
-  ) {
+  if (data.notificationEmail && !isValidEmail(data.notificationEmail)) {
     throw new Error("Admin Notification Email is invalid.");
   }
 
@@ -468,308 +386,463 @@ function validateSettings(data) {
 }
 
 /* ==========================================
-   QUICK CHECK — DIAGNOSTIC ONLY
+   SMART SYSTEM CHECK
+   READ / DIAGNOSTIC ONLY
+   NEVER SENDS EMAIL
 ========================================== */
 
-function ensureQuickCheckModal() {
-  if ($("quickCheckDiagnosticModal")) {
-    return $("quickCheckDiagnosticModal");
-  }
-
-  const style = document.createElement("style");
-
-  style.id = "quickCheckDiagnosticStyles";
-  style.textContent = `
-    #quickCheckDiagnosticModal{
-      position:fixed;inset:0;z-index:99999;
-      background:rgba(8,15,30,.68);
-      display:none;align-items:center;
-      justify-content:center;padding:16px
-    }
-    #quickCheckDiagnosticModal .qc-panel{
-      width:min(680px,100%);max-height:86vh;
-      overflow:auto;background:var(--panel);
-      color:var(--text);border:1px solid var(--border);
-      border-radius:16px;padding:22px
-    }
-    #quickCheckDiagnosticModal .qc-head{
-      display:flex;align-items:center;
-      justify-content:space-between;gap:12px;
-      margin-bottom:6px
-    }
-    #quickCheckDiagnosticModal .qc-title{
-      font-size:19px;font-weight:750
-    }
-    #quickCheckDiagnosticModal .qc-sub{
-      font-size:13px;opacity:.72;margin-bottom:18px
-    }
-    #quickCheckDiagnosticModal .qc-list{
-      display:grid;gap:9px
-    }
-    #quickCheckDiagnosticModal .qc-item{
-      border:1px solid var(--border);
-      border-radius:10px;padding:12px;
-      display:grid;grid-template-columns:26px minmax(0,1fr) auto;
-      gap:9px;align-items:start
-    }
-    #quickCheckDiagnosticModal .qc-icon{
-      font-size:17px;line-height:22px
-    }
-    #quickCheckDiagnosticModal .qc-name{
-      font-size:13px;font-weight:700;overflow-wrap:anywhere
-    }
-    #quickCheckDiagnosticModal .qc-detail{
-      font-size:12px;opacity:.78;margin-top:4px;
-      overflow-wrap:anywhere;line-height:1.5
-    }
-    #quickCheckDiagnosticModal .qc-state{
-      font-size:11px;font-weight:800;letter-spacing:.04em
-    }
-    #quickCheckDiagnosticModal .qc-ok{color:#15945b}
-    #quickCheckDiagnosticModal .qc-error{color:#dc3f45}
-    #quickCheckDiagnosticModal .qc-pending{color:#b7791f}
-    #quickCheckDiagnosticModal .qc-summary{
-      margin-top:15px;padding:12px;
-      border-radius:10px;background:var(--panel2);
-      font-size:13px;line-height:1.5
-    }
-    #quickCheckDiagnosticModal .qc-actions{
-      display:flex;justify-content:flex-end;margin-top:16px
-    }
-    #quickCheckDiagnosticModal .qc-close{
-      border:0;border-radius:8px;padding:10px 18px;
-      font-weight:700;cursor:pointer;
-      background:#2563eb;color:white
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const modal = document.createElement("div");
-  modal.id = "quickCheckDiagnosticModal";
-
-  modal.innerHTML = `
-    <section class="qc-panel" role="dialog"
-      aria-modal="true" aria-labelledby="qcTitle">
-
-      <div class="qc-head">
-        <div class="qc-title" id="qcTitle">
-          ONE ONLINE — System Check
-        </div>
-        <span id="qcOverall" class="qc-state qc-pending">
-          CHECKING
-        </span>
-      </div>
-
-      <div class="qc-sub" id="qcSubtitle">
-        সিস্টেম পরীক্ষা চলছে। কোনো Email পাঠানো হবে না।
-      </div>
-
-      <div class="qc-list" id="qcCheckList"></div>
-
-      <div class="qc-summary" id="qcSummary">
-        পরীক্ষা শুরু হচ্ছে…
-      </div>
-
-      <div class="qc-actions">
-        <button type="button" class="qc-close"
-          id="qcCloseBtn" disabled>
-          Checking…
-        </button>
-      </div>
-    </section>
-  `;
-
-  document.body.appendChild(modal);
-
-  modal.addEventListener("click", event => {
-    if (
-      event.target === modal &&
-      !$("qcCloseBtn").disabled
-    ) {
-      modal.style.display = "none";
-    }
-  });
-
-  $("qcCloseBtn").addEventListener("click", () => {
-    modal.style.display = "none";
-  });
-
-  return modal;
-}
-
-function escapeQuickCheckText(value) {
-  return String(value == null ? "" : value).replace(
-    /[&<>"']/g,
-    ch => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[ch]
-  );
-}
-
-function renderQuickCheckRow(check, state) {
-  const status = String(check.status || "ERROR").toUpperCase();
-
-  const ok = status === "OK" || status === "SUCCESS";
-  const pending = state === "pending";
-
-  const icon = pending ? "◷" : (ok ? "✓" : "✕");
-  const label = pending ? "CHECKING" : (ok ? "PASS" : "FAIL");
-  const cls = pending ? "qc-pending" : (ok ? "qc-ok" : "qc-error");
-
-  return `
-    <div class="qc-item">
-      <div class="qc-icon ${cls}">${icon}</div>
-      <div>
-        <div class="qc-name">
-          ${escapeQuickCheckText(check.name || "System Check")}
-        </div>
-        ${
-          !pending && check.detail
-            ? `<div class="qc-detail">
-                ${escapeQuickCheckText(check.detail)}
-               </div>`
-            : ""
-        }
-      </div>
-      <div class="qc-state ${cls}">${label}</div>
-    </div>
-  `;
-}
-
 async function quickCheck() {
+  if (diagnosticRunning) return;
+
+  diagnosticRunning = true;
+
   const button = $("quickCheckBtn");
-  const output = $("quickCheckResult");
-
-  const modal = ensureQuickCheckModal();
-
-  const list = $("qcCheckList");
-  const summary = $("qcSummary");
-  const overall = $("qcOverall");
-  const subtitle = $("qcSubtitle");
-  const close = $("qcCloseBtn");
-
   button.disabled = true;
-  button.textContent = "Checking...";
+  button.textContent = "Checking System...";
 
-  modal.style.display = "flex";
-  list.innerHTML = "";
-
-  summary.textContent =
-    "Backend-এর সাথে সংযোগ করে System Diagnostic চালানো হচ্ছে...";
-
-  overall.className = "qc-state qc-pending";
-  overall.textContent = "CHECKING";
-
-  subtitle.textContent =
-    "প্রতিটি Check-এর ফলাফল দেখানো হবে। কোনো Email পাঠানো হবে না।";
-
-  close.disabled = true;
-  close.textContent = "Checking...";
+  resetDiagnosticUI();
+  openDiagnostic();
 
   try {
-    const result = await api("quickCheck");
+    setProgress(15, "Connecting to backend...");
 
-    const checks = Array.isArray(result && result.checks)
-      ? result.checks
-      : [];
+    /*
+      SAFE ACTIONS ONLY:
+      getInitialData = load settings/templates/status
+      getStatus       = read connection/quota status
+      getHistory      = read existing email history
 
-    if (!checks.length) {
-      throw new Error(
-        "Backend কোনো check result পাঠায়নি। Code.gs diagnostic version পরীক্ষা করুন।"
-      );
+      Deliberately NOT called:
+      quickCheck
+      sendEmail
+      runBillingAutomation
+    */
+
+    const results = await Promise.allSettled([
+      api("getInitialData"),
+      api("getStatus"),
+      api("getHistory", { limit: 100 })
+    ]);
+
+    setProgress(70, "Analyzing settings and email history...");
+
+    const initial =
+      results[0].status === "fulfilled" ? results[0].value : null;
+
+    const status =
+      results[1].status === "fulfilled" ? results[1].value : null;
+
+    const history =
+      results[2].status === "fulfilled" &&
+      Array.isArray(results[2].value)
+        ? results[2].value
+        : null;
+
+    const checks = [];
+
+    if (initial) {
+      currentSettings = initial.settings || currentSettings;
+      currentTemplates = initial.templates || currentTemplates;
     }
 
-    for (let i = 0; i < checks.length; i++) {
-      list.insertAdjacentHTML(
-        "beforeend",
-        renderQuickCheckRow(checks[i], "pending")
+    const settings = initial?.settings || currentSettings || {};
+    const templates = initial?.templates || currentTemplates || [];
+
+    /* Backend */
+    checks.push(makeCheck(
+      "Backend Connection",
+      initial && status ? "PASS" : "FAIL",
+      initial && status
+        ? "Backend API responded successfully."
+        : "Could not load backend settings or status."
+    ));
+
+    /* Email database */
+    checks.push(makeCheck(
+      "Email Database",
+      status?.emailDatabaseConnected ? "PASS" : "FAIL",
+      status?.emailDatabaseConnected
+        ? "Email database connection is available."
+        : "Email database is not connected or could not be verified."
+    ));
+
+    /* Customer database */
+    checks.push(makeCheck(
+      "Customer Database",
+      status?.customerDatabaseConnected ? "PASS" : "FAIL",
+      status?.customerDatabaseConnected
+        ? "Customer database is accessible in read-only mode."
+        : "Customer database connection could not be verified."
+    ));
+
+    /* Gmail quota */
+    const quota = Number(status?.gmailQuotaRemaining);
+    const quotaKnown =
+      status &&
+      status.gmailQuotaRemaining !== "" &&
+      status.gmailQuotaRemaining !== null &&
+      Number.isFinite(quota);
+
+    checks.push(makeCheck(
+      "Gmail Daily Quota",
+      !quotaKnown ? "WARNING" : quota > 0 ? "PASS" : "FAIL",
+      !quotaKnown
+        ? "Gmail quota information is unavailable."
+        : quota > 0
+          ? "Remaining daily quota: " + quota
+          : "Gmail daily quota is currently zero."
+    ));
+
+    /* Sender */
+    checks.push(makeCheck(
+      "Sender Configuration",
+      status?.senderEmail ? "PASS" : "WARNING",
+      status?.senderEmail
+        ? "Authorized sender: " + status.senderEmail
+        : "Sender Gmail could not be identified."
+    ));
+
+    /* Email system */
+    const systemOn = isTruthy(settings.systemEnabled);
+
+    checks.push(makeCheck(
+      "Email System",
+      systemOn ? "PASS" : "WARNING",
+      systemOn
+        ? "Email System is enabled."
+        : "Email System is OFF. Sending should be blocked."
+    ));
+
+    /* Template checks */
+    const activeTemplates = templates.filter(t =>
+      String(t.status || "").toLowerCase() === "active"
+    );
+
+    checks.push(makeCheck(
+      "Active Email Templates",
+      activeTemplates.length ? "PASS" : "WARNING",
+      activeTemplates.length
+        ? activeTemplates.length + " active template(s) found."
+        : "No active email template was found."
+    ));
+
+    /* Automatic email configuration */
+    const invoiceTemplate = templates.find(t =>
+      String(t.id) === String(settings.invoiceTemplate || "")
+    );
+
+    const invoiceTemplateActive =
+      invoiceTemplate &&
+      String(invoiceTemplate.status || "").toLowerCase() === "active";
+
+    const autoReady =
+      systemOn &&
+      isTruthy(settings.autoInvoice) &&
+      !!invoiceTemplateActive;
+
+    checks.push(makeCheck(
+      "Automatic Invoice Configuration",
+      autoReady ? "PASS" : "WARNING",
+      !systemOn
+        ? "Email System is OFF."
+        : !isTruthy(settings.autoInvoice)
+          ? "Automatic Invoice is disabled."
+          : !invoiceTemplateActive
+            ? "Selected invoice template is missing or inactive."
+            : "Automatic Invoice settings and selected template look ready."
+    ));
+
+    /* Automatic email history */
+    if (history) {
+      const automaticRows = history.filter(row =>
+        /automatic/i.test(String(row.sentBy || ""))
       );
 
-      await new Promise(resolve => setTimeout(resolve, 280));
+      const latestAutomatic = automaticRows[0];
 
-      const row = list.lastElementChild;
+      checks.push(makeCheck(
+        "Automatic Email History",
+        !latestAutomatic
+          ? "WARNING"
+          : isSentStatus(latestAutomatic.status)
+            ? "PASS"
+            : isFailedStatus(latestAutomatic.status)
+              ? "WARNING"
+              : "WARNING",
+        describeLatestHistory(
+          latestAutomatic,
+          "No automatic email record found in the latest 100 history entries."
+        )
+      ));
 
-      row.outerHTML = renderQuickCheckRow(checks[i], "done");
+      /* Manual email readiness */
+      const manualRows = history.filter(row =>
+        /manual/i.test(String(row.sentBy || "")) ||
+        /manual/i.test(String(row.emailType || ""))
+      );
 
-      list.lastElementChild.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth"
-      });
+      const latestManual = manualRows[0];
+
+      const manualReady =
+        systemOn &&
+        !!status?.emailDatabaseConnected &&
+        !!status?.senderEmail &&
+        activeTemplates.length > 0;
+
+      checks.push(makeCheck(
+        "Manual Email Readiness",
+        manualReady ? "PASS" : "WARNING",
+        !manualReady
+          ? "Manual sending configuration is incomplete. Check Email System, database, sender and active templates."
+          : "Basic manual sending configuration looks ready. The Send Email API was NOT called."
+      ));
+
+      checks.push(makeCheck(
+        "Latest Manual Email History",
+        !latestManual
+          ? "WARNING"
+          : isSentStatus(latestManual.status)
+            ? "PASS"
+            : "WARNING",
+        describeLatestHistory(
+          latestManual,
+          "No manual email record found in the latest 100 history entries."
+        )
+      ));
+
+    } else {
+      checks.push(makeCheck(
+        "Automatic Email History",
+        "FAIL",
+        "Could not read email history."
+      ));
+
+      checks.push(makeCheck(
+        "Manual Email Readiness",
+        "WARNING",
+        "Could not fully inspect manual email configuration because history could not be loaded."
+      ));
+
+      checks.push(makeCheck(
+        "Latest Manual Email History",
+        "WARNING",
+        "History data is unavailable."
+      ));
     }
 
-    const failed = checks.filter(c =>
-      !["OK", "SUCCESS"].includes(
-        String(c.status || "").toUpperCase()
-      )
-    );
+    /* Trigger visibility limitation */
+    checks.push(makeCheck(
+      "Automation Trigger",
+      "WARNING",
+      "The current backend API does not expose installed trigger status. Trigger installation cannot be confirmed by this page."
+    ));
 
-    const healthy =
-      failed.length === 0 &&
-      result.success === true;
+    /* Manual endpoint limitation */
+    checks.push(makeCheck(
+      "Manual Send API",
+      "WARNING",
+      "The Send Email API was not called because that could send a real email. Only configuration and existing history were checked."
+    ));
 
-    overall.className =
-      "qc-state " + (healthy ? "qc-ok" : "qc-error");
+    setProgress(100, "Diagnostic completed.");
 
-    overall.textContent =
-      healthy ? "SYSTEM HEALTHY" : "ISSUES FOUND";
+    renderDiagnosticResults({
+      checks,
+      success: checks.every(c => c.status === "PASS"),
+      checkedAt: new Date().toLocaleString(),
+      message: "Safe diagnostic completed. No email was sent."
+    });
 
-    subtitle.textContent =
-      "Checked at: " +
-      (result.checkedAt || "সময় পাওয়া যায়নি") +
-      " | Version: " +
-      (result.version || "Unknown");
+    const failed = checks.filter(c => c.status === "FAIL").length;
+    const warnings = checks.filter(c => c.status === "WARNING").length;
 
-    summary.textContent = healthy
-      ? "✓ System check completed. সবগুলো পরীক্ষা সফল হয়েছে। কোনো Email পাঠানো হয়নি।"
-      : "✕ System check completed. " +
-        failed.length +
-        "টি সমস্যা পাওয়া গেছে। লাল FAIL আইটেমের Details দেখুন। কোনো Email পাঠানো হয়নি।";
+    $("quickCheckResult").textContent =
+      "Smart Check completed: " +
+      (checks.length - failed - warnings) + " passed, " +
+      warnings + " warning(s), " +
+      failed + " failed. Email sent: 0.";
 
-    output.textContent = healthy
-      ? "System Check: SUCCESS — No issue detected. Email sent: 0."
-      : "System Check: FAILED — " +
-        failed.length +
-        " issue(s) found. Email sent: 0.";
-
-    showToast(
-      healthy
-        ? "System check successful."
-        : failed.length + " system issue(s) found.",
-      !healthy
-    );
+    showToast("Smart Check completed. No email was sent.");
 
   } catch (error) {
-    console.error("System diagnostic failed:", error);
+    console.error("Smart Check failed:", error);
 
-    list.innerHTML = renderQuickCheckRow({
-      name: "System Diagnostic Request",
-      status: "ERROR",
-      detail: error.message
-    }, "done");
-
-    overall.className = "qc-state qc-error";
-    overall.textContent = "CHECK FAILED";
-
-    summary.textContent =
-      "Diagnostic চালানো যায়নি। উপরের Details দেখুন। কোনো Email পাঠানো হয়নি।";
-
-    output.textContent =
-      "System Check failed: " + error.message;
+    renderDiagnosticFailure(error.message);
+    $("quickCheckResult").textContent =
+      "Smart Check failed: " + error.message;
 
     showToast(error.message, true);
 
   } finally {
-    close.disabled = false;
-    close.textContent = "Close";
-
+    diagnosticRunning = false;
     button.disabled = false;
-    button.textContent = "⚡ Quick Check Now";
+    button.textContent = "✦ Smart System Check";
+    $("diagnosticRetryBtn").style.display = "inline-block";
   }
+}
+
+function makeCheck(name, status, detail) {
+  return {
+    name,
+    status,
+    detail
+  };
+}
+
+function isSentStatus(status) {
+  return ["SENT", "SUCCESS", "SUCCESSFUL", "SENT SUCCESSFULLY"]
+    .includes(String(status || "").trim().toUpperCase());
+}
+
+function isFailedStatus(status) {
+  return ["FAILED", "ERROR", "FAIL"]
+    .includes(String(status || "").trim().toUpperCase());
+}
+
+function describeLatestHistory(row, emptyMessage) {
+  if (!row) return emptyMessage;
+
+  const date = row.date || "Date unavailable";
+  const status = row.status || "Unknown";
+  const customer = row.customerName || "Unknown customer";
+  const recipient = row.recipient || "Unknown recipient";
+  const error = row.errorMessage
+    ? " Error: " + row.errorMessage
+    : "";
+
+  return (
+    "Latest record: " + status +
+    " | " + date +
+    " | " + customer +
+    " | " + recipient +
+    error
+  );
+}
+
+function resetDiagnosticUI() {
+  $("diagnosticChecks").innerHTML = "";
+  $("healthResult").style.display = "none";
+  $("healthResult").className = "health-result";
+
+  $("diagnosticProgress").style.width = "0%";
+  $("diagnosticProgressText").textContent = "Preparing checks...";
+  $("diagnosticPercent").textContent = "0%";
+
+  $("diagnosticSubtitle").textContent =
+    "Checking system configuration and history. No email will be sent.";
+
+  $("diagnosticRetryBtn").style.display = "none";
+}
+
+function setProgress(percent, message) {
+  $("diagnosticProgress").style.width = percent + "%";
+  $("diagnosticPercent").textContent = percent + "%";
+  $("diagnosticProgressText").textContent = message;
+}
+
+function openDiagnostic() {
+  $("diagnosticModal").classList.add("show");
+}
+
+function closeDiagnostic() {
+  if (diagnosticRunning) return;
+  $("diagnosticModal").classList.remove("show");
+}
+
+/* ==========================================
+   DIAGNOSTIC RESULT RENDERING
+========================================== */
+
+function renderDiagnosticResults(result) {
+  const checks = result.checks || [];
+  const container = $("diagnosticChecks");
+
+  container.innerHTML = "";
+
+  checks.forEach((check, index) => {
+    const state = String(check.status || "WARNING").toUpperCase();
+    const cssState =
+      state === "PASS" ? "pass" :
+      state === "FAIL" ? "fail" : "warning";
+
+    const item = document.createElement("div");
+    item.className = "check-item " + cssState;
+
+    const main = document.createElement("div");
+    main.className = "check-main";
+
+    const icon = document.createElement("div");
+    icon.className = "check-icon";
+    icon.textContent =
+      state === "PASS" ? "✓" :
+      state === "FAIL" ? "✕" : "!";
+
+    const name = document.createElement("div");
+    name.className = "check-name";
+    name.textContent = check.name || ("System Check " + (index + 1));
+
+    const status = document.createElement("div");
+    status.className = "check-status";
+    status.textContent = state;
+
+    main.append(icon, name, status);
+    item.appendChild(main);
+
+    const detail = document.createElement("div");
+    detail.className = "check-detail";
+    detail.textContent = check.detail || "No additional details.";
+    item.appendChild(detail);
+
+    container.appendChild(item);
+  });
+
+  const passed = checks.filter(c => c.status === "PASS").length;
+  const warnings = checks.filter(c => c.status === "WARNING").length;
+  const failed = checks.filter(c => c.status === "FAIL").length;
+
+  const health = $("healthResult");
+  health.style.display = "block";
+  health.className =
+    "health-result " + (failed ? "issues" : warnings ? "issues" : "healthy");
+
+  $("healthTitle").textContent =
+    failed
+      ? "⚠ SYSTEM CHECK FOUND ERRORS"
+      : warnings
+        ? "⚠ CHECK COMPLETED — REVIEW WARNINGS"
+        : "✓ SYSTEM HEALTHY";
+
+  $("healthDetail").textContent =
+    "Passed: " + passed +
+    " | Warnings: " + warnings +
+    " | Failed: " + failed +
+    " | Checked at: " + (result.checkedAt || "Unknown") +
+    ". Emails sent by Smart Check: 0.";
+
+  $("diagnosticSubtitle").textContent =
+    "Diagnostic completed. No email was sent.";
+
+  setProgress(100, "All diagnostic checks completed.");
+}
+
+function renderDiagnosticFailure(message) {
+  renderDiagnosticResults({
+    checks: [{
+      name: "Diagnostic Request",
+      status: "FAIL",
+      detail: message || "Unknown diagnostic error."
+    }],
+    checkedAt: new Date().toLocaleString()
+  });
+
+  $("healthTitle").textContent = "⚠ SMART CHECK FAILED";
+  $("healthDetail").textContent =
+    "Could not complete the diagnostic. " +
+    (message || "") +
+    " No email was sent.";
+
+  $("diagnosticSubtitle").textContent =
+    "Diagnostic could not be completed.";
 }
 
 /* ==========================================
@@ -778,7 +851,6 @@ async function quickCheck() {
 
 async function refreshStatus() {
   const button = $("refreshStatusBtn");
-
   button.disabled = true;
   button.textContent = "Refreshing...";
 
@@ -787,12 +859,10 @@ async function refreshStatus() {
 
     updateStatus(status);
     setConnection("Email Backend Connected", "ok");
-
     showToast("Status refreshed.");
 
   } catch (error) {
     console.error("Status refresh failed:", error);
-
     setConnection("Backend Connection Failed", "bad");
     showToast(error.message, true);
 
@@ -805,9 +875,7 @@ async function refreshStatus() {
 function updateStatus(status) {
   setValue(
     "emailDbStatus",
-    status.emailDatabaseConnected
-      ? "Connected"
-      : "Not Connected"
+    status.emailDatabaseConnected ? "Connected" : "Not Connected"
   );
 
   setValue(
@@ -817,20 +885,9 @@ function updateStatus(status) {
       : "Not Connected"
   );
 
-  setValue(
-    "gmailQuota",
-    status.gmailQuotaRemaining ?? "Unavailable"
-  );
-
-  setValue(
-    "backendVersion",
-    status.version || "Unknown"
-  );
-
-  setValue(
-    "senderEmail",
-    status.senderEmail || "Unavailable"
-  );
+  setValue("gmailQuota", status.gmailQuotaRemaining ?? "Unavailable");
+  setValue("backendVersion", status.version || "Unknown");
+  setValue("senderEmail", status.senderEmail || "Unavailable");
 }
 
 /* ==========================================
@@ -840,11 +897,10 @@ function updateStatus(status) {
 function toggleTheme() {
   document.body.classList.toggle("light");
 
-  const isLight = document.body.classList.contains("light");
-
-  $("themeBtn").textContent = isLight
-    ? "☾ Dark"
-    : "☀ Theme";
+  $("themeBtn").textContent =
+    document.body.classList.contains("light")
+      ? "☾ Dark"
+      : "☀ Theme";
 }
 
 /* ==========================================
@@ -857,13 +913,8 @@ function setConnection(message, state) {
   const dot = $("connectionDot");
   dot.className = "dot";
 
-  if (state === "ok") {
-    dot.classList.add("ok");
-  }
-
-  if (state === "bad") {
-    dot.classList.add("bad");
-  }
+  if (state === "ok") dot.classList.add("ok");
+  if (state === "bad") dot.classList.add("bad");
 }
 
 function setLastSaved(message) {
@@ -897,35 +948,52 @@ function setValue(id, val) {
 }
 
 function checkedValue(id) {
-  return $(id) && $(id).checked
-    ? "TRUE"
-    : "FALSE";
+  return $(id) && $(id).checked ? "TRUE" : "FALSE";
 }
 
 function setChecked(id, val) {
   if (!$(id)) return;
-
-  $(id).checked = normalizeBoolean(val);
+  $(id).checked = isTruthy(val);
 }
 
-/* ==========================================
-   TIME NORMALIZATION
-========================================== */
+function isTruthy(input) {
+  return [
+    "true",
+    "yes",
+    "on",
+    "1",
+    "active",
+    "enabled"
+  ].includes(
+    String(input == null ? "" : input).trim().toLowerCase()
+  );
+}
 
-function normalizeTime(value) {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
+function normalizeDuplicateRule(input) {
+  const v = String(input == null ? "" : input)
+    .trim()
+    .toLowerCase();
+
+  if (["false", "off", "no", "0", "allow"].includes(v)) {
+    return "FALSE";
+  }
+
+  if (["true", "on", "yes", "1", "prevent"].includes(v)) {
+    return "TRUE";
+  }
+
+  return "TRUE";
+}
+
+function normalizeTime(input) {
+  if (input === null || input === undefined || input === "") {
     return "";
   }
 
-  const str = String(value).trim();
-
+  const str = String(input).trim();
   if (!str) return "";
 
-  let match = str.match(
+  const match = str.match(
     /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i
   );
 
@@ -938,39 +1006,23 @@ function normalizeTime(value) {
 
     if (suffix) {
       if (hour < 1 || hour > 12) return "";
-
-      if (suffix === "AM" && hour === 12) {
-        hour = 0;
-      }
-
-      if (suffix === "PM" && hour !== 12) {
-        hour += 12;
-      }
+      if (suffix === "AM" && hour === 12) hour = 0;
+      if (suffix === "PM" && hour !== 12) hour += 12;
     }
 
-    return (
-      String(hour).padStart(2, "0") +
-      ":" +
-      String(minute).padStart(2, "0")
-    );
+    return String(hour).padStart(2, "0") + ":" +
+      String(minute).padStart(2, "0");
   }
 
   const parsed = new Date(str);
 
   if (!Number.isNaN(parsed.getTime())) {
-    return (
-      String(parsed.getHours()).padStart(2, "0") +
-      ":" +
-      String(parsed.getMinutes()).padStart(2, "0")
-    );
+    return String(parsed.getHours()).padStart(2, "0") + ":" +
+      String(parsed.getMinutes()).padStart(2, "0");
   }
 
   return "";
 }
-
-/* ==========================================
-   EMAIL VALIDATION
-========================================== */
 
 function isValidEmail(email) {
   return /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email);
