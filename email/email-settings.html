@@ -6,31 +6,20 @@
 <title>Email Settings | ONE ONLINE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
 <style>
-:root{
-  --bg:#0b1220;--panel:#111c2e;--panel2:#172338;
-  --text:#e8eef8;--muted:#93a4bd;--border:#26364d;
-  --green:#10b981;--red:#ef4444;--input:#0b1627;
-  --shadow:0 12px 35px rgba(0,0,0,.18);
-}
+:root{--bg:#0b1220;--panel:#111c2e;--panel2:#172338;--text:#e8eef8;--muted:#93a4bd;--border:#26364d;--green:#10b981;--red:#ef4444;--input:#0b1627;--shadow:0 12px 35px rgba(0,0,0,.18)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;font-size:14px}
-body.light{
-  --bg:#f3f6fa;--panel:#fff;--panel2:#f7fafc;
-  --text:#172337;--muted:#64748b;--border:#e1e8f0;
-  --input:#fff;--shadow:0 10px 28px rgba(20,40,70,.06)
-}
+body.light{--bg:#f3f6fa;--panel:#fff;--panel2:#f7fafc;--text:#172337;--muted:#64748b;--border:#e1e8f0;--input:#fff;--shadow:0 10px 28px rgba(20,40,70,.06)}
 .wrapper{max-width:1200px;margin:auto;padding:25px}
 .topbar{display:flex;align-items:center;justify-content:flex-end;gap:15px;flex-wrap:wrap;margin-bottom:22px}
 .actions{display:flex;gap:9px}
 .js-version{margin-right:auto;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:700}
-button{border:0;border-radius:9px;padding:11px 16px;font:600 12px Inter;cursor:pointer;transition:.2s}
-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
-button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+button{border:0;border-radius:9px;padding:11px 16px;font:600 12px Inter;cursor:pointer}
 .btn-primary{background:var(--green);color:#06251b}
 .btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
 .btn-warning{background:#f59e0b;color:#2b1b00}
+button:disabled{opacity:.5;cursor:not-allowed}
 .statusline{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:13px 15px;margin-bottom:18px;color:var(--muted);font-size:12px}
 .dot{width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0}
 .dot.ok{background:#10b981}.dot.bad{background:#ef4444}
@@ -61,59 +50,11 @@ input[readonly]{opacity:.7}
 .footer-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
 .notice{color:var(--muted);font-size:11px;line-height:1.7;background:var(--panel2);border:1px solid var(--border);padding:12px;border-radius:9px;margin-top:13px}
 .quick-result{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6;min-height:16px}
-.toast{position:fixed;right:20px;bottom:20px;z-index:100;background:#102d26;color:#a7f3d0;border:1px solid #176b50;border-radius:10px;padding:13px 17px;font-size:12px;display:none;max-width:calc(100% - 40px)}
+.toast{position:fixed;right:20px;bottom:20px;z-index:20;background:#102d26;color:#a7f3d0;border:1px solid #176b50;border-radius:10px;padding:13px 17px;font-size:12px;display:none;max-width:calc(100% - 40px)}
 .toast.error{background:#35191d;color:#fecaca;border-color:#7f3038}
-
-/* Smart diagnostic popup */
-.modal-overlay{
-  position:fixed;inset:0;z-index:200;background:rgba(2,8,23,.78);
-  display:none;align-items:center;justify-content:center;padding:16px;
-  backdrop-filter:blur(5px)
-}
-.modal-overlay.show{display:flex}
-.diagnostic-modal{
-  width:min(650px,100%);max-height:90vh;overflow:auto;
-  background:var(--panel);border:1px solid var(--border);
-  border-radius:18px;box-shadow:0 25px 80px rgba(0,0,0,.4);
-  padding:22px
-}
-.modal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
-.modal-title{font-size:17px;font-weight:800}
-.modal-subtitle{font-size:11px;color:var(--muted);margin-top:6px}
-.close-modal{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:8px 12px}
-.progress-track{height:7px;background:var(--panel2);border-radius:20px;overflow:hidden;margin:19px 0 8px}
-.progress-bar{height:100%;width:0;background:var(--green);transition:width .3s}
-.progress-label{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
-.check-list{display:flex;flex-direction:column;gap:9px;margin-top:18px}
-.check-item{border:1px solid var(--border);border-radius:11px;padding:12px;background:var(--panel2)}
-.check-main{display:flex;align-items:center;gap:10px}
-.check-icon{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;background:rgba(148,163,184,.12);font-size:13px;flex-shrink:0}
-.check-item.running .check-icon{background:rgba(245,158,11,.14);color:#f59e0b}
-.check-item.pass .check-icon{background:rgba(16,185,129,.14);color:#10b981}
-.check-item.fail .check-icon{background:rgba(239,68,68,.14);color:#ef4444}
-.check-name{font-size:12px;font-weight:700;flex:1}
-.check-status{font-size:10px;font-weight:800}
-.check-item.pass .check-status{color:#10b981}
-.check-item.fail .check-status{color:#ef4444}
-.check-item.running .check-status{color:#f59e0b}
-.check-detail{font-size:11px;color:var(--muted);line-height:1.6;margin:9px 0 0 37px;overflow-wrap:anywhere}
-.health-result{border:1px solid var(--border);border-radius:12px;padding:15px;margin-top:17px;display:none}
-.health-result.healthy{border-color:#10b981;background:rgba(16,185,129,.07)}
-.health-result.issues{border-color:#ef4444;background:rgba(239,68,68,.07)}
-.health-title{font-size:14px;font-weight:800}
-.health-detail{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6}
-.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
-@media(max-width:750px){
-  .wrapper{padding:14px}.grid{grid-template-columns:1fr}
-  .card.full{grid-column:auto}.field-grid{grid-template-columns:1fr}
-  .actions{width:100%}.actions button{flex:1}
-  .js-version{width:100%;margin:0;text-align:center}
-  .card-head{align-items:flex-start}
-  .diagnostic-modal{padding:17px}
-}
+@media(max-width:750px){.wrapper{padding:14px}.grid{grid-template-columns:1fr}.card.full{grid-column:auto}.field-grid{grid-template-columns:1fr}.actions{width:100%}.actions button{flex:1}.js-version{width:100%;margin:0;text-align:center}.card-head{align-items:flex-start}}
 </style>
 </head>
-
 <body>
 <div class="wrapper">
 <header class="topbar">
@@ -131,12 +72,8 @@ input[readonly]{opacity:.7}
 </div>
 
 <main class="grid">
-
 <section class="card">
-  <div class="card-head">
-    <div><h2>Master Control</h2><div class="card-desc">Control the complete email system.</div></div>
-    <span class="badge">System</span>
-  </div>
+  <div class="card-head"><div><h2>Master Control</h2><div class="card-desc">Control the complete email system.</div></div><span class="badge">System</span></div>
   <div class="toggle-row">
     <div><div class="toggle-title">Email System</div><div class="toggle-note">Turn OFF to stop email sending.</div></div>
     <label class="switch"><input type="checkbox" id="emailSystemEnabled"><span class="slider"></span></label>
@@ -157,49 +94,27 @@ input[readonly]{opacity:.7}
 
 <section class="card">
   <div class="card-head"><div><h2>Automation</h2><div class="card-desc">Enable or disable automated email categories.</div></div></div>
-  <div class="toggle-row">
-    <div><div class="toggle-title">Automatic Invoice</div><div class="toggle-note">Invoice email automation.</div></div>
-    <label class="switch"><input type="checkbox" id="autoInvoice"><span class="slider"></span></label>
-  </div>
-  <div class="toggle-row">
-    <div><div class="toggle-title">Welcome / New Line Email</div><div class="toggle-note">Send a welcome email for a new connection.</div></div>
-    <label class="switch"><input type="checkbox" id="autoWelcome"><span class="slider"></span></label>
-  </div>
-  <div class="toggle-row">
-    <div><div class="toggle-title">Due Reminder</div><div class="toggle-note">Setting is saved; current backend does not send due reminders.</div></div>
-    <label class="switch"><input type="checkbox" id="autoDue"><span class="slider"></span></label>
-  </div>
-  <div class="toggle-row">
-    <div><div class="toggle-title">Payment Confirmation</div><div class="toggle-note">Setting is saved; payment automation requires a payment event integration.</div></div>
-    <label class="switch"><input type="checkbox" id="autoPayment"><span class="slider"></span></label>
-  </div>
+  <div class="toggle-row"><div><div class="toggle-title">Automatic Invoice</div><div class="toggle-note">Invoice email automation.</div></div><label class="switch"><input type="checkbox" id="autoInvoice"><span class="slider"></span></label></div>
+  <div class="toggle-row"><div><div class="toggle-title">Welcome / New Line Email</div><div class="toggle-note">Send a welcome email for a new connection.</div></div><label class="switch"><input type="checkbox" id="autoWelcome"><span class="slider"></span></label></div>
+  <div class="toggle-row"><div><div class="toggle-title">Due Reminder</div><div class="toggle-note">Setting is saved; current backend does not send due reminders.</div></div><label class="switch"><input type="checkbox" id="autoDue"><span class="slider"></span></label></div>
+  <div class="toggle-row"><div><div class="toggle-title">Payment Confirmation</div><div class="toggle-note">Setting is saved; payment automation requires a payment event integration.</div></div><label class="switch"><input type="checkbox" id="autoPayment"><span class="slider"></span></label></div>
 </section>
 
 <section class="card">
   <div class="card-head"><div><h2>Billing Date Email Schedule</h2><div class="card-desc">Schedule invoice email using Customer Sheet Billing Date.</div></div></div>
   <div class="field-grid">
     <div class="field"><label>Send Time</label><input type="time" id="sendTime"></div>
-    <div class="field">
-      <label>Reminder Timing</label>
-      <select id="scheduleMode">
-        <option value="before">Before Billing Date</option>
-        <option value="after">After Billing Date</option>
-        <option value="billing">On Billing Date</option>
-        <option value="fixed">Fixed Day of Billing Month</option>
-      </select>
-    </div>
+    <div class="field"><label>Reminder Timing</label><select id="scheduleMode"><option value="before">Before Billing Date</option><option value="after">After Billing Date</option><option value="billing">On Billing Date</option><option value="fixed">Fixed Day of Billing Month</option></select></div>
     <div class="field"><label>Days Before Billing Date</label><input type="number" min="0" id="beforeDays"></div>
     <div class="field"><label>Days After Billing Date</label><input type="number" min="0" id="afterDays"></div>
     <div class="field"><label>Fixed Day of Month</label><input type="number" min="1" max="31" id="fixedDay"></div>
   </div>
   <div class="notice">
-    Automatic invoice checks the Billing Date and configured Send Time.
-    Quick Check is now a diagnostic tool only. It never sends emails or starts billing automation.
+    Invoice automation checks the Billing Date and configured Send Time. The backend currently uses a five-minute trigger.
+    <div style="margin-top:8px">Quick Check runs a diagnostic only. It does not send any Email.</div>
   </div>
-  <div class="footer-actions" style="justify-content:flex-start">
-    <button class="btn-warning" id="quickCheckBtn" type="button">✦ Smart System Check</button>
-  </div>
-  <div class="quick-result" id="quickCheckResult" aria-live="polite">Checks system health without sending any email.</div>
+  <div class="footer-actions" style="justify-content:flex-start"><button class="btn-warning" id="quickCheckBtn" type="button">⚡ Quick Check Now</button></div>
+  <div class="quick-result" id="quickCheckResult" aria-live="polite"></div>
 </section>
 
 <section class="card">
@@ -234,25 +149,14 @@ input[readonly]{opacity:.7}
   <div class="field"><label>Admin Notification Email</label><input type="email" id="adminEmail" placeholder="admin@example.com"></div>
   <div class="field" style="margin-top:13px">
     <label>Report Frequency</label>
-    <select id="reportMode">
-      <option value="off">Off</option><option value="daily">Daily</option><option value="weekly">Weekly</option>
-    </select>
+    <select id="reportMode"><option value="off">Off</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
   </div>
-  <div class="toggle-row">
-    <div><div class="toggle-title">Failed Email Alert</div><div class="toggle-note">Notify admin about failed messages.</div></div>
-    <label class="switch"><input type="checkbox" id="failedAlert"><span class="slider"></span></label>
-  </div>
-  <div class="toggle-row">
-    <div><div class="toggle-title">Quota Alert</div><div class="toggle-note">Alert when Gmail quota is low.</div></div>
-    <label class="switch"><input type="checkbox" id="quotaAlert"><span class="slider"></span></label>
-  </div>
+  <div class="toggle-row"><div><div class="toggle-title">Failed Email Alert</div><div class="toggle-note">Notify admin about failed messages.</div></div><label class="switch"><input type="checkbox" id="failedAlert"><span class="slider"></span></label></div>
+  <div class="toggle-row"><div><div class="toggle-title">Quota Alert</div><div class="toggle-note">Alert when Gmail quota is low.</div></div><label class="switch"><input type="checkbox" id="quotaAlert"><span class="slider"></span></label></div>
 </section>
 
 <section class="card full">
-  <div class="card-head">
-    <div><h2>Connection & Status</h2><div class="card-desc">Live information returned by the Email Backend.</div></div>
-    <button class="btn-secondary" id="refreshStatusBtn" type="button">Refresh Status</button>
-  </div>
+  <div class="card-head"><div><h2>Connection & Status</h2><div class="card-desc">Live information returned by the Email Backend.</div></div><button class="btn-secondary" id="refreshStatusBtn" type="button">Refresh Status</button></div>
   <div class="field-grid">
     <div class="field"><label>Email Database</label><input id="emailDbStatus" readonly value="Checking..."></div>
     <div class="field"><label>Customer Database (Read Only)</label><input id="customerDbStatus" readonly value="Checking..."></div>
@@ -271,34 +175,6 @@ input[readonly]{opacity:.7}
 </section>
 </main>
 </div>
-
-<!-- Diagnostic popup -->
-<div class="modal-overlay" id="diagnosticModal" role="dialog" aria-modal="true" aria-labelledby="diagnosticTitle">
-  <div class="diagnostic-modal">
-    <div class="modal-top">
-      <div>
-        <div class="modal-title" id="diagnosticTitle">✦ ONE ONLINE System Check</div>
-        <div class="modal-subtitle" id="diagnosticSubtitle">Checking your email system. No email will be sent.</div>
-      </div>
-      <button class="close-modal" id="closeDiagnosticBtn" type="button">✕</button>
-    </div>
-    <div class="progress-track"><div class="progress-bar" id="diagnosticProgress"></div></div>
-    <div class="progress-label">
-      <span id="diagnosticProgressText">Preparing checks...</span>
-      <span id="diagnosticPercent">0%</span>
-    </div>
-    <div class="check-list" id="diagnosticChecks"></div>
-    <div class="health-result" id="healthResult">
-      <div class="health-title" id="healthTitle"></div>
-      <div class="health-detail" id="healthDetail"></div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn-secondary" id="diagnosticCloseBottom" type="button">Close</button>
-      <button class="btn-primary" id="diagnosticRetryBtn" type="button" style="display:none">Check Again</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="email-settings.js" defer></script>
 </body>
