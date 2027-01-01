@@ -138,33 +138,33 @@ thead th:nth-child(7){width:125px}
 thead th:nth-child(8){width:145px}
 thead th:nth-child(9){width:145px}
 thead th:nth-child(10){width:250px}
-.action-cell{width:250px;min-width:250px;text-align:center}
-
+ .action-cell{width:250px;min-width:250px;text-align:center}
 .actionset{
-display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-gap:4px;padding:0
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+gap:7px;padding:2px;width:100%;align-items:center
 }
 .mini{
-min-width:0;min-height:29px;padding:4px 5px;
-justify-content:center;gap:4px;border-radius:5px;
-font-size:9px;white-space:nowrap;box-shadow:none;color:#fff;
-display:flex;align-items:center;border:1px solid transparent
+position:relative;width:100%;min-width:0;height:36px;min-height:36px;
+padding:0 9px;justify-content:flex-start;gap:7px;border-radius:11px;
+font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;
+color:#263449;display:flex;align-items:center;border:1px solid transparent;
+cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+box-shadow:0 1px 3px rgba(15,23,42,.08)
 }
-.mini .mi{
-width:17px;height:17px;flex:0 0 17px;border-radius:4px;
-font-size:10px;display:inline-flex;align-items:center;
-justify-content:center;background:rgba(255,255,255,.2)
-}
-.mini:hover{transform:translateY(-2px);filter:brightness(1.07)}
-.mini.info{background:linear-gradient(135deg,#64748b,#475569)}
-.mini.edit{background:linear-gradient(135deg,#f4ad42,#d17a12)}
-.mini.collect{background:linear-gradient(135deg,#20bd7a,#078b55)}
-.mini.duepay{background:linear-gradient(135deg,#e6a52d,#bd7108)}
-.mini.renew{background:linear-gradient(135deg,#4b9cf5,#2468c9)}
-.mini.delete{background:linear-gradient(135deg,#f06b7b,#c9364d)}
-body[data-theme="funny"] .mini.info{
-background:linear-gradient(135deg,#a46ac5,#7442a0)
-}
+.mini .mi{width:16px;height:16px;flex:0 0 16px;border-radius:5px;font-size:10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.35)}
+.mini .action-icon{width:17px;height:17px;flex:0 0 17px;object-fit:contain;display:block;background:transparent;border-radius:0;padding:0}
+.mini span{position:static;display:block;opacity:1;visibility:visible;pointer-events:none;transform:none;padding:0;background:transparent;color:inherit;font-size:9px;font-weight:750;line-height:1.15;box-shadow:none;overflow:hidden;text-overflow:ellipsis}
+.mini span:after{display:none}
+.mini:hover,.mini:focus-visible{transform:translateY(-1px);box-shadow:0 4px 10px rgba(15,23,42,.14);filter:brightness(.98);outline:none}
+.mini:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.mini:active{transform:scale(.97)}
+.mini.info{background:#eef2f7;border-color:#dbe3ec;color:#40536b}
+.mini.edit{background:#fff5e8;border-color:#f5dfc2;color:#a65b0a}
+.mini.collect{background:#eaf8f0;border-color:#ccebd8;color:#087443}
+.mini.duepay{background:#fff7e5;border-color:#f3e1b6;color:#986000}
+.mini.renew{background:#edf5ff;border-color:#d2e4ff;color:#205da8}
+.mini.delete{background:#fff0f1;border-color:#f5d4d8;color:#b52e42}
+body[data-theme="funny"] .mini.info{background:#f5edff;border-color:#e5d5fa;color:#7442a0}
 
 .sl{font-weight:800;color:var(--muted);width:36px}
 .namecell strong{
@@ -467,13 +467,9 @@ display:grid!important;
 grid-template-columns:repeat(3,minmax(0,1fr))!important;
 gap:4px!important;width:100%!important
 }
-.mini{
-width:100%!important;min-width:0!important;
-min-height:28px!important;padding:4px 3px!important;
-font-size:8px!important;white-space:nowrap!important;
-border-radius:4px!important
-}
-.mini .mi{width:15px;height:15px;flex:0 0 15px}
+.mini{width:100%!important;height:34px!important;min-width:0!important;min-height:34px!important;padding:0 7px!important;border-radius:10px!important;font-size:9px!important}
+.mini .action-icon{width:16px!important;height:16px!important;flex-basis:16px!important;border-radius:0!important}
+.mini span{font-size:8px!important}
 
 /* Loading and empty rows */
 tbody tr:has(td[colspan]){
@@ -512,7 +508,9 @@ border-top:1px solid var(--line)!important
 .top{padding-left:8px;padding-right:8px}
 .stats{padding-left:7px;padding-right:7px}
 .toolbar{margin-left:7px;margin-right:7px}
-.mini{font-size:7px!important;padding:3px 2px!important}
+.mini{width:100%!important;height:32px!important;min-width:0!important;min-height:32px!important;padding:0 5px!important;border-radius:9px!important}
+.mini .action-icon{width:15px!important;height:15px!important;flex-basis:15px!important;border-radius:0!important}
+.mini span{font-size:7.5px!important}
 }
 
 body.auth-pending .wrap, body.auth-denied .wrap{display:none!important}
@@ -568,266 +566,129 @@ body.auth-ready #permissionGate{display:none}
 
 
 /* =========================================================
-   ONE ONLINE — READABLE NAVY / SOFT BLUE TABLE THEME
-   Improves row surfaces, text hierarchy and contrast.
+   ONE ONLINE — BUTTON-MATCHED PAGE THEME
+   Action button styles are intentionally untouched.
 ========================================================= */
-body[data-theme="dark"]{
-  --bg:#0b1424;
-  --panel:#142238;
-  --panel2:#1b2d46;
-  --text:#f1f6ff;
-  --muted:#b4c4d9;
-  --line:#2b405d;
-  --primary:#62b8ff;
-  --green:#35d69a;
-  --red:#ff6478;
-  --orange:#ffc15c;
-  --shadow:0 8px 24px rgba(0,0,0,.22);
-}
 body[data-theme="light"]{
-  --bg:#eef3fa;
+  --bg:#edf1f6;
   --panel:#ffffff;
-  --panel2:#f4f8fd;
-  --text:#17263b;
-  --muted:#596d86;
-  --line:#d8e2ef;
-  --primary:#1677c8;
-  --green:#11875b;
-  --red:#d93650;
-  --orange:#b97808;
-  --shadow:0 6px 20px rgba(25,48,78,.07);
-}
-body[data-theme="funny"]{
-  --bg:#f8f1fc;
-  --panel:#fffaff;
-  --panel2:#f6eefa;
-  --text:#30203e;
-  --muted:#765f86;
-  --line:#e8d9f0;
-  --primary:#9252bd;
-  --green:#16875b;
-  --red:#d83f72;
-  --orange:#a96c08;
-  --shadow:0 6px 20px rgba(90,45,115,.08);
-}
-
-/* Cleaner, card-like customer rows */
-.table-scroll{
-  background:var(--bg)!important;
-  scrollbar-color:var(--muted) var(--panel);
-}
-table{
-  border-collapse:separate;
-  border-spacing:0 5px;
-  font-size:12px;
-}
-thead th{
-  background:var(--panel2);
-  color:var(--text);
-  border:0;
-  border-bottom:1px solid var(--line);
-  font-size:10px;
-  font-weight:850;
-  letter-spacing:.45px;
-  padding:12px 9px;
-}
-tbody tr{
-  background:var(--panel);
-  box-shadow:0 3px 10px rgba(0,0,0,.07);
-}
-tbody tr td{
-  background:var(--panel);
-  border-top:1px solid var(--line);
-  border-bottom:1px solid var(--line);
-  border-left:0;
-  border-right:0;
-  color:var(--text);
-  padding:11px 9px;
-  font-size:11px;
-  line-height:1.45;
-}
-tbody tr td:first-child{
-  border-left:1px solid var(--line);
-  border-radius:10px 0 0 10px;
-}
-tbody tr td:last-child{
-  border-right:1px solid var(--line);
-  border-radius:0 10px 10px 0;
-}
-tbody tr:nth-child(even) td{
-  background:color-mix(in srgb,var(--panel2) 76%,var(--panel));
-}
-tbody tr:hover td{
-  background:color-mix(in srgb,var(--primary) 13%,var(--panel));
-  border-top-color:color-mix(in srgb,var(--primary) 45%,var(--line));
-  border-bottom-color:color-mix(in srgb,var(--primary) 45%,var(--line));
-}
-.namecell strong{
-  color:var(--primary);
-  font-size:12px;
-  font-weight:850;
-  line-height:1.4;
-}
-.namecell span,.mutedline,.area span{
-  color:var(--muted);
-  font-size:10px;
-  line-height:1.45;
-}
-.ipcell{
-  color:var(--text);
-  font-size:11px;
-}
-.money{font-size:11px;font-weight:850}
-.area strong{
-  color:var(--text);
-  font-size:12px;
-  font-weight:800;
-  line-height:1.4;
-}
-.status{
-  background:color-mix(in srgb,var(--panel2) 82%,var(--bg));
-  border-color:var(--line);
-  font-size:9px;
-  padding:3px 7px;
-}
-.actionset{gap:6px}
-.mini{
-  min-height:31px;
-  border-radius:9px;
-  font-size:10px;
-  font-weight:800;
-  box-shadow:0 2px 6px rgba(0,0,0,.10);
-}
-.mini.info{background:linear-gradient(135deg,#287fc2,#17639f)}
-.mini.edit{background:linear-gradient(135deg,#b77925,#946018)}
-.mini.collect{background:linear-gradient(135deg,#159b70,#087b59)}
-.mini.duepay{background:linear-gradient(135deg,#c18a28,#94620d)}
-.mini.renew{background:linear-gradient(135deg,#397fc5,#245c9a)}
-.mini.delete{background:linear-gradient(135deg,#c94c61,#a83249)}
-body[data-theme="funny"] .mini.info{background:linear-gradient(135deg,#9252bd,#704095)}
-body[data-theme="funny"] .mini.edit{background:linear-gradient(135deg,#c28a40,#9a6426)}
-body[data-theme="funny"] .mini.collect{background:linear-gradient(135deg,#239a75,#147456)}
-body[data-theme="funny"] .mini.duepay{background:linear-gradient(135deg,#c28a40,#9a6426)}
-body[data-theme="funny"] .mini.renew{background:linear-gradient(135deg,#8062c2,#5c4697)}
-body[data-theme="funny"] .mini.delete{background:linear-gradient(135deg,#d45a7a,#ad3e5c)}
-@media(max-width:700px){
-  tbody tr td{padding:9px 7px;font-size:10px}
-  .namecell strong,.area strong{font-size:11px}
-}
-
-
-
-/* =========================================================
-   ONE ONLINE — NAVY + SOFT LAVENDER VISUAL SYSTEM
-   Keep the compact lavender action-button look from the reference;
-   bring the customer rows, text, headers and controls into harmony.
-========================================================= */
-:root{
-  --bg:#0b1424;
-  --panel:#142238;
-  --panel2:#1a2b43;
-  --text:#f3f6ff;
-  --muted:#b7c5d8;
-  --line:#2b3e58;
-  --primary:#bda4f4;
-  --green:#49d6a1;
-  --red:#ff7588;
-  --orange:#ffc66b;
-  --shadow:0 8px 24px rgba(0,0,0,.22);
+  --panel2:#f6f8fb;
+  --text:#243247;
+  --muted:#68788e;
+  --line:#dce4ee;
+  --primary:#557da8;
+  --green:#21865b;
+  --red:#c94d5c;
+  --orange:#b87920;
+  --shadow:0 5px 18px rgba(35,53,78,.07);
 }
 body[data-theme="dark"]{
-  --bg:#0b1424;--panel:#142238;--panel2:#1a2b43;
-  --text:#f3f6ff;--muted:#b7c5d8;--line:#2b3e58;
-  --primary:#bda4f4;--green:#49d6a1;--red:#ff7588;--orange:#ffc66b;
-  --shadow:0 8px 24px rgba(0,0,0,.22);
-}
-body[data-theme="light"]{
-  --bg:#edf1f8;--panel:#ffffff;--panel2:#f5f2fc;
-  --text:#26334a;--muted:#65748b;--line:#dce2ed;
-  --primary:#8c70c8;--green:#168b61;--red:#d94b63;--orange:#b97808;
-  --shadow:0 6px 18px rgba(40,45,75,.07);
+  --bg:#101a2a;
+  --panel:#19283b;
+  --panel2:#22334a;
+  --text:#e9f0f8;
+  --muted:#a8b7c9;
+  --line:#34475f;
+  --primary:#8db7e5;
+  --green:#75c99a;
+  --red:#ef8790;
+  --orange:#edbd72;
+  --shadow:0 7px 22px rgba(0,0,0,.20);
 }
 body[data-theme="funny"]{
-  --bg:#f4edf9;--panel:#fffaff;--panel2:#f3eafa;
-  --text:#332443;--muted:#766487;--line:#e4d8ef;
-  --primary:#9169bd;--green:#168b61;--red:#d94b75;--orange:#a96c08;
-  --shadow:0 6px 18px rgba(75,45,100,.08);
+  --bg:#f5f0f8;
+  --panel:#fff;
+  --panel2:#faf6fc;
+  --text:#382d47;
+  --muted:#82738e;
+  --line:#e8dfee;
+  --primary:#8665a5;
+  --green:#27835b;
+  --red:#c94d68;
+  --orange:#a87528;
+  --shadow:0 5px 18px rgba(83,54,105,.08);
 }
-body{background:var(--bg);color:var(--text)}
-.wrap{padding:18px 20px}
-.top h1{color:var(--text);letter-spacing:-.45px}
-.sub,.count{color:var(--muted)}
-.stat,.toolbar{
-  background:linear-gradient(145deg,var(--panel),var(--panel2));
-  border:1px solid var(--line);border-radius:14px;
-  box-shadow:var(--shadow)
+body{background:var(--bg)!important;color:var(--text)!important}
+.wrap{padding-top:20px;padding-bottom:24px}
+.top{padding:2px 1px 13px;border-bottom:1px solid var(--line)}
+h1{color:var(--text);letter-spacing:-.55px}
+.sub{color:var(--muted)}
+.stat{
+  background:var(--panel)!important;
+  border:1px solid var(--line)!important;
+  border-radius:14px!important;
+  box-shadow:var(--shadow)!important;
 }
-.stat{padding:14px 16px}
+.stat small{color:var(--muted)!important}
 .stat strong{color:var(--text)}
-.toolbar{padding:12px 14px}
+.toolbar{
+  background:var(--panel)!important;
+  border:1px solid var(--line)!important;
+  border-radius:13px!important;
+  box-shadow:var(--shadow)!important;
+}
 .toolbar input,.toolbar select,input,select,textarea{
-  background:var(--panel2);color:var(--text);border-color:var(--line)
+  background:var(--panel2);
+  border-color:var(--line);
+  color:var(--text);
 }
 .toolbar input:focus,.toolbar select:focus,input:focus,select:focus,textarea:focus{
-  border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent)
+  border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent);
 }
-.table-scroll{background:var(--bg)!important}
-table{border-collapse:separate;border-spacing:0 6px}
+.table-scroll{background:transparent!important}
 thead th{
-  background:var(--panel2);color:var(--muted);border:0;
-  border-bottom:1px solid var(--line);padding:12px 9px;
-  font-size:10px;font-weight:850;letter-spacing:.55px
+  background:var(--panel2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+  font-weight:800;
 }
-tbody tr{background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.09)}
-tbody tr td{
-  background:var(--panel);color:var(--text);
-  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  border-left:0;border-right:0;padding:11px 9px;
-  font-size:11px;line-height:1.48
+tbody tr{background:var(--panel)!important}
+tbody td{
+  color:var(--text);
+  border-color:var(--line)!important;
 }
-tbody tr td:first-child{border-left:1px solid var(--line);border-radius:11px 0 0 11px}
-tbody tr td:last-child{border-right:1px solid var(--line);border-radius:0 11px 11px 0}
-tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--panel2) 68%,var(--panel))}
+tbody tr:nth-child(even) td{
+  background:color-mix(in srgb,var(--panel2) 72%,var(--panel))!important;
+}
 tbody tr:hover td{
-  background:color-mix(in srgb,var(--primary) 10%,var(--panel));
-  border-top-color:color-mix(in srgb,var(--primary) 36%,var(--line));
-  border-bottom-color:color-mix(in srgb,var(--primary) 36%,var(--line))
+  background:color-mix(in srgb,var(--primary) 9%,var(--panel))!important;
 }
-.namecell strong{color:var(--primary);font-size:12px;font-weight:850}
-.namecell span,.mutedline,.area span{color:var(--muted);font-size:10px}
-.area strong{color:var(--text);font-size:12px;font-weight:800}
-.ipcell{color:var(--text)}
-.status{background:var(--panel2);border-color:var(--line);padding:3px 7px;font-size:9px}
-.money{font-size:11px;font-weight:850}
-
-/* Reference action buttons: compact, soft lavender, rounded — unchanged in layout */
-.actionset{gap:6px}
-.mini{
-  min-height:34px;padding:5px 9px;gap:6px;
-  border-radius:13px!important;
-  background:linear-gradient(145deg,#faf7ff,#eee7fb)!important;
-  color:#34405a!important;
-  border:1px solid #d9ccef!important;
-  box-shadow:0 2px 7px rgba(16,24,40,.13)!important;
-  font-size:9px;font-weight:800;
-  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease
+.namecell strong{color:var(--primary)!important}
+.namecell span,.mutedline,.area span{color:var(--muted)!important}
+.pagination{color:var(--muted)!important;border-color:var(--line)!important}
+.pagebuttons button{
+  background:var(--panel2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
 }
-.mini .mi{
-  width:18px;height:18px;flex:0 0 18px;border-radius:7px;
-  background:#e4d9fa!important;color:#286da9!important;
-  font-size:11px;font-weight:900
+.dialog,.edit-product{
+  background:var(--panel)!important;
+  border-color:var(--line)!important;
+  box-shadow:var(--shadow);
 }
-.mini:hover{
-  transform:translateY(-1px);filter:brightness(1.025);
-  box-shadow:0 4px 10px rgba(16,24,40,.18)!important
+.dhead,.dfoot,.edit-footer{
+  background:var(--panel)!important;
+  border-color:var(--line)!important;
 }
-.mini:focus-visible{outline:2px solid #b99be9;outline-offset:2px}
-.mini:active{transform:translateY(0)}
-@media(max-width:700px){
-  .wrap{padding:12px}
-  tbody tr td{padding:9px 7px;font-size:10px}
-  .mini{min-height:32px;padding:4px 7px}
+.field input,.field select,.field textarea,
+.edit-field input,.edit-field select,.edit-field textarea{
+  background:var(--panel2)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
 }
+.edit-section,.edit-toggle{
+  background:var(--panel2)!important;
+  border-color:var(--line)!important;
+}
+.edit-section b,.edit-field label,.edit-toggle b{color:var(--text)}
+#permissionGate{background:var(--bg)!important;color:var(--text)!important}
+#permissionGate .gate-box{
+  background:var(--panel)!important;
+  border-color:var(--line)!important;
+  box-shadow:var(--shadow)!important;
+}
+/* Keep the supplied action buttons exactly as they are. */
 
 </style>
 </head>
@@ -1600,22 +1461,22 @@ function renderCustomers(){
    <td class="action-cell">
     <div class="actionset">
      <button type="button" class="mini info" title="View complete customer information" onclick="viewDetails('${id}')">
-      <span class="mi">⌕</span><span>View Customer</span>
+      <img class="action-icon" src="https://cdn-icons-png.flaticon.com/128/8860/8860818.png" alt=""><span>View Details</span>
      </button>
      <button type="button" class="mini edit" title="Edit customer information" onclick="openEdit('${id}')">
-      <span class="mi">✎</span><span>Edit</span>
+      <img class="action-icon" src="https://cdn-icons-png.flaticon.com/128/17703/17703651.png" alt=""><span>Edit Customer</span>
      </button>
      <button type="button" class="mini collect" title="Collect monthly customer bill" onclick="openPayment('${id}','bill')">
-      <span class="mi">৳</span><span>Bill Collect</span>
+      <img class="action-icon" src="https://cdn-icons-png.flaticon.com/128/11892/11892779.png" alt=""><span>Bill Collect</span>
      </button>
      <button type="button" class="mini duepay" title="Collect outstanding due" onclick="openPayment('${id}','due')">
-      <span class="mi">↙</span><span>Due Pay</span>
+      <img class="action-icon" src="https://cdn-icons-png.flaticon.com/128/18293/18293505.png" alt=""><span>Due Pay</span>
      </button>
      <button type="button" class="mini renew" title="Renew office Internet Bill only" onclick="renewInternetBill('${id}')">
-      <span class="mi">↻</span><span>Internet Renew</span>
+      <img class="action-icon" src="https://cdn-icons-png.flaticon.com/128/2267/2267901.png" alt=""><span>IP Renew</span>
      </button>
      <button type="button" class="mini delete" title="Delete customer" onclick="removeCustomer('${id}')">
-      <span class="mi">×</span><span>Delete</span>
+      <img class="action-icon" src="https://cdn-icons-png.flaticon.com/128/17703/17703648.png" alt=""><span>Delete Customer</span>
      </button>
     </div>
    </td>
